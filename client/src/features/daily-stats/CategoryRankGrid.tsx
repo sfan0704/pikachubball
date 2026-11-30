@@ -27,6 +27,10 @@ interface CategoryRankGridProps {
 // The team column stays put while the ranks scroll sideways, so it needs its own background.
 const STICKY = "sticky left-0 z-10 bg-white dark:bg-card";
 const MINE_STICKY = "bg-[#FFFBEB] dark:bg-[#2A2210]";
+// Fixed column widths: the ranks are what this grid is for, so a long team name
+// wraps within what is left rather than widening its column and pushing them out.
+const NAME_MIN_WIDTH = 88;
+const RANK_WIDTH = 28;
 
 function Cell({ cell }: { cell: GridCell }) {
   return (
@@ -74,7 +78,7 @@ function Row({
           title={row.teamName}
           className="flex min-h-11 w-full min-w-0 flex-col justify-center rounded-[6px] px-1 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="w-full truncate text-xs font-semibold">
+          <span className="line-clamp-2 w-full text-xs font-semibold wrap-anywhere">
             {row.teamName}
             {row.isMine && <span className="sr-only"> (you)</span>}
           </span>
@@ -102,10 +106,7 @@ function Head({ grid, onPick }: { grid: CategoryGrid; onPick: (category: string 
       <tr>
         <th
           scope="col"
-          className={cn(
-            STICKY,
-            "h-9 min-w-[96px] px-1 text-left text-[11px] font-normal text-muted-foreground"
-          )}
+          className={cn(STICKY, "h-9 px-1 text-left text-[11px] font-normal text-muted-foreground")}
         >
           Rank in each
         </th>
@@ -116,7 +117,7 @@ function Head({ grid, onPick }: { grid: CategoryGrid; onPick: (category: string 
               key={item.statId}
               scope="col"
               aria-sort={picked ? "ascending" : "none"}
-              className="w-7 px-px"
+              className="px-px"
             >
               <button
                 type="button"
@@ -165,10 +166,17 @@ export function CategoryRankGrid({
     >
       {heading !== null && <h2 className={cn(CARD_HEADING_CLASS, "sticky left-0")}>{heading}</h2>}
       <table
-        className="w-full border-collapse"
-        style={{ minWidth: `${96 + grid.categories.length * 28}px` }}
+        className="w-full table-fixed border-collapse"
+        style={{ minWidth: `${NAME_MIN_WIDTH + grid.categories.length * RANK_WIDTH}px` }}
         aria-label="Category ranks"
       >
+        <colgroup>
+          {/* Fixed layout gives a column with no width only its share of the minimum; full width takes the rest. */}
+          <col className="w-full" />
+          {grid.categories.map((item) => (
+            <col key={item.statId} style={{ width: `${RANK_WIDTH}px` }} />
+          ))}
+        </colgroup>
         <Head grid={grid} onPick={onPick} />
         <tbody>
           {grid.rows.map((row) => (
