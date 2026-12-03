@@ -65,7 +65,7 @@ jobs:
         run: npm run config:baseline -- .workspace/config-baseline.json
 
       - name: Keep the non-secret schema reference
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: config-baseline
           path: .workspace/config-baseline.json
@@ -100,7 +100,7 @@ jobs:
 
       - name: Keep the report when it fails
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
