@@ -47,7 +47,7 @@ jobs:
       - name: Repeat setup
         run: npm run agent:setup
       - name: Keep sanitized setup evidence
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: agent-setup
           path: .agent/*.json

@@ -67,7 +67,7 @@ jobs:
 
       - name: Keep the evidence
         if: always() && steps.evidence.outcome != 'skipped'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: review-${{ github.event.pull_request.head.sha || github.sha }}
           path: .workspace/evidence/
