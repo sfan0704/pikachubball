@@ -115,6 +115,26 @@ export function rosteredChangeText(change: number): string {
   return change > 0 ? `▲${change}` : `▼${Math.abs(change)}`;
 }
 
+/** A week-strip day's width and the gap between days, in px: the card draws them and the table's week column fits them. */
+export const WEEK_DAY_PX = { size: 17, gap: 2 } as const;
+
+/** The table's narrowest week column, in rem: room for "This week" and "3/3 left" under a seven-day strip. */
+const WEEK_COLUMN_MIN_REM = 8.25;
+
+/**
+ * The table's week column, in rem: wide enough for every day of the scoring
+ * week at full size, as a league's two-week weeks need twice the room.
+ */
+export function weekColumnRem(dayCount: number): number {
+  const strip = dayCount * WEEK_DAY_PX.size + Math.max(dayCount - 1, 0) * WEEK_DAY_PX.gap;
+  return Math.max(WEEK_COLUMN_MIN_REM, strip / 16);
+}
+
+/** The most days any team's strip shows: the scoring week's length, or 0 before the schedule arrives. */
+export function weekDayCount(schedules: ReadonlyMap<string, TeamSchedule>): number {
+  return Math.max(0, ...Array.from(schedules.values(), (schedule) => schedule.weekDays.length));
+}
+
 /** One day of the week strip on a player card. */
 export interface WeekStripDay {
   readonly date: string;

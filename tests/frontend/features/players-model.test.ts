@@ -16,6 +16,8 @@ import {
   poolStatus,
   rosteredChangeText,
   rosteredText,
+  weekColumnRem,
+  weekDayCount,
   weekRangeText,
   weekStrip,
   type ListedPlayer,
@@ -130,6 +132,32 @@ describe("the week on a card", () => {
       "2026-11-10",
     ]);
     expect(strip.find((day) => day.today)?.date).toBe("2026-11-11");
+  });
+
+  it("keeps the table's week column at its seven-day width and widens it for a two-week week", () => {
+    expect(weekColumnRem(0)).toBe(8.25);
+    expect(weekColumnRem(7)).toBe(8.25);
+    // Fourteen 17px days and thirteen 2px gaps: 264px.
+    expect(weekColumnRem(14)).toBe(16.5);
+  });
+
+  it("counts the scoring week's days from the schedules, none before they arrive", () => {
+    expect(weekDayCount(new Map())).toBe(0);
+    const twoWeeks: TeamSchedule = {
+      ...PLAYS_BOTH,
+      weekDays: [
+        ...WEEK_DAYS,
+        ...WEEK_DAYS.map((day) => ({ ...day, date: `2026-11-${Number(day.date.slice(8)) + 7}` })),
+      ],
+    };
+    expect(
+      weekDayCount(
+        new Map([
+          ["DEN", PLAYS_BOTH],
+          ["LAL", twoWeeks],
+        ])
+      )
+    ).toBe(14);
   });
 
   it("gives games left against the week's games", () => {

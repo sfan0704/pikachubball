@@ -88,15 +88,17 @@ function CardTitle({ row, selected, onOpen }: Pick<PlayerRowProps, "row" | "sele
 function CardFacts({ row, schedule, today }: Pick<PlayerRowProps, "row" | "schedule" | "today">) {
   const change = row.rostered.change;
   return (
-    <div className="flex min-w-0 items-center gap-2 text-[0.6875rem] md:contents">
+    // A two-week scoring week's strip leaves no room on one line: what doesn't fit wraps under it.
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] md:contents">
       {schedule && (
         <span className="contents md:col-start-2 md:flex md:flex-col md:items-start md:gap-0.5">
-          <span className="flex gap-0.5" data-testid="week-strip">
+          {/* Sized by WEEK_DAY_PX; days narrow only when the card is narrower than the strip. */}
+          <span className="flex min-w-0 gap-0.5" data-testid="week-strip">
             {weekStrip(schedule, today).map((day) => (
               <span
                 key={day.date}
                 className={cn(
-                  "flex h-[17px] w-[17px] items-center justify-center rounded-md text-[0.5625rem] font-bold",
+                  "flex h-[17px] w-[17px] min-w-0 items-center justify-center rounded-md text-[0.5625rem] font-bold",
                   day.plays ? "bg-foreground text-background" : "bg-muted text-muted-foreground",
                   day.past && "opacity-45",
                   day.today && "outline outline-2 outline-[#F5C518]"
