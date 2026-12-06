@@ -14,6 +14,8 @@ import {
   pageRangeText,
   passesFilters,
   playerCountText,
+  weekColumnRem,
+  weekDayCount,
   type ListedPlayer,
   type PageFilters,
   type PlayerTotals,
@@ -113,12 +115,14 @@ function Pager({ page, onPage }: { page: PlayerListResponse; onPage: (start: num
  * From md each card lines up as a table row under one header: the player, the
  * week, rostered %, then one column per league category. The columns are a CSS
  * variable so the header and every row share them; the minimum width makes a
- * league with many categories scroll inside the list, never the page.
+ * league with many categories, or a two-week scoring week, scroll inside the
+ * list, never the page.
  */
-function columnStyle(categoryCount: number): CSSProperties {
+function columnStyle(categoryCount: number, weekDays: number): CSSProperties {
+  const week = weekColumnRem(weekDays);
   return {
-    "--player-columns": `minmax(7.5rem, 1.6fr) 8.25rem 4.5rem repeat(${categoryCount}, minmax(2.375rem, 1fr))`,
-    "--player-table-width": `calc(${categoryCount} * 2.375rem + ${categoryCount + 2} * 0.375rem + 21.75rem)`,
+    "--player-columns": `minmax(7.5rem, 1.6fr) ${week}rem 4.5rem repeat(${categoryCount}, minmax(2.375rem, 1fr))`,
+    "--player-table-width": `calc(${categoryCount} * 2.375rem + ${categoryCount + 2} * 0.375rem + ${week + 13.5}rem)`,
   } as CSSProperties;
 }
 
@@ -179,7 +183,10 @@ function PlayerTable({
   }
   return (
     <div className="md:-mx-1 md:overflow-x-auto md:px-1 md:py-0.5">
-      <div style={columnStyle(categories.length)} className="md:min-w-(--player-table-width)">
+      <div
+        style={columnStyle(categories.length, weekDayCount(schedules))}
+        className="md:min-w-(--player-table-width)"
+      >
         <ColumnHeader categories={categories} />
         <ul className="flex flex-col gap-2.5 md:gap-1.5" data-testid="players-list">
           {rows.map((row) => (
