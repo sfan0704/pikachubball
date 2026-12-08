@@ -16,6 +16,7 @@ import {
   playerCountText,
   weekColumnRem,
   weekDayCount,
+  noTeamFits,
   type ListedPlayer,
   type PageFilters,
   type PlayerTotals,
@@ -147,6 +148,8 @@ function ColumnHeader({ categories }: { categories: readonly LeagueCategory[] })
 
 interface PlayerTableProps {
   rows: readonly ListedPlayer[];
+  /** True when no NBA team fits the filters, so no page can have a match. */
+  noneCanMatch: boolean;
   totals: ReadonlyMap<string, PlayerTotals>;
   /** The season's totals to colour a shorter period against; null on Season itself. */
   season: ReadonlyMap<string, PlayerTotals> | null;
@@ -165,6 +168,7 @@ interface PlayerTableProps {
  */
 function PlayerTable({
   rows,
+  noneCanMatch,
   totals,
   season,
   schedules,
@@ -177,7 +181,9 @@ function PlayerTable({
   if (rows.length === 0) {
     return (
       <p className="rounded-[10px] bg-muted/60 px-2 py-1.5 text-[0.6875rem] text-muted-foreground">
-        No players on this page match these filters.
+        {noneCanMatch
+          ? "No NBA team's schedule fits these filters, so no player can match."
+          : "No players on this page match these filters."}
       </p>
     );
   }
@@ -262,6 +268,8 @@ export function PlayerPage(props: PlayerPageProps) {
   const { leagueKey, page, period, schedules, today, sort, onSort, categories } = props;
   const { rows, totals, season } = usePageRows(props);
   const shown = props.showPanel ? panelPlayer(rows, props.picked) : undefined;
+  // Paging can only reach more empty pages when no NBA team fits the filters.
+  const noneCanMatch = noTeamFits(schedules, props.filters);
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-5">
       <div className="flex min-w-0 flex-col gap-2.5 md:rounded-2xl md:border md:bg-card md:p-5">
@@ -274,6 +282,7 @@ export function PlayerPage(props: PlayerPageProps) {
         />
         <PlayerTable
           rows={rows}
+          noneCanMatch={noneCanMatch}
           totals={totals}
           season={period === "season" ? null : season}
           schedules={schedules}
@@ -283,7 +292,7 @@ export function PlayerPage(props: PlayerPageProps) {
           selectedKey={shown?.playerKey}
           onOpen={props.onOpenPlayer}
         />
-        <Pager page={page} onPage={props.onPage} />
+        {!noneCanMatch && <Pager page={page} onPage={props.onPage} />}
         <p className="text-[0.6875rem] leading-snug text-muted-foreground">
           Amber cards are on waivers and clear on the day shown. Rostered % is across all Yahoo
           leagues, with this week&apos;s change. Green and red compare with the season average.

@@ -27,10 +27,22 @@ const AT = "2026-11-11T20:00:00.000Z";
 const source: DailyStatsSource = new FixtureDailyStatsSource(fixedClock(AT));
 const requests: string[] = [];
 let categories = STANDARD_CATEGORIES;
+/** When set, the player list holds only this NBA team's players, so a page can miss a team that plays. */
+let onlyTeam: string | null = null;
 
 /** The league's current week, which names its categories. */
 function currentTable() {
   return buildTeamTable([{}], { settings: buildLeagueSettings({ leagueKey: LEAGUE, categories }) });
+}
+
+async function listPlayers(searchParams: URLSearchParams) {
+  const page = await source.listPlayers(
+    LEAGUE,
+    playerListQuerySchema.parse(Object.fromEntries(searchParams))
+  );
+  return onlyTeam === null
+    ? page
+    : { ...page, players: page.players.filter(({ player }) => player.nbaTeam === onlyTeam) };
 }
 
 async function answer(url: string): Promise<object> {
@@ -45,10 +57,7 @@ async function answer(url: string): Promise<object> {
   const body = stats
     ? await source.getPlayerStats(LEAGUE, statPeriodSchema.parse(stats[1]), players)
     : path === "/players"
-      ? await source.listPlayers(
-          LEAGUE,
-          playerListQuerySchema.parse(Object.fromEntries(searchParams))
-        )
+      ? await listPlayers(searchParams)
       : path === "/schedule"
         ? await source.getSchedule(LEAGUE)
         : path === "/games"
@@ -76,6 +85,7 @@ beforeEach(() => {
   resizeTo(390);
   requests.length = 0;
   categories = STANDARD_CATEGORIES;
+  onlyTeam = null;
   vi.useFakeTimers({ now: Date.parse(AT), toFake: ["Date"] });
   vi.stubGlobal(
     "fetch",
@@ -181,11 +191,50 @@ describe("the Players screen", () => {
     const phx = within(await list()).getAllByRole("listitem");
     expect(phx.every((row) => within(row).getByText(/· PHX$/))).toBe(true);
 
-    // PHX is idle today in the fixture.
+    // PHX is idle today in the fixture, so no page can hold a match.
     await user.click(screen.getByRole("button", { name: "Tonight" }));
-    expect(screen.getByText("No players on this page match these filters.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No NBA team's schedule fits these filters, so no player can match.")
+    ).toBeInTheDocument();
     // Yahoo can't filter on these, so the call budget for a filter tap is 0.
     expect(requests).toEqual(asked);
+  });
+
+  it("drops paging when no NBA team's schedule fits, and brings it back when one does", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await list();
+    await user.click(screen.getByRole("button", { name: "Next 25" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("players-range")).toHaveTextContent("Players 26–44")
+    );
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.selectOptions(screen.getByLabelText("NBA team"), "PHX");
+    await user.click(screen.getByRole("button", { name: /^Show \d+ players?$/ }));
+
+    // PHX is idle today, and no NBA team in the schedule is PHX and plays tonight.
+    await user.click(screen.getByRole("button", { name: "Tonight" }));
+    expect(
+      screen.getByText("No NBA team's schedule fits these filters, so no player can match.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Tomorrow" }));
+    expect(within(await list()).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("players-range")).toHaveTextContent("Players 26–44");
+    expect(screen.getByRole("button", { name: "Previous 25" })).toBeEnabled();
+  });
+
+  it("keeps paging when a team plays but none of its players are on the page", async () => {
+    onlyTeam = "PHX";
+    const user = userEvent.setup();
+    renderScreen();
+    await list();
+
+    // DEN plays tonight, so a later page could hold a DEN player.
+    await user.click(screen.getByRole("button", { name: "Tonight" }));
+    expect(screen.getByText("No players on this page match these filters.")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument();
   });
 
   it("switches the stats period", async () => {
@@ -353,7 +402,9 @@ describe("the Players screen from md", () => {
 
     await user.click(screen.getByRole("button", { name: "Tonight" }));
     await user.selectOptions(screen.getByLabelText("NBA team"), "PHX");
-    expect(screen.getByText("No players on this page match these filters.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No NBA team's schedule fits these filters, so no player can match.")
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("player-panel")).not.toBeInTheDocument();
   });
 

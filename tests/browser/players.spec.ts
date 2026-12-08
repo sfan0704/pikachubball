@@ -191,9 +191,14 @@ test(
     await pickNbaTeam(page, "PHX");
     await expect(rows(page).first()).toContainText("PHX");
     await schedule.getByRole("button", { name: "Tonight" }).click();
-    await expect(page.getByText("No players on this page match these filters.")).toBeVisible();
+    // No NBA team is PHX and plays tonight, so no page can match and paging goes.
+    await expect(
+      page.getByText("No NBA team's schedule fits these filters, so no player can match.")
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
     await schedule.getByRole("button", { name: "Tomorrow" }).click();
     await expect(rows(page).first()).toContainText("PHX");
+    await expect(page.getByRole("navigation", { name: "Pages" })).toBeVisible();
 
     await pickNbaTeam(page, "");
     await schedule.getByRole("button", { name: "B2B" }).click();
