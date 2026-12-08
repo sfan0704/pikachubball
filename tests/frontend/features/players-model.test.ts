@@ -11,6 +11,7 @@ import {
   nbaTeamChoices,
   ownershipText,
   pageRangeText,
+  noTeamFits,
   passesFilters,
   playerCountText,
   poolStatus,
@@ -275,5 +276,45 @@ describe("the averages", () => {
     expect(
       averageCells(STANDARD_CATEGORIES, totals(30, 3, 45)).every((cell) => cell.tone === null)
     ).toBe(true);
+  });
+});
+
+describe("whether any NBA team can fit the page filters", () => {
+  const schedules = new Map([
+    ["DEN", PLAYS_BOTH],
+    ["PHX", PLAYS_TOMORROW],
+  ]);
+
+  it("never rules every page out without a schedule filter, even when the NBA team filter empties a page", () => {
+    expect(noTeamFits(schedules, ANY)).toBe(false);
+    expect(noTeamFits(schedules, { ...ANY, nbaTeam: "BOS" })).toBe(false);
+  });
+
+  it("can't tell before the schedule arrives", () => {
+    expect(noTeamFits(new Map(), { ...ANY, schedule: "backToBack" })).toBe(false);
+  });
+
+  it("follows tonight, tomorrow and back-to-back across the schedule's teams", () => {
+    expect(noTeamFits(schedules, { ...ANY, schedule: "tonight" })).toBe(false);
+    expect(noTeamFits(new Map([["PHX", PLAYS_TOMORROW]]), { ...ANY, schedule: "tonight" })).toBe(
+      true
+    );
+    expect(noTeamFits(new Map([["PHX", PLAYS_TOMORROW]]), { ...ANY, schedule: "tomorrow" })).toBe(
+      false
+    );
+    expect(noTeamFits(new Map([["PHX", PLAYS_TOMORROW]]), { ...ANY, schedule: "backToBack" })).toBe(
+      true
+    );
+  });
+
+  it("needs a team with the chosen games left", () => {
+    expect(noTeamFits(schedules, { ...ANY, minGamesLeft: 3 })).toBe(false);
+    expect(noTeamFits(schedules, { ...ANY, minGamesLeft: 4 })).toBe(true);
+  });
+
+  it("checks only the chosen NBA team", () => {
+    expect(noTeamFits(schedules, { ...ANY, nbaTeam: "PHX", schedule: "tonight" })).toBe(true);
+    expect(noTeamFits(schedules, { ...ANY, nbaTeam: "DEN", schedule: "tonight" })).toBe(false);
+    expect(noTeamFits(schedules, { ...ANY, nbaTeam: "BOS", schedule: "tonight" })).toBe(true);
   });
 });
