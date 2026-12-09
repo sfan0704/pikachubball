@@ -1,6 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import type { PlayerListResponse, StatPeriod } from "@shared/api/daily-stats";
-import { PLAYER_PAGE_SIZE } from "@shared/api/daily-stats";
+import type { StatPeriod } from "@shared/api/daily-stats";
 import type { DailyPlayer } from "@shared/api/daily-stats-values";
 import type { LeagueCategory, TeamSchedule } from "@shared/domain";
 import { usePlayerStats } from "@/api/daily-stats-hooks";
@@ -9,10 +8,10 @@ import { categoryLabel } from "@/features/league/categories";
 import { DetailsPanel } from "./DetailsPanel";
 import { PlayerDetails } from "./PlayerDetails";
 import { PlayerRow } from "./PlayerRow";
+import type { FilledPage, PageCursor } from "./players-fill";
 import {
   PERIOD_CAPTIONS,
   pageRangeText,
-  passesFilters,
   playerCountText,
   weekColumnRem,
   weekDayCount,
@@ -28,17 +27,6 @@ import {
   sortPlayers,
   type PlayerSort,
 } from "./players-sort";
-
-/** The page's players that pass the page filters, in Yahoo's order. */
-export function filteredRows(
-  page: PlayerListResponse,
-  schedules: ReadonlyMap<string, TeamSchedule>,
-  filters: PageFilters
-): ListedPlayer[] {
-  return page.players.filter(({ player }) =>
-    passesFilters(player, schedules.get(player.nbaTeam), filters)
-  );
-}
 
 /** The count and period on the left, the sort menu on the right. */
 function CountAndSort({
@@ -85,26 +73,36 @@ function CountAndSort({
   );
 }
 
+/** Moving between pages shown. */
+export interface Paging {
+  /** True on the first page, where Previous 25 has nowhere to go. */
+  readonly isFirstPage: boolean;
+  readonly onNext: (next: PageCursor) => void;
+  readonly onPrevious: () => void;
+}
+
 /** Previous and next 25, with the page's place in Yahoo's list between them. */
-function Pager({ page, onPage }: { page: PlayerListResponse; onPage: (start: number) => void }) {
+function Pager({ page, paging }: { page: FilledPage; paging: Paging }) {
+  const { isFirstPage, onNext, onPrevious } = paging;
+  const { next } = page;
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-2">
       <Button
         variant="outline"
         className="min-h-[44px] rounded-[10px]"
-        disabled={page.start === 0}
-        onClick={() => onPage(Math.max(0, page.start - PLAYER_PAGE_SIZE))}
+        disabled={isFirstPage}
+        onClick={onPrevious}
       >
         Previous 25
       </Button>
       <span className="text-[0.6875rem] text-muted-foreground" data-testid="players-range">
-        {pageRangeText(page.start, page.players.length)}
+        {pageRangeText(page.first, page.last)}
       </span>
       <Button
         variant="outline"
         className="min-h-[44px] rounded-[10px]"
-        disabled={!page.hasMore}
-        onClick={() => onPage(page.start + PLAYER_PAGE_SIZE)}
+        disabled={next === null}
+        onClick={() => next !== null && onNext(next)}
       >
         Next 25
       </Button>
@@ -150,6 +148,8 @@ interface PlayerTableProps {
   rows: readonly ListedPlayer[];
   /** True when no NBA team fits the filters, so no page can have a match. */
   noneCanMatch: boolean;
+  /** "Players 1–200": the Yahoo players checked, for when none of them match. */
+  checked: string;
   totals: ReadonlyMap<string, PlayerTotals>;
   /** The season's totals to colour a shorter period against; null on Season itself. */
   season: ReadonlyMap<string, PlayerTotals> | null;
@@ -169,6 +169,7 @@ interface PlayerTableProps {
 function PlayerTable({
   rows,
   noneCanMatch,
+  checked,
   totals,
   season,
   schedules,
@@ -183,7 +184,7 @@ function PlayerTable({
       <p className="rounded-[10px] bg-muted/60 px-2 py-1.5 text-[0.6875rem] text-muted-foreground">
         {noneCanMatch
           ? "No NBA team's schedule fits these filters, so no player can match."
-          : "No players on this page match these filters."}
+          : `${checked} checked: none match these filters.`}
       </p>
     );
   }
@@ -217,7 +218,7 @@ function PlayerTable({
 
 interface PlayerPageProps {
   leagueKey: string;
-  page: PlayerListResponse;
+  page: FilledPage;
   period: StatPeriod;
   filters: PageFilters;
   schedules: ReadonlyMap<string, TeamSchedule>;
@@ -230,27 +231,20 @@ interface PlayerPageProps {
   /** True from lg, where the picked player's details stay open beside the list. */
   showPanel: boolean;
   onOpenPlayer: (player: DailyPlayer) => void;
-  onPage: (start: number) => void;
+  paging: Paging;
   onPickLeague: () => void;
 }
 
-/** The page's period and season totals by player, and its rows after the page filters and the sort. */
-function usePageRows({
-  leagueKey,
-  page,
-  period,
-  filters,
-  schedules,
-  sort,
-  categories,
-}: PlayerPageProps) {
-  const keys = page.players.map(({ player }) => player.playerKey);
+/** The page's period and season totals by player, and its rows after the sort. */
+function usePageRows({ leagueKey, page, period, sort, categories }: PlayerPageProps) {
+  // Only the players shown need their stats, however many Yahoo pages filled the page.
+  const keys = page.rows.map(({ player }) => player.playerKey);
   const stats = usePlayerStats(leagueKey, period, keys);
   // The season's totals colour a shorter period; on Season this is the same request as above.
   const seasonStats = usePlayerStats(leagueKey, "season", keys);
   const totals = new Map(stats.data?.players.map((row) => [row.playerKey, row]));
   const season = new Map(seasonStats.data?.players.map((row) => [row.playerKey, row]));
-  const rows = sortPlayers(filteredRows(page, schedules, filters), sort, totals, categories);
+  const rows = sortPlayers(page.rows, sort, totals, categories);
   return { rows, totals, season };
 }
 
@@ -260,8 +254,8 @@ function panelPlayer(rows: readonly ListedPlayer[], picked: DailyPlayer | null) 
 }
 
 /**
- * One page of 25: the count and sort, the cards that pass the page filters,
- * then paging. From lg the details panel sits beside it, showing the picked
+ * One page of up to 25 players who pass the page filters, read from as many
+ * Yahoo pages as it took: the count and sort, the cards, then paging. From lg the details panel sits beside it, showing the picked
  * player while they are in the list and the first player otherwise.
  */
 export function PlayerPage(props: PlayerPageProps) {
@@ -283,6 +277,7 @@ export function PlayerPage(props: PlayerPageProps) {
         <PlayerTable
           rows={rows}
           noneCanMatch={noneCanMatch}
+          checked={pageRangeText(page.first, page.last)}
           totals={totals}
           season={period === "season" ? null : season}
           schedules={schedules}
@@ -292,7 +287,7 @@ export function PlayerPage(props: PlayerPageProps) {
           selectedKey={shown?.playerKey}
           onOpen={props.onOpenPlayer}
         />
-        {!noneCanMatch && <Pager page={page} onPage={props.onPage} />}
+        {!noneCanMatch && <Pager page={page} paging={props.paging} />}
         <p className="text-[0.6875rem] leading-snug text-muted-foreground">
           Amber cards are on waivers and clear on the day shown. Rostered % is across all Yahoo
           leagues, with this week&apos;s change. Green and red compare with the season average.

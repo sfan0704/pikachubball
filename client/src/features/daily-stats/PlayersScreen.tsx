@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { StatPeriod } from "@shared/api/daily-stats";
 import type { DailyPlayer } from "@shared/api/daily-stats-values";
 import { nbaDateOf, scheduleByTeam } from "@shared/domain";
-import { usePlayerList, useSchedule, useWeeks } from "@/api/daily-stats-hooks";
+import { useSchedule, useWeeks } from "@/api/daily-stats-hooks";
 import { useLeagueScope } from "@/api/hooks";
 import { useNow } from "@/features/league/useNow";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
@@ -14,6 +14,7 @@ import { PlayerPage } from "./PlayerPage";
 import { PlayersControls, usePlayerListQuery, type TeamSchedules } from "./PlayersControls";
 import type { PageFilters } from "./players-model";
 import type { PlayerSort } from "./players-sort";
+import { useFilledPage } from "./useFilledPage";
 
 const NO_FILTERS: PageFilters = { nbaTeam: null, schedule: "any", minGamesLeft: 0 };
 
@@ -41,19 +42,19 @@ interface PlayersScreenProps {
 /** Players: owned or not-owned players of the league, searched, filtered and sorted, with a period's averages. */
 export function PlayersScreen({ leagueKey, onPickLeague }: PlayersScreenProps) {
   const now = useNow();
-  const list = usePlayerListQuery();
-  const [period, setPeriod] = useState<StatPeriod>("season");
   const [filters, setFilters] = useState<PageFilters>(NO_FILTERS);
+  const list = usePlayerListQuery(filters);
+  const [period, setPeriod] = useState<StatPeriod>("season");
   // The page unmounts while the next one loads, so the sort is kept here to survive paging.
   const [sort, setSort] = useState<PlayerSort>("rank");
   const [filtersOpen, setFiltersOpen] = useState(false);
   // The picked player: in a sheet on a phone, a drawer from md, the panel beside the list from lg.
   const [picked, setPicked] = useState<DailyPlayer | null>(null);
   const breakpoint = useBreakpoint();
-  const page = usePlayerList(leagueKey, list.query);
   // The current week's table names the league's categories; Matchup reads the same one.
   const table = useLeagueScope(leagueKey, "current");
   const schedules = useTeamSchedules(leagueKey, now);
+  const page = useFilledPage(leagueKey, list.query, list.cursor, schedules.byTeam, filters);
   const today = nbaDateOf(now);
   return (
     <div className="flex flex-col gap-3">
@@ -85,7 +86,7 @@ export function PlayersScreen({ leagueKey, onPickLeague }: PlayersScreenProps) {
             picked={picked}
             showPanel={breakpoint === "lg"}
             onOpenPlayer={setPicked}
-            onPage={list.setStart}
+            paging={list}
             onPickLeague={onPickLeague}
           />
         )}

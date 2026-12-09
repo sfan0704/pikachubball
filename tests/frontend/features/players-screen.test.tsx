@@ -77,6 +77,11 @@ function renderScreen() {
   );
 }
 
+/** The Yahoo list pages asked for since `asked`: filling a filtered page reads Yahoo's next pages. */
+function listPagesSince(asked: readonly string[]): string[] {
+  return requests.slice(asked.length).filter((request) => request.startsWith("/players?"));
+}
+
 async function list() {
   return screen.findByTestId("players-list");
 }
@@ -175,7 +180,7 @@ describe("the Players screen", () => {
     );
   });
 
-  it("filters the page by NBA team and schedule without asking for anything, and says when nothing matches", async () => {
+  it("filters by NBA team and schedule, reading Yahoo's next page to fill the page, and says when nothing matches", async () => {
     const user = userEvent.setup();
     renderScreen();
     await list();
@@ -191,13 +196,47 @@ describe("the Players screen", () => {
     const phx = within(await list()).getAllByRole("listitem");
     expect(phx.every((row) => within(row).getByText(/· PHX$/))).toBe(true);
 
+    // Both of the fixture's Yahoo pages fill the page: PHX players from players 26–44 join those from 1–25.
+    expect(screen.getByTestId("players-range")).toHaveTextContent(/^Players \d+–44$/);
+    expect(screen.getByRole("button", { name: "Next 25" })).toBeDisabled();
+
     // PHX is idle today in the fixture, so no page can hold a match.
     await user.click(screen.getByRole("button", { name: "Tonight" }));
     expect(
       screen.getByText("No NBA team's schedule fits these filters, so no player can match.")
     ).toBeInTheDocument();
-    // Yahoo can't filter on these, so the call budget for a filter tap is 0.
-    expect(requests).toEqual(asked);
+    // Yahoo can't filter on these: the only call is the next Yahoo page, read once.
+    expect(listPagesSince(asked)).toEqual(["/players?status=available&sort=actualRank&start=25"]);
+  });
+
+  it("fills the page with tonight's players from Yahoo's next page instead of splitting them", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await list();
+
+    await user.click(screen.getByRole("button", { name: "Tonight" }));
+    await waitFor(() => expect(screen.getByTestId("players-range")).toHaveTextContent(/–44$/));
+    const shown = within(await list())
+      .getAllByRole("listitem")
+      .map((row) => row.dataset.testid?.replace("player-row-", ""));
+    const yahooPage = async (start: number) =>
+      (await source.listPlayers(LEAGUE, { status: "available", sort: "actualRank", start })).players
+        .map(({ player }) => player.playerKey)
+        .filter((key) => shown.includes(key));
+    // Matches from both of Yahoo's pages are on the one page, in Yahoo's order, and there is no page 2.
+    expect(await yahooPage(0)).not.toHaveLength(0);
+    expect(await yahooPage(25)).not.toHaveLength(0);
+    expect(shown).toEqual([...(await yahooPage(0)), ...(await yahooPage(25))]);
+    expect(screen.getByTestId("players-count")).toHaveTextContent(`${shown.length} players`);
+    expect(screen.getByRole("button", { name: "Next 25" })).toBeDisabled();
+    // Only the players shown get their stats.
+    const statsFor = (request: string) =>
+      new URLSearchParams(request.split("?")[1]).get("players")?.split(",").sort();
+    await waitFor(() =>
+      expect(
+        requests.filter((request) => request.startsWith("/player-stats/")).map(statsFor)
+      ).toContainEqual([...shown].sort())
+    );
   });
 
   it("drops paging when no NBA team's schedule fits, and brings it back when one does", async () => {
@@ -221,8 +260,9 @@ describe("the Players screen", () => {
 
     await user.click(screen.getByRole("button", { name: "Tomorrow" }));
     expect(within(await list()).getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(screen.getByTestId("players-range")).toHaveTextContent("Players 26–44");
-    expect(screen.getByRole("button", { name: "Previous 25" })).toBeEnabled();
+    // A change of filters starts again from the first page.
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous 25" })).toBeDisabled();
   });
 
   it("keeps paging when a team plays but none of its players are on the page", async () => {
@@ -233,7 +273,9 @@ describe("the Players screen", () => {
 
     // DEN plays tonight, so a later page could hold a DEN player.
     await user.click(screen.getByRole("button", { name: "Tonight" }));
-    expect(screen.getByText("No players on this page match these filters.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Players 1–\d+ checked: none match these filters\.$/)
+    ).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument();
   });
 
@@ -249,7 +291,7 @@ describe("the Players screen", () => {
     );
   });
 
-  it("badges the filters that are on and clears them without asking for anything", async () => {
+  it("badges the filters that are on and clears them without asking for more than the next Yahoo page", async () => {
     const user = userEvent.setup();
     renderScreen();
     await list();
@@ -269,7 +311,7 @@ describe("the Players screen", () => {
     expect(screen.getByRole("button", { name: "Show 25 players" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show 25 players" }));
     expect(screen.queryByTestId("filters-badge")).not.toBeInTheDocument();
-    expect(requests).toEqual(asked);
+    expect(listPagesSince(asked)).toEqual(["/players?status=available&sort=actualRank&start=25"]);
   });
 
   it("sorts the page by a category, highest first, without asking for anything", async () => {
@@ -353,10 +395,8 @@ describe("the Players screen from md", () => {
     expect(screen.getByLabelText("NBA team")).toHaveValue("");
     expect(within(await list()).getAllByRole("listitem")).toHaveLength(25);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    // The list asks for nothing more; only the panel follows its new first player.
-    const listRequests = (all: readonly string[]) =>
-      all.filter((request) => !request.startsWith("/games?") && !/players=[^,]+$/.test(request));
-    expect(listRequests(requests)).toEqual(listRequests(asked));
+    // The list reads only Yahoo's next page, to fill the PHX page.
+    expect(listPagesSince(asked)).toEqual(["/players?status=available&sort=actualRank&start=25"]);
   });
 
   it("shows the first player in the panel until one is picked, marking the picked row", async () => {
