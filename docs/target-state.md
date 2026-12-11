@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2026-11-21.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2026-12-09.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -22,7 +22,7 @@ flowchart LR
 
 - Sign in with Yahoo and sign out; disconnect Yahoo; delete the account and everything stored for it. The header's one Account button opens the theme switch, sign-out, and disconnect and delete (each with a confirmation).
 - Pick one of the user's Yahoo fantasy basketball leagues, grouped by season and labelled preseason, active or finished; return to the last one used. A compact header (the FAN-88 shell) always shows the league, which is also the league switcher, the period shown and how fresh the data is; Matchup, Players and League are tabs at the bottom on a phone and in the header's bar from 768 px (FAN-150, see [Responsive layout](#client)).
-- Daily stats (FAN-88 mockup): **Matchup** for Today, Yesterday and the Week with per-player cards, live game state and comparison with season averages; **Players** with owned, available and waiver lists, Season, Last 7 and Last 30 averages (Last 7 and Last 30 coloured against the season average), tonight, tomorrow and back-to-back filters, position, NBA team and games left in a Filters sheet, and a sort menu that reorders the page shown (FAN-128); **League** for the season or a week, with a Standings | Categories bar (FAN-142): Standings ranks teams by the official record and shows W–L–T, all-play place and luck, each column sortable; Categories is a rank grid over the league's own categories, a header sorting by that category and showing its totals. The URL holds the view, sort and picked category (`?view=`, `?sort=`, `?category=` after the period), so links and back keep them. Tapping a team opens a popover with its category ranks, roster, draft price and latest acquisition. League has no other view tabs (FAN-124): the grid's colours replace the old heatmap and comparison, the popover the old roster view, and Matchup the old head-to-head.
+- Daily stats (FAN-88 mockup): **Matchup** for Today, Yesterday and the Week with per-player cards, live game state and comparison with season averages; **Players** with owned, available and waiver lists, Season, Last 7 and Last 30 averages (Last 7 and Last 30 coloured against the season average), tonight, tomorrow and back-to-back filters, position, NBA team and games left in a Filters sheet, and a sort menu that reorders the page shown (FAN-128). Yahoo can't filter on NBA team, schedule or games left, so when they leave a page short the screen reads Yahoo's next pages of the same list and fills the page with up to 25 matches, reading at most 8 Yahoo pages (200 players) per page shown; Next 25 continues from the first match not yet shown (FAN-166); **League** for the season or a week, with a Standings | Categories bar (FAN-142): Standings ranks teams by the official record and shows W–L–T, all-play place and luck, each column sortable; Categories is a rank grid over the league's own categories, a header sorting by that category and showing its totals. The URL holds the view, sort and picked category (`?view=`, `?sort=`, `?category=` after the period), so links and back keep them. Tapping a team opens a popover with its category ranks, roster, draft price and latest acquisition. League has no other view tabs (FAN-124): the grid's colours replace the old heatmap and comparison, the popover the old roster view, and Matchup the old head-to-head.
 - A "Fantasy data provided by Yahoo Fantasy" line on every screen.
 - Phone and desktop layouts, light and dark themes.
 
@@ -385,7 +385,7 @@ erDiagram
 | A scope already viewed this session | 0 |
 | Matchup Today, first visit | 7 |
 | Matchup Week, first visit on the last day of the week | 16, in 6 API requests |
-| Players, first page / each further page | 4 to 8 / 2 (3 on Last 7 or Last 30, which also read the page's season totals) |
+| Players, first page / each further page | 4 to 8 / 2 (3 on Last 7 or Last 30, which also read the page's season totals), plus up to 7 more list pages when NBA team, schedule or games-left filters leave the page short (FAN-166) |
 | League Season totals (all-play and luck), first visit | Weeks so far + 1 (about 20 in a full season) |
 | League team popover, first / later | 4 / 3 |
 | Live Matchup while a shown game is in progress | About 3 a minute |

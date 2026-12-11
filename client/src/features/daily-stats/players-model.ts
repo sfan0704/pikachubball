@@ -2,7 +2,7 @@
  * The Players screen's rows: Yahoo's page of the player pool (D5) joined with
  * the period's averages (D4) and the league schedule (D6), and the filters
  * Yahoo can't apply itself (NBA team, tonight, tomorrow, back-to-back, games
- * left this week), which work on the page shown.
+ * left this week), which the screen applies to each Yahoo page it reads.
  */
 import type { PlayerListResponse, PlayerStatsResponse, StatPeriod } from "@shared/api/daily-stats";
 import {
@@ -282,7 +282,7 @@ export function nbaTeamChoices(
   return [...new Set([...scheduleTeams, ...page.map(({ player }) => player.nbaTeam)])].sort();
 }
 
-/** "Players 26–50": the page's place in Yahoo's list. */
-export function pageRangeText(start: number, count: number): string {
-  return count === 0 ? "No players" : `Players ${start + 1}–${start + count}`;
+/** "Players 26–50": the page's place in Yahoo's list, from its first player to the last one checked. */
+export function pageRangeText(first: number, last: number): string {
+  return last < first ? "No players" : `Players ${first}–${last}`;
 }

@@ -70,7 +70,7 @@ Not chosen: a server-side cache (needs stored, shared data and the agreement che
 | Settings ride along with D1 | A separate settings call | 1 call per scope |
 | `out=ownership,percent_owned` in one list call (D5) | Separate ownership and percent-owned calls | 1 call per page |
 | Players fetches only the selected period's stats (D4) | All three periods for every page | 2 calls per page until the user switches |
-| NBA team, schedule and back-to-back filters run in the browser on rows already loaded | Server round trips per filter | All filter taps are free |
+| NBA team, schedule and back-to-back filters run in the browser; when they leave a page short, it fills from Yahoo's next list pages, at most 8 per page shown, and already-read pages come from the browser cache (FAN-166) | Server round trips per filter; or a page of a few matches each, as before FAN-166 | A filter tap costs only the extra list pages it needs |
 | Season, lastweek and lastmonth totals are reused for 6 hours across screens (D4) | Refetching per screen | Every repeat visit that day |
 
 `stats_collection` (all periods in one call, undocumented) would save 2 more calls per page; it stays unused while the documented call is cheap enough.
@@ -91,7 +91,8 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | Players, first page | D5 1 + D4 1 + D6 2 to 4 + D10 1 (none if Matchup Week already read it this visit) + D1 current 1 for the league's categories (none if Matchup already read it) = **4 to 8** |
 | Players, each further page, search or position change | D5 1 + D4 1 = **2**, or **3** on Last 7 or Last 30 (D4 season too, for the colours) |
 | Players, switch period | D4 1 per loaded page (Season is usually already loaded, so going back is 0) |
-| Players, NBA team, schedule, games-left filter or sort | **0**: Yahoo can't filter on these, so they apply to the page shown |
+| Players, sort | **0**: it reorders the page shown |
+| Players, NBA team, schedule or games-left filter | D5 **0 to 7**: Yahoo can't filter on these, so a page they leave short reads Yahoo's next list pages until it holds 25 matches, at most 8 pages in all (FAN-166); D4 1 for the players now shown |
 | League, rankings | D1 or season table 1 + D10 1 (none if already read this visit) = **1 to 2** |
 | League, Season totals with all-play and luck | Season table 1 + D1 for every week so far (each finished week by number, Settled; the week in progress as the current week, its normal class) = **weeks so far + 1**: 9 for the stand-in's week 8, about 20 in a full season. Each week once per visit, and weeks already read by the week picker or Matchup are free (FAN-141) |
 | League, first team popover | D2 today 1 + D4 1 + D7 1 + D8 1 = **4**; later popovers **3**, and 2 for a team already on the Matchup screen |

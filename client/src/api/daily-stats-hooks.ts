@@ -1,9 +1,11 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
-import type {
-  PlayerListQuery,
-  StatPeriod,
-  TeamDayResponse,
-  TeamDaysResponse,
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  PLAYER_PAGE_SIZE,
+  type PlayerListQuery,
+  type PlayerListResponse,
+  type StatPeriod,
+  type TeamDayResponse,
+  type TeamDaysResponse,
 } from "@shared/api/daily-stats";
 import {
   getDraft,
@@ -188,6 +190,41 @@ export function usePlayerList(leagueKey: string | null, query: PlayerListQuery) 
         : null
     )
   );
+}
+
+/**
+ * D5: consecutive pages of the player pool from `query.start`. `wanted` says
+ * how many to request, given the pages from there that the browser already
+ * holds (up to `maxPages`), so a page filled from several Yahoo pages asks
+ * for all of them at once when it is shown again.
+ */
+export function usePlayerListPages(
+  leagueKey: string,
+  query: PlayerListQuery,
+  maxPages: number,
+  wanted: (held: readonly (PlayerListResponse | undefined)[]) => number
+) {
+  const client = useQueryClient();
+  const freshness = useFreshness();
+  const queryAt = (index: number) => ({ ...query, start: query.start + index * PLAYER_PAGE_SIZE });
+  const held: (PlayerListResponse | undefined)[] = [];
+  for (let index = 0; index < maxPages; index++) {
+    const data = client.getQueryData<PlayerListResponse>(
+      queryKeys.players(leagueKey, queryAt(index))
+    );
+    if (data === undefined) {
+      break;
+    }
+    held.push(data);
+  }
+  return useQueries({
+    queries: Array.from({ length: wanted(held) }, (_, index) =>
+      freshQuery(freshness, queryKeys.players(leagueKey, queryAt(index)), {
+        dataset: { kind: "playerList" },
+        fetch: (signal) => listPlayers(leagueKey, queryAt(index), signal),
+      })
+    ),
+  });
 }
 
 /** D6: every NBA team's games from yesterday (US Eastern) on. */

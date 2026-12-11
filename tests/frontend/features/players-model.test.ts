@@ -106,9 +106,9 @@ describe("the Players list", () => {
   });
 
   it("says where the page sits in Yahoo's list", () => {
-    expect(pageRangeText(0, 25)).toBe("Players 1–25");
-    expect(pageRangeText(25, 19)).toBe("Players 26–44");
-    expect(pageRangeText(0, 0)).toBe("No players");
+    expect(pageRangeText(1, 25)).toBe("Players 1–25");
+    expect(pageRangeText(26, 44)).toBe("Players 26–44");
+    expect(pageRangeText(1, 0)).toBe("No players");
   });
 
   it("offers every NBA team the schedule or the page names, once each, A to Z", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { PlayerListQuery, PlayerListResponse, StatPeriod } from "@shared/api/daily-stats";
+import type { PlayerListQuery, StatPeriod } from "@shared/api/daily-stats";
 import type { TeamSchedule } from "@shared/domain";
-import { filteredRows } from "./PlayerPage";
+import { FIRST_PAGE, type FilledPage, type PageCursor } from "./players-fill";
 import { ClearFiltersButton, FilterFields, PlayersFilters, SegmentBar } from "./PlayersFilters";
 import { PlayersToolbar } from "./PlayersToolbar";
 import {
@@ -39,19 +39,28 @@ function useSettledSearch(text: string): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
-/** The Yahoo-side choices (list, position, search) and the page, which resets when any of them changes. */
-export function usePlayerListQuery() {
+/**
+ * The Yahoo-side choices (list, position, search) and the page, which resets
+ * when any of them or the page filters change. A page starts where the page
+ * before it stopped, so Previous goes back through the pages that led here.
+ */
+export function usePlayerListQuery(filters: PageFilters) {
   const [pool, setPool] = useState<PlayerPool>("notOwned");
   const [position, setPosition] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const search = useSettledSearch(searchText);
-  // Paging belongs to one list, position and search; any change starts from Yahoo's first page.
-  const listKey = `${pool}|${position ?? ""}|${search ?? ""}`;
-  const [paging, setPaging] = useState({ listKey, start: 0 });
+  // Paging belongs to one list, position, search and set of filters; any change starts from page 1.
+  const listKey = [pool, position ?? "", search ?? "", JSON.stringify(filters)].join("|");
+  const [paging, setPaging] = useState<{ listKey: string; cursors: PageCursor[] }>({
+    listKey,
+    cursors: [],
+  });
+  const cursors = paging.listKey === listKey ? paging.cursors : [];
+  const cursor = cursors[cursors.length - 1] ?? FIRST_PAGE;
   const query: PlayerListQuery = {
     status: poolStatus(pool),
     sort: "actualRank",
-    start: paging.listKey === listKey ? paging.start : 0,
+    start: cursor.start,
     ...(position === null ? {} : { position }),
     ...(search === undefined ? {} : { search }),
   };
@@ -63,7 +72,11 @@ export function usePlayerListQuery() {
     searchText,
     setSearchText,
     query,
-    setStart: (start: number) => setPaging({ listKey, start }),
+    cursor,
+    /** True on the first page, where there is no page before. */
+    isFirstPage: cursors.length === 0,
+    onNext: (next: PageCursor) => setPaging({ listKey, cursors: [...cursors, next] }),
+    onPrevious: () => setPaging({ listKey, cursors: cursors.slice(0, -1) }),
   };
 }
 
@@ -81,8 +94,8 @@ interface PlayersControlsProps {
   period: StatPeriod;
   onPeriod: (period: StatPeriod) => void;
   schedules: TeamSchedules;
-  /** The page shown, once it arrives; it adds its teams to the NBA team choices. */
-  page: PlayerListResponse | undefined;
+  /** The page shown, once it arrives; the players it read add their teams to the NBA team choices. */
+  page: FilledPage | undefined;
   /** From md the filters sit in the toolbar; on a phone they are in the Filters sheet. */
   inToolbar: boolean;
   filtersOpen: boolean;
@@ -95,7 +108,7 @@ function filterFields(
   filters: PageFilters,
   onFilters: (filters: PageFilters) => void,
   schedules: TeamSchedules,
-  page: PlayerListResponse | undefined
+  page: FilledPage | undefined
 ) {
   const { week } = schedules;
   return {
@@ -103,7 +116,7 @@ function filterFields(
     onPosition: list.setPosition,
     filters,
     onFilters,
-    nbaTeams: nbaTeamChoices([...schedules.byTeam.keys()], page?.players ?? []),
+    nbaTeams: nbaTeamChoices([...schedules.byTeam.keys()], page?.read ?? []),
     weekText: week === null ? null : weekRangeText(week.start, week.end),
     onClear: () => {
       list.setPosition(null);
@@ -131,7 +144,7 @@ export function PlayersControls({
   onFiltersOpen,
 }: PlayersControlsProps) {
   const fields = filterFields(list, filters, onFilters, schedules, page);
-  const shown = page === undefined ? 0 : filteredRows(page, schedules.byTeam, filters).length;
+  const shown = page?.rows.length ?? 0;
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:rounded-2xl md:border md:bg-card md:p-5">
       <PlayersToolbar
