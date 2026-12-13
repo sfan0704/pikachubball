@@ -1,49 +1,66 @@
-import { LogOut, UserRound } from "lucide-react";
-import ThemeToggle from "@/components/common/ThemeToggle";
+import { LogOut, Trash2, UserRound } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
-import { AccountControls } from "./AccountControls";
+import { DeleteDataDialog } from "./AccountControls";
 import { useAccountActions } from "./useAccountActions";
 
 /**
- * The header's Account button. The mockup's header has room for one control,
- * so the theme, sign-out and deleting your data (with its confirmation) live here.
+ * The header's Account button: a small menu with Sign out and Delete my data,
+ * the same at every width. Delete my data asks first in its own dialog.
  */
 export function AccountMenu() {
   const actions = useAccountActions();
   const { logout } = useAuth();
+  const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-2 h-11 w-11 shrink-0"
+    <>
+      {/* Not modal: a modal menu and the modal confirmation it opens fight over focus. */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={trigger}
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 shrink-0"
+            aria-label="Account"
+            data-testid="button-account"
+          >
+            <UserRound className="h-5 w-5" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        {/* The menu hands focus to the confirmation it opens instead of back to its button. */}
+        <DropdownMenuContent
           aria-label="Account"
-          data-testid="button-account"
+          onCloseAutoFocus={(event) => confirming && event.preventDefault()}
         >
-          <UserRound className="h-5 w-5" aria-hidden="true" />
-        </Button>
-      </DialogTrigger>
-      {/* The two buttons say what they do; a description would only repeat them. */}
-      <DialogContent aria-describedby={undefined}>
-        <DialogTitle className="pr-10 text-lg font-semibold">Account</DialogTitle>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm">Theme</span>
-          <ThemeToggle />
-        </div>
-        <Button
-          variant="outline"
-          className="justify-start"
-          onClick={() => void logout()}
-          data-testid="button-logout"
-        >
-          <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-          Sign out
-        </Button>
-        <AccountControls actions={actions} />
-      </DialogContent>
-    </Dialog>
+          <DropdownMenuItem onSelect={() => void logout()} data-testid="button-logout">
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign out
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="text-destructive" onSelect={() => setConfirming(true)}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete my data
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DeleteDataDialog
+        open={confirming}
+        onOpenChange={(open) => {
+          setConfirming(open);
+          if (!open) trigger.current?.focus();
+        }}
+        actions={actions}
+      />
+    </>
   );
 }

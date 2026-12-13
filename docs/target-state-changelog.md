@@ -50,3 +50,4 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-11-16 · Screens at every width: one component per part, details content shown as a sheet, drawer or panel by width, a default pick that isn't written anywhere, and the same requests at every width, as built by FAN-150 to FAN-154 · FAN-155
 - 2026-12-09 · Players fills a filtered page with up to 25 matches from as many of Yahoo's pages as it takes, at most 8 (200 players) per page shown, instead of showing each Yahoo page's few matches · FAN-166
 - 2026-12-13 · Account offers Sign out and one "Delete my data" (`DELETE /api/me`); Disconnect Yahoo and `DELETE /api/me/yahoo` are gone · FAN-167
+- 2026-12-13 · The theme switch is an icon in the header; Account is a small menu (Sign out, Delete my data) at every width, and Delete my data confirms in a small dialog · FAN-168

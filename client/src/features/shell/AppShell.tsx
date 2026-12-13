@@ -1,12 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
+import ThemeToggle from "@/components/common/ThemeToggle";
 import { AccountMenu } from "@/features/account/AccountMenu";
 import { ShellSlotsProvider } from "./shell-slots";
 
 /**
  * The frame of every signed-in page. On a phone (FAN-88 mockup) the sticky
- * header has two rows, league, period and Account over the freshness line,
+ * header has two rows, league, period, theme and Account over the freshness line,
  * and the tab bar sits at the bottom. From the md breakpoint (FAN-129 mockup)
- * the header is one bar: league, tabs, then freshness, period and Account.
+ * the header is one bar: league, tabs, then freshness, period, theme and Account.
  * It is one header either way: the same slots, rearranged by CSS, so the DOM
  * order is the wide bar's reading order. Screens fill the slots through
  * ShellSlot.
@@ -39,7 +40,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="col-start-2 row-start-1 shrink-0 text-xs text-muted-foreground md:text-[13px] md:font-semibold"
               data-testid="header-context"
             />
-            <div className="col-start-3 row-start-1 shrink-0">
+            <div className="col-start-3 row-start-1 -mr-2 flex shrink-0 items-center">
+              <ThemeToggle />
               <AccountMenu />
             </div>
           </div>

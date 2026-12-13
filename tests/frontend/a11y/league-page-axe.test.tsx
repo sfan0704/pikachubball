@@ -4,7 +4,7 @@
 import React from "react";
 import { readFileSync } from "node:fs";
 import axe from "axe-core";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FreshnessProvider } from "../../../client/src/api/freshness";
@@ -97,12 +97,12 @@ describe("the league page has no structural accessibility violations", () => {
     expect(await violations(container)).toEqual([]);
   });
 
-  it("Account dialog", async () => {
+  it("Delete my data confirmation", async () => {
     renderPage();
     await screen.findByTestId("card-league-rankings");
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
-    const dialog = await screen.findByRole("dialog", { name: "Account" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete my data" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete my data" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete your data?" });
     await loaded();
 
     // The dialog alone: happy-dom doesn't honour the inert page Radix leaves behind it,

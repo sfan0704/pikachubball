@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+/** The header's light/dark switch; the choice is kept in this browser. */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
@@ -23,6 +24,7 @@ export default function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
+      className="h-11 w-11 shrink-0"
       onClick={toggleTheme}
       aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
       data-testid="button-theme-toggle"

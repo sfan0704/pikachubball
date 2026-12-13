@@ -56,4 +56,33 @@ const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-export { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger };
+/**
+ * A short question over a dimmed page, as a small centred card at every width;
+ * its own buttons (and Escape) close it, so it has no close button.
+ */
+const DialogConfirmContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Portal>
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
+    <DialogPrimitive.Content
+      ref={ref}
+      className={cn(
+        "fixed left-1/2 top-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-2xl border bg-card p-5 shadow-lg",
+        className
+      )}
+      {...props}
+    />
+  </DialogPrimitive.Portal>
+));
+DialogConfirmContent.displayName = "DialogConfirmContent";
+
+export {
+  Dialog,
+  DialogConfirmContent,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+};
