@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -67,11 +68,12 @@ export function AccountControls({ actions }: { actions: AccountActions }) {
     <div className="space-y-3" data-testid="account-controls">
       {!asking && (
         <Button
-          variant="ghost"
-          className="-ml-4 text-destructive"
+          variant="outline"
+          className="w-full justify-start text-destructive"
           onClick={() => setAsking(true)}
           disabled={busy}
         >
+          <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
           Delete my data
         </Button>
       )}

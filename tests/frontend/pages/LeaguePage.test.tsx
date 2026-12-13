@@ -282,11 +282,9 @@ describe("LeaguePage", () => {
     const dialog = await screen.findByRole("dialog", { name: "Account" });
     expect(within(dialog).getByRole("button", { name: /theme/ })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
-    const yourData = within(dialog).getByRole("region", { name: "Your data" });
-    expect(yourData).toHaveTextContent(
-      "Signing out keeps your leagues and settings for next time."
-    );
-    expect(within(yourData).getByRole("button", { name: "Delete my data" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Delete my data" })).toBeInTheDocument();
+    // Only the two account actions: no section heading or explanation above them.
+    expect(within(dialog).queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /Disconnect/ })).not.toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: "Delete account" })

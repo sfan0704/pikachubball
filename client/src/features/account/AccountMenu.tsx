@@ -1,13 +1,7 @@
 import { LogOut, UserRound } from "lucide-react";
 import ThemeToggle from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { AccountControls } from "./AccountControls";
 import { useAccountActions } from "./useAccountActions";
@@ -32,7 +26,8 @@ export function AccountMenu() {
           <UserRound className="h-5 w-5" aria-hidden="true" />
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      {/* The two buttons say what they do; a description would only repeat them. */}
+      <DialogContent aria-describedby={undefined}>
         <DialogTitle className="pr-10 text-lg font-semibold">Account</DialogTitle>
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm">Theme</span>
@@ -47,15 +42,7 @@ export function AccountMenu() {
           <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
           Sign out
         </Button>
-        <section className="space-y-3 border-t pt-4" aria-labelledby="your-data-title">
-          <h3 id="your-data-title" className="text-sm font-medium">
-            Your data
-          </h3>
-          <DialogDescription className="text-sm text-muted-foreground">
-            Signing out keeps your leagues and settings for next time.
-          </DialogDescription>
-          <AccountControls actions={actions} />
-        </section>
+        <AccountControls actions={actions} />
       </DialogContent>
     </Dialog>
   );
