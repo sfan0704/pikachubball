@@ -5,7 +5,6 @@
     "functions": 80
   },
   "exceptions": [
-    "client/src/api/endpoints.ts",
     "client/src/api/http.ts",
     "client/src/components/common/ErrorBoundary.tsx",
     "client/src/components/ui/toast.tsx",

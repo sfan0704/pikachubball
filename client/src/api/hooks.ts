@@ -2,13 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import type { MeResponse } from "@shared/api/account";
 import type { LeagueScope } from "@shared/api/league-scope";
 import { seasonWeekScopes, type SeasonWeeks, type TeamTable } from "@shared/domain";
-import {
-  deleteAccount,
-  getLeagueScope,
-  getLeagues,
-  getMe,
-  savePreferences,
-} from "./endpoints";
+import { deleteAccount, getLeagueScope, getLeagues, getMe, savePreferences } from "./endpoints";
 import { freshQuery } from "./fresh-query";
 import { useFreshness, type Freshness } from "./freshness";
 import { queryKeys } from "./query-keys";
