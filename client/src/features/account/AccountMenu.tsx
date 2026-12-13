@@ -1,6 +1,5 @@
-import { LogOut, Trash2, UserRound } from "lucide-react";
+import { LogOut, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
+import { AccountButton } from "./AccountButton";
 import { DeleteDataDialog } from "./AccountControls";
 import { useAccountActions } from "./useAccountActions";
 
@@ -26,16 +26,7 @@ export function AccountMenu() {
       {/* Not modal: a modal menu and the modal confirmation it opens fight over focus. */}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button
-            ref={trigger}
-            variant="ghost"
-            size="icon"
-            className="h-11 w-11 shrink-0"
-            aria-label="Account"
-            data-testid="button-account"
-          >
-            <UserRound className="h-5 w-5" aria-hidden="true" />
-          </Button>
+          <AccountButton ref={trigger} />
         </DropdownMenuTrigger>
         {/* The menu hands focus to the confirmation it opens instead of back to its button. */}
         <DropdownMenuContent

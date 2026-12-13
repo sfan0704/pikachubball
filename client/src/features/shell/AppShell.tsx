@@ -1,7 +1,13 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import ThemeToggle from "@/components/common/ThemeToggle";
-import { AccountMenu } from "@/features/account/AccountMenu";
+import { AccountButton } from "@/features/account/AccountButton";
 import { ShellSlotsProvider } from "./shell-slots";
+
+// The menu and its delete confirmation load just after the first paint, which keeps
+// the first visit's JavaScript under its budget; until then the same icon shows, disabled.
+const AccountMenu = lazy(() =>
+  import("@/features/account/AccountMenu").then((module) => ({ default: module.AccountMenu }))
+);
 
 /**
  * The frame of every signed-in page. On a phone (FAN-88 mockup) the sticky
@@ -42,7 +48,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             />
             <div className="col-start-3 row-start-1 -mr-2 flex shrink-0 items-center">
               <ThemeToggle />
-              <AccountMenu />
+              <Suspense fallback={<AccountButton disabled />}>
+                <AccountMenu />
+              </Suspense>
             </div>
           </div>
         </header>
