@@ -14,19 +14,8 @@ export interface AccountActions {
   deleteData(): Promise<RemovalResult>;
 }
 
-/** The question Delete my data asks first: what it removes, and how to come back. */
-export function DeleteDataDialog({
-  open,
-  onOpenChange,
-  actions,
-  returnFocus,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  actions: AccountActions;
-  /** Where focus goes once it closes: the dialog has no trigger of its own to return to. */
-  returnFocus: () => void;
-}) {
+/** Runs the deletion and keeps what to show about it: running, its result, or why it failed. */
+function useDeletion(actions: AccountActions) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +32,23 @@ export function DeleteDataDialog({
     }
   };
 
+  return { busy, message, error, run };
+}
+
+/** The question Delete my data asks first: what it removes, and how to come back. */
+export function DeleteDataDialog({
+  open,
+  onOpenChange,
+  actions,
+  returnFocus,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  actions: AccountActions;
+  /** Where focus goes once it closes: the dialog has no trigger of its own to return to. */
+  returnFocus: () => void;
+}) {
+  const { busy, message, error, run } = useDeletion(actions);
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogConfirmContent
