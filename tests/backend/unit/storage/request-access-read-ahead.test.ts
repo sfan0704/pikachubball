@@ -98,12 +98,12 @@ describe("what openRequest reads ahead", () => {
     expect(from).toHaveBeenCalledWith("yahoo_connections");
   });
 
-  it("drops the read-ahead tokens once the user disconnects", async () => {
+  it("drops the read-ahead tokens once the user deletes their account", async () => {
     const { rpc, supabase } = client({ connection: connection(3) }, { connection: null });
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(null);
     rpc.mockResolvedValue({ data: null, error: null });
-    await storage.disconnectYahoo();
+    await storage.deleteAccount();
     await expect(storage.getYahooToken(OWNER)).resolves.toBeUndefined();
   });
 });

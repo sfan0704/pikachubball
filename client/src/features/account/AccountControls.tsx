@@ -1,58 +1,39 @@
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/features/league/error-screens";
-import { removalMessage, type RemovalKind, type RemovalResult } from "./removal";
+import { removalMessage, type RemovalResult } from "./removal";
 
-/** What the account controls can do; each removal reports what Yahoo confirmed. */
+/** What the account controls can do; deleting reports what Yahoo confirmed. */
 export interface AccountActions {
-  disconnectYahoo(): Promise<RemovalResult>;
-  deleteAccount(): Promise<RemovalResult>;
+  deleteData(): Promise<RemovalResult>;
 }
 
-type Pending = RemovalKind | null;
-
-const CONFIRMATIONS = {
-  disconnect: {
-    title: "Disconnect Yahoo?",
-    body: "This revokes this app's access at Yahoo, deletes your stored Yahoo connection and your league list from Pikachu Basketball, and signs you out. Your account stays, and you can connect Yahoo again by signing in.",
-    confirm: "Disconnect Yahoo",
-  },
-  delete: {
-    title: "Delete your account?",
-    body: "This revokes this app's access at Yahoo and permanently deletes your account and everything stored for it: your Yahoo connection, leagues and saved choices. It can't be undone.",
-    confirm: "Delete my account",
-  },
-} as const;
-
 function ConfirmationPanel({
-  kind,
   busy,
   onConfirm,
   onCancel,
 }: {
-  kind: RemovalKind;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const confirmation = CONFIRMATIONS[kind];
   return (
     <Alert role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
       {/* Under the Account dialog's title, so one level below it. */}
       <h3 id="confirm-title" className="mb-1 font-medium leading-none tracking-tight">
-        {confirmation.title}
+        Delete your data?
       </h3>
       <AlertDescription className="mt-2 space-y-3">
-        <p id="confirm-body">{confirmation.body}</p>
+        <p id="confirm-body">
+          This removes Pikachu Basketball's access to your Yahoo account, deletes your leagues and
+          saved choices, and signs you out. You can sign in with Yahoo again any time to start
+          fresh.
+        </p>
         <div className="flex gap-2">
-          <Button
-            variant={kind === "delete" ? "destructive" : "default"}
-            size="sm"
-            disabled={busy}
-            onClick={onConfirm}
-          >
-            {confirmation.confirm}
+          <Button variant="destructive" size="sm" disabled={busy} onClick={onConfirm}>
+            Delete my data
           </Button>
           <Button variant="outline" size="sm" disabled={busy} onClick={onCancel}>
             Cancel
@@ -63,21 +44,19 @@ function ConfirmationPanel({
   );
 }
 
-/** Disconnect Yahoo and delete the account; each asks first and says what it removes. */
+/** Deleting your data, from the Account dialog; it asks first and says what it removes. */
 export function AccountControls({ actions }: { actions: AccountActions }) {
-  const [pending, setPending] = useState<Pending>(null);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (kind: RemovalKind) => {
+  const run = async () => {
     setBusy(true);
     setError(null);
     try {
-      const result =
-        kind === "disconnect" ? await actions.disconnectYahoo() : await actions.deleteAccount();
-      setMessage(removalMessage(kind, result));
-      setPending(null);
+      setMessage(removalMessage(await actions.deleteData()));
+      setAsking(false);
     } catch (failure) {
       setError(describeError(failure).message);
     } finally {
@@ -86,21 +65,23 @@ export function AccountControls({ actions }: { actions: AccountActions }) {
   };
 
   return (
-    <div className="space-y-4" data-testid="account-controls">
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setPending("disconnect")} disabled={busy}>
-          Disconnect Yahoo
+    <div className="space-y-3" data-testid="account-controls">
+      {!asking && (
+        <Button
+          variant="outline"
+          className="w-full justify-start text-destructive"
+          onClick={() => setAsking(true)}
+          disabled={busy}
+        >
+          <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+          Delete my data
         </Button>
-        <Button variant="destructive" onClick={() => setPending("delete")} disabled={busy}>
-          Delete account
-        </Button>
-      </div>
-      {pending && (
+      )}
+      {asking && (
         <ConfirmationPanel
-          kind={pending}
           busy={busy}
-          onConfirm={() => void run(pending)}
-          onCancel={() => setPending(null)}
+          onConfirm={() => void run()}
+          onCancel={() => setAsking(false)}
         />
       )}
       {message && (

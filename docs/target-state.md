@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2026-12-09.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2026-12-13.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -20,7 +20,7 @@ flowchart LR
 
 ### Product scope
 
-- Sign in with Yahoo and sign out; disconnect Yahoo; delete the account and everything stored for it. The header's one Account button opens the theme switch, sign-out, and disconnect and delete (each with a confirmation).
+- Sign in with Yahoo and sign out; delete your data (the account and everything stored for it). The header's one Account button opens the theme switch and two matching buttons, Sign out and Delete my data (which asks first). Signing in is always with Yahoo, so there is no separate disconnect.
 - Pick one of the user's Yahoo fantasy basketball leagues, grouped by season and labelled preseason, active or finished; return to the last one used. A compact header (the FAN-88 shell) always shows the league, which is also the league switcher, the period shown and how fresh the data is; Matchup, Players and League are tabs at the bottom on a phone and in the header's bar from 768 px (FAN-150, see [Responsive layout](#client)).
 - Daily stats (FAN-88 mockup): **Matchup** for Today, Yesterday and the Week with per-player cards, live game state and comparison with season averages; **Players** with owned, available and waiver lists, Season, Last 7 and Last 30 averages (Last 7 and Last 30 coloured against the season average), tonight, tomorrow and back-to-back filters, position, NBA team and games left in a Filters sheet, and a sort menu that reorders the page shown (FAN-128). Yahoo can't filter on NBA team, schedule or games left, so when they leave a page short the screen reads Yahoo's next pages of the same list and fills the page with up to 25 matches, reading at most 8 Yahoo pages (200 players) per page shown; Next 25 continues from the first match not yet shown (FAN-166); **League** for the season or a week, with a Standings | Categories bar (FAN-142): Standings ranks teams by the official record and shows W–L–T, all-play place and luck, each column sortable; Categories is a rank grid over the league's own categories, a header sorting by that category and showing its totals. The URL holds the view, sort and picked category (`?view=`, `?sort=`, `?category=` after the period), so links and back keep them. Tapping a team opens a popover with its category ranks, roster, draft price and latest acquisition. League has no other view tabs (FAN-124): the grid's colours replace the old heatmap and comparison, the popover the old roster view, and Matchup the old head-to-head.
 - A "Fantasy data provided by Yahoo Fantasy" line on every screen.
@@ -99,7 +99,7 @@ sequenceDiagram
 - **League sync never blocks sign-in.** If reading the user's leagues fails during the callback, sign-in still completes and the leagues are fetched on the first request for them.
 - **Refresh.** Within a minute of expiry, the server refreshes the Yahoo access token with the client secret and saves it with a version check. If another instance refreshed first, the server uses that token. A rejected refresh means `YAHOO_RECONNECT_REQUIRED`, and the user signs in again.
 - **Sign-out** ends the Supabase session. Every protected request checks the signed JWT session identifier against a caller-owned row in `auth.sessions`; a copied pre-logout cookie is rejected even before JWT expiry, and unavailable checks fail closed. Deploy the additive migration before the code that requires it.
-- **One database call per request.** A protected request verifies the access token's signature locally (`getClaims`) and makes no auth-server lookup. It then makes one authenticated-only RPC, `load_request_access`, that takes no user id: it checks the session above, reads the caller's Yahoo identity from `auth.identities`, and reads ahead whether the route's league is theirs and their encrypted Yahoo tokens. A session that has ended gets nothing back. Storage serves the read-ahead league check and the first token read; later token reads (a refresh race) go to the database. **Disconnect** also revokes the grant at Yahoo and deletes the stored tokens and leagues; a refresh already in flight can't write them back. Disconnect and account deletion both end the session and leave for the sign-in page, which says what was removed and whether Yahoo confirmed the revocation. **Account deletion** goes through a database function a signed-in user can run only on their own account; it removes their Supabase user and, through cascading deletes, every row they own.
+- **One database call per request.** A protected request verifies the access token's signature locally (`getClaims`) and makes no auth-server lookup. It then makes one authenticated-only RPC, `load_request_access`, that takes no user id: it checks the session above, reads the caller's Yahoo identity from `auth.identities`, and reads ahead whether the route's league is theirs and their encrypted Yahoo tokens. A session that has ended gets nothing back. Storage serves the read-ahead league check and the first token read; later token reads (a refresh race) go to the database. **Account deletion** (Delete my data) first revokes the grant at Yahoo, ends the session and leaves for the sign-in page, which says the data was deleted and whether Yahoo confirmed the revocation. It goes through a database function a signed-in user can run only on their own account; it removes their Supabase user and, through cascading deletes, every row they own.
 
 ### Configuration
 
@@ -189,7 +189,7 @@ flowchart TD
 ### Server
 
 - **Where computation lives.** Yahoo parsing lives in `server/fantasy`, behind `FantasyDataSource`, which returns validated domain types. Fantasy maths (category ranks, totals, category-by-category comparisons, percentages from makes and attempts) is pure functions in `shared/domain`, run on the client. The server checks access, fetches, normalizes and returns the team table; it builds no view-specific responses.
-- **Use cases.** Each endpoint maps to one service function (list leagues, get a league scope, get a daily-stats dataset, disconnect) that takes the request context and its inputs.
+- **Use cases.** Each endpoint maps to one service function (list leagues, get a league scope, get a daily-stats dataset, delete the account) that takes the request context and its inputs.
 - **Per-request context.** Middleware builds one context per request: the signed-in user, owner-scoped repositories, one lazily created Yahoo client, the clock and a logger carrying the request id. Code receives it as an argument. Nothing lives in module-level state, so any number of serverless instances behave the same, and tests can replace the clock and Yahoo.
 
 ### Client
@@ -302,7 +302,7 @@ flowchart TD
 - **Deterministic.** A fixed clock, no real network (an unhandled request fails the test), no state shared between tests and no sleeps.
 - **Behaviour, not implementation.** Tests are named for the behaviour they check, go through public interfaces, and build their data with small builder functions.
 - **Contracts.** Recorded Yahoo responses must pass the parsers and the `shared/api` schemas, and client tests use responses that pass the same schemas, so server and client can't drift apart.
-- **Security.** Cross-user reads and writes, forged league and team keys, a replayed sign-in callback, and disconnect during a token refresh all fail as intended.
+- **Security.** Cross-user reads and writes, forged league and team keys, a replayed sign-in callback, and account deletion during a token refresh all fail as intended.
 - **Failures.** Yahoo timeouts, 429s, 403s, 5xx errors and malformed responses each produce the expected state and error code.
 - **Browser.** Playwright runs the main flows against the production build with the Yahoo stand-in, at 390 px and desktop widths, with automated accessibility checks (axe). They run at one fixed moment, a Wednesday afternoon: the server's clock stays there (`LOCAL_FIXED_TIME`, local mode only) and the page's clock starts there, so the fixture league's dates are the same whatever day the tests run. The review environment's browser evidence runs the same way (`review:start -- --test-time`).
 - **No flaky tests.** A failing test is never retried automatically, skipped or quarantined; the test or the code is fixed.
@@ -441,8 +441,7 @@ flowchart LR
 |---|---|
 | `GET /api/auth/yahoo`, `GET /api/auth/callback`, `POST /api/auth/logout` | Sign-in and sign-out |
 | `GET /api/me` | The user, whether their Yahoo connection works, their preferences, and which features the server has wired (daily stats, projections) |
-| `DELETE /api/me/yahoo` | Disconnects Yahoo, deletes stored tokens and leagues, and ends the session |
-| `DELETE /api/me` | Deletes the account and everything stored for it |
+| `DELETE /api/me` | Revokes the Yahoo grant, deletes the account and everything stored for it, and ends the session ("Delete my data" in Account) |
 | `GET /api/leagues` | The user's leagues and teams, optionally refreshed from Yahoo |
 | `PUT /api/me/preferences` | Saves the selected league, team and display choices |
 | `GET /api/leagues/:key/:scope` | The team table for `season`, `current` or a week number, with settings, teams, matchup pairings and fetch time |

@@ -54,9 +54,9 @@ beforeEach(() => {
 });
 
 describe("Yahoo token refresh against owner-scoped storage", () => {
-  it("does not recreate credentials when the user disconnects mid-refresh", async () => {
-    const owner = await signUpOwner("disconnect");
-    await connect(owner, "disconnect");
+  it("does not recreate credentials when the user deletes their data mid-refresh", async () => {
+    const owner = await signUpOwner("delete");
+    await connect(owner, "delete");
     await expireAccessToken(owner);
     const yahoo = deferred<{ accessToken: string; refreshToken: string; expiresIn: number }>();
     vi.mocked(refreshAccessToken).mockReturnValue(yahoo.promise);
@@ -65,7 +65,7 @@ describe("Yahoo token refresh against owner-scoped storage", () => {
       (error) => error
     );
     await vi.waitFor(() => expect(refreshAccessToken).toHaveBeenCalledOnce());
-    await owner.storage.disconnectYahoo();
+    await owner.storage.deleteAccount();
     yahoo.resolve({ accessToken: "late-access", refreshToken: "late-refresh", expiresIn: 3600 });
 
     expect(await pending).toBeInstanceOf(YahooReconnectRequiredError);

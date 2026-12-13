@@ -49,3 +49,4 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-11-15 · The breakpoints are also CSS variables (`@theme static`), and one `useBreakpoint` hook reads them for the choices CSS can't make, such as a sheet or a panel · FAN-152
 - 2026-11-16 · Screens at every width: one component per part, details content shown as a sheet, drawer or panel by width, a default pick that isn't written anywhere, and the same requests at every width, as built by FAN-150 to FAN-154 · FAN-155
 - 2026-12-09 · Players fills a filtered page with up to 25 matches from as many of Yahoo's pages as it takes, at most 8 (200 players) per page shown, instead of showing each Yahoo page's few matches · FAN-166
+- 2026-12-13 · Account offers Sign out and one "Delete my data" (`DELETE /api/me`); Disconnect Yahoo and `DELETE /api/me/yahoo` are gone · FAN-167

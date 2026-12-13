@@ -12,58 +12,67 @@ import { ApiError } from "../../../client/src/api/errors";
 
 function setup(overrides: Partial<AccountActions> = {}) {
   const actions: AccountActions = {
-    disconnectYahoo: vi.fn().mockResolvedValue({ revokedAtYahoo: true }),
-    deleteAccount: vi.fn().mockResolvedValue({ revokedAtYahoo: true }),
+    deleteData: vi.fn().mockResolvedValue({ revokedAtYahoo: true }),
     ...overrides,
   };
   render(<AccountControls actions={actions} />);
   return actions;
 }
 
-describe("disconnect Yahoo", () => {
-  it("explains what is removed and does nothing until confirmed", async () => {
+async function confirmDeletion() {
+  await userEvent.click(screen.getByRole("button", { name: "Delete my data" }));
+  await userEvent.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete my data" })
+  );
+}
+
+describe("delete my data", () => {
+  it("offers one removal: no separate Yahoo disconnect", () => {
+    setup();
+
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Delete my data" })).toBeInTheDocument();
+  });
+
+  it("says in plain words what goes and how to come back, and does nothing until confirmed", async () => {
     const actions = setup();
 
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect Yahoo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete my data" }));
 
-    const dialog = screen.getByRole("alertdialog", { name: "Disconnect Yahoo?" });
-    expect(dialog).toHaveTextContent("revokes this app's access at Yahoo");
-    expect(dialog).toHaveTextContent("Your account stays");
-    expect(actions.disconnectYahoo).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("alertdialog", { name: "Delete your data?" });
+    expect(dialog).toHaveTextContent("removes Pikachu Basketball's access to your Yahoo account");
+    expect(dialog).toHaveTextContent("deletes your leagues and saved choices, and signs you out");
+    expect(dialog).toHaveTextContent("sign in with Yahoo again any time to start fresh");
+    expect(actions.deleteData).not.toHaveBeenCalled();
   });
 
   it("does nothing when the confirmation is cancelled", async () => {
     const actions = setup();
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect Yahoo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete my data" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(actions.disconnectYahoo).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Delete my data" })).toBeInTheDocument();
+    expect(actions.deleteData).not.toHaveBeenCalled();
   });
 
-  it("disconnects on confirmation and reports that Yahoo revoked the access", async () => {
+  it("deletes on confirmation and reports that Yahoo revoked the access", async () => {
     const actions = setup();
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect Yahoo" }));
 
-    await userEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Disconnect Yahoo" })
-    );
+    await confirmDeletion();
 
-    expect(actions.disconnectYahoo).toHaveBeenCalledOnce();
+    expect(actions.deleteData).toHaveBeenCalledOnce();
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Yahoo disconnected. Access was revoked at Yahoo."
+      "Your data was deleted. Access was revoked at Yahoo."
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("tells the user to remove the app at Yahoo when Yahoo did not confirm", async () => {
-    setup({ disconnectYahoo: vi.fn().mockResolvedValue({ revokedAtYahoo: false }) });
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect Yahoo" }));
+    setup({ deleteData: vi.fn().mockResolvedValue({ revokedAtYahoo: false }) });
 
-    await userEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Disconnect Yahoo" })
-    );
+    await confirmDeletion();
 
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Yahoo did not confirm the revocation"
@@ -72,56 +81,28 @@ describe("disconnect Yahoo", () => {
 
   it("shows why it failed and keeps the confirmation open to try again", async () => {
     setup({
-      disconnectYahoo: vi.fn().mockRejectedValue(new ApiError("YAHOO_UNAVAILABLE", "x", 503, "r")),
+      deleteData: vi.fn().mockRejectedValue(new ApiError("YAHOO_UNAVAILABLE", "x", 503, "r")),
     });
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect Yahoo" }));
 
-    await userEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Disconnect Yahoo" })
-    );
+    await confirmDeletion();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Yahoo Fantasy isn't responding");
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
-});
 
-describe("delete account", () => {
-  it("warns that it is permanent and lists what goes", async () => {
-    setup();
-
-    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
-
-    const dialog = screen.getByRole("alertdialog", { name: "Delete your account?" });
-    expect(dialog).toHaveTextContent("permanently deletes your account");
-    expect(dialog).toHaveTextContent("It can't be undone");
-  });
-
-  it("deletes only after confirming, and not when cancelled", async () => {
-    const actions = setup();
-    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(actions.deleteAccount).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
-
-    expect(actions.deleteAccount).toHaveBeenCalledOnce();
-    expect(await screen.findByRole("status")).toHaveTextContent("Account deleted.");
-  });
-
-  it("disables the buttons while a removal is running", async () => {
+  it("disables the confirmation's buttons while the deletion is running", async () => {
     let finish: (value: { revokedAtYahoo: boolean }) => void = () => undefined;
     setup({
-      deleteAccount: vi.fn(
+      deleteData: vi.fn(
         () => new Promise<{ revokedAtYahoo: boolean }>((resolve) => (finish = resolve))
       ),
     });
-    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    await confirmDeletion();
 
-    expect(screen.getByRole("button", { name: "Disconnect Yahoo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByRole("button", { name: "Delete my data" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
     finish({ revokedAtYahoo: true });
     expect(await screen.findByRole("status")).toBeInTheDocument();
   });

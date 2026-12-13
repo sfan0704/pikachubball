@@ -280,10 +280,15 @@ describe("LeaguePage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Account" });
-    expect(within(dialog).getByRole("button", { name: "Disconnect Yahoo" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Delete account" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /theme/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Delete my data" })).toBeInTheDocument();
+    // Only the two account actions: no section heading or explanation above them.
+    expect(within(dialog).queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /Disconnect/ })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Delete account" })
+    ).not.toBeInTheDocument();
   });
 
   it("looks up the leagues once when none are stored", async () => {

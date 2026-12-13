@@ -102,7 +102,7 @@ describe("the league page has no structural accessibility violations", () => {
     await screen.findByTestId("card-league-rankings");
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
     const dialog = await screen.findByRole("dialog", { name: "Account" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete my data" }));
     await loaded();
 
     // The dialog alone: happy-dom doesn't honour the inert page Radix leaves behind it,

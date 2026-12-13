@@ -74,7 +74,7 @@ describe("application routing", () => {
 
     const [foreign, missing, same] = await Promise.all([
       request(app).post("/api/auth/logout").set("Origin", "https://evil.example.test"),
-      request(app).delete("/api/me/yahoo"),
+      request(app).delete("/api/me"),
       request(app).post("/api/does-not-exist").set("Origin", APP_ORIGIN),
     ]);
 

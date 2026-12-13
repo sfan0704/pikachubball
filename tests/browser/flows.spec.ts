@@ -83,37 +83,7 @@ test("shows League as the board alone, with no view tabs", async ({ page }) => {
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
 
-test("asks before disconnecting Yahoo from the header, and disconnects once confirmed", async ({
-  page,
-}) => {
-  // The removal itself is answered here so the seeded manager keeps its Yahoo
-  // connection for the other tests; the API's own tests cover what it removes.
-  const removals: string[] = [];
-  await page.route("**/api/me/yahoo", async (route) => {
-    removals.push(route.request().method());
-    await route.fulfill({ json: { revokedAtYahoo: true } });
-  });
-  await signIn(page);
-  const dialog = await openAccount(page);
-
-  await dialog.getByRole("button", { name: "Disconnect Yahoo" }).click();
-  const confirmation = dialog.getByRole("alertdialog");
-  await expect(confirmation).toContainText("revokes this app's access at Yahoo");
-  await expect(confirmation).toContainText("signs you out");
-  await confirmation.getByRole("button", { name: "Cancel" }).click();
-  await expect(confirmation).toBeHidden();
-  expect(removals).toEqual([]);
-
-  await dialog.getByRole("button", { name: "Disconnect Yahoo" }).click();
-  // Disconnecting signs out, so the page leaves for the sign-in page with the result.
-  const leaving = page.waitForRequest((request) => new URL(request.url()).pathname === "/auth");
-  await confirmation.getByRole("button", { name: "Disconnect Yahoo" }).click();
-  const destination = new URL((await leaving).url());
-  expect(destination.searchParams.get("removed")).toBe("disconnect");
-  expect(removals).toEqual(["DELETE"]);
-});
-
-test("asks before deleting the account from the header, and deletes once confirmed", async ({
+test("asks before deleting your data from the header, and deletes once confirmed", async ({
   page,
 }) => {
   const removals: string[] = [];
@@ -127,17 +97,19 @@ test("asks before deleting the account from the header, and deletes once confirm
   await signIn(page);
   const dialog = await openAccount(page);
 
-  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(dialog.getByRole("button", { name: "Disconnect Yahoo" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Delete my data" }).click();
   const confirmation = dialog.getByRole("alertdialog");
-  await expect(confirmation).toContainText("It can't be undone");
+  await expect(confirmation).toContainText("deletes your leagues and saved choices");
   await confirmation.getByRole("button", { name: "Cancel" }).click();
   expect(removals).toEqual([]);
 
-  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await dialog.getByRole("button", { name: "Delete my data" }).click();
   // The page leaves for the sign-in page; the manager still exists here, so it comes back.
   const leaving = page.waitForRequest((request) => new URL(request.url()).pathname === "/auth");
-  await confirmation.getByRole("button", { name: "Delete my account" }).click();
-  await leaving;
+  await confirmation.getByRole("button", { name: "Delete my data" }).click();
+  const destination = new URL((await leaving).url());
+  expect(destination.searchParams.get("removed")).toBe("delete");
   expect(removals).toEqual(["DELETE"]);
 });
 

@@ -284,14 +284,6 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     }
   }
 
-  async disconnectYahoo(): Promise<void> {
-    this.readAhead = {};
-    const { error } = await this.client.rpc("disconnect_yahoo");
-    if (error) {
-      throw storageFailure("disconnect", error);
-    }
-  }
-
   async deleteAccount(): Promise<void> {
     this.readAhead = {};
     const { error } = await this.client.rpc("delete_my_account");

@@ -465,18 +465,7 @@ describe("replaceUserLeagues failure", () => {
   });
 });
 
-describe("disconnect and deleteAccount", () => {
-  it("reports a disconnect error", async () => {
-    const { client } = fakeClient({
-      rpc: async () => ({ data: null, error: { code: "PGRST001", message: "boom" } }),
-    });
-    const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
-
-    await expect(storage.disconnectYahoo()).rejects.toThrow(
-      "Supabase disconnect failed (PGRST001)"
-    );
-  });
-
+describe("deleteAccount", () => {
   it("deletes the account through the RPC", async () => {
     const { client, rpcCalls } = fakeClient({
       rpc: async () => ({ data: null, error: null }),
