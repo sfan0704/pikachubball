@@ -130,12 +130,12 @@ export async function setScenario(
   expect(response.ok).toBe(true);
 }
 
-/** Opens the Account dialog from the header and returns it. */
+/** Opens the Account menu from the header and returns it. */
 export async function openAccount(page: Page): Promise<Locator> {
   await page.getByRole("banner").getByRole("button", { name: "Account" }).click();
-  const dialog = page.getByRole("dialog", { name: "Account" });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  const menu = page.getByRole("menu", { name: "Account" });
+  await expect(menu).toBeVisible();
+  return menu;
 }
 
 /** Makes the page start in the given theme. */

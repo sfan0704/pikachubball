@@ -28,10 +28,11 @@ for (const theme of ["light", "dark"] as const) {
     test("Account has no WCAG 2.1 AA violations", async ({ page }) => {
       await useTheme(page, theme);
       await signIn(page);
-      const dialog = await openAccount(page);
-      await dialog.getByRole("button", { name: "Delete my data" }).click();
-      await expect(dialog.getByRole("alertdialog")).toBeVisible();
+      await openAccount(page);
+      expect(await accessibilityViolations(page)).toEqual([]);
 
+      await page.getByRole("menuitem", { name: "Delete my data" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
       expect(await accessibilityViolations(page)).toEqual([]);
     });
 

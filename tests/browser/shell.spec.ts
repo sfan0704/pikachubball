@@ -44,14 +44,24 @@ test("every screen sits in the mockup's shell: header with league, period and fr
   await expect(nav.getByRole("link", { name: "League" })).toHaveAttribute("aria-current", "page");
 });
 
-test("theme and sign-out live in the Account dialog", async ({ page }) => {
+test("the theme switch sits in the header, and Account is a small menu with sign-out", async ({
+  page,
+}) => {
   await signIn(page);
-  const dialog = await openAccount(page);
+  const header = page.getByRole("banner");
 
-  await dialog.getByRole("button", { name: "Switch to dark theme" }).click();
+  await header.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await header.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-  await dialog.getByRole("button", { name: "Sign out" }).click();
+  const menu = await openAccount(page);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Sign out", "Delete my data"]);
+  await expect(menu.getByRole("button", { name: /theme/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  await (await openAccount(page)).getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/auth$/);
 });
 

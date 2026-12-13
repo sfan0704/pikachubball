@@ -95,16 +95,15 @@ test("asks before deleting your data from the header, and deletes once confirmed
     await route.fulfill({ json: { revokedAtYahoo: true } });
   });
   await signIn(page);
-  const dialog = await openAccount(page);
-
-  await expect(dialog.getByRole("button", { name: "Disconnect Yahoo" })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Delete my data" }).click();
-  const confirmation = dialog.getByRole("alertdialog");
+  await (await openAccount(page)).getByRole("menuitem", { name: "Delete my data" }).click();
+  const confirmation = page.getByRole("alertdialog", { name: "Delete your data?" });
   await expect(confirmation).toContainText("deletes your leagues and saved choices");
   await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirmation).toBeHidden();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Account" })).toBeFocused();
   expect(removals).toEqual([]);
 
-  await dialog.getByRole("button", { name: "Delete my data" }).click();
+  await (await openAccount(page)).getByRole("menuitem", { name: "Delete my data" }).click();
   // The page leaves for the sign-in page; the manager still exists here, so it comes back.
   const leaving = page.waitForRequest((request) => new URL(request.url()).pathname === "/auth");
   await confirmation.getByRole("button", { name: "Delete my data" }).click();

@@ -272,23 +272,21 @@ describe("LeaguePage", () => {
     expect(location.history?.at(-1)).toBe(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/1`);
   });
 
-  it("opens the account controls from the header", async () => {
+  it("has the theme switch in the header and a two-item Account menu", async () => {
     startBackend();
     renderPage(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/season`);
     await screen.findAllByTestId(/^row-ranking-/);
 
+    expect(screen.getByRole("button", { name: /theme/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Account" });
-    expect(within(dialog).getByRole("button", { name: /theme/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Delete my data" })).toBeInTheDocument();
-    // Only the two account actions: no section heading or explanation above them.
-    expect(within(dialog).queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: /Disconnect/ })).not.toBeInTheDocument();
+    const menu = await screen.findByRole("menu", { name: "Account" });
     expect(
-      within(dialog).queryByRole("button", { name: "Delete account" })
-    ).not.toBeInTheDocument();
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent)
+    ).toEqual(["Sign out", "Delete my data"]);
+    expect(within(menu).queryByRole("button", { name: /theme/ })).not.toBeInTheDocument();
   });
 
   it("looks up the leagues once when none are stored", async () => {

@@ -10,7 +10,6 @@
     "client/src/components/ui/toast.tsx",
     "client/src/components/ui/toaster.tsx",
     "client/src/components/ui/tooltip.tsx",
-    "client/src/features/account/AccountMenu.tsx",
     "client/src/features/daily-stats/DatasetState.tsx",
     "client/src/features/daily-stats/MatchupScreen.tsx",
     "client/src/features/daily-stats/ScoreCard.tsx",
