@@ -38,26 +38,30 @@ describe("AuthPage", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("reports a disconnect that Yahoo confirmed", () => {
-    window.history.replaceState(null, "", "/auth?removed=disconnect&revoked=true");
+  it("reports a deletion that Yahoo confirmed", () => {
+    window.history.replaceState(null, "", "/auth?removed=delete&revoked=true");
     render(<AuthPage />);
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Yahoo disconnected. Access was revoked at Yahoo."
+      "Your data was deleted. Access was revoked at Yahoo."
     );
   });
 
-  it("reports an account deletion that Yahoo did not confirm", () => {
+  it("reports a deletion that Yahoo did not confirm", () => {
     window.history.replaceState(null, "", "/auth?removed=delete&revoked=false");
     render(<AuthPage />);
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Account deleted. Yahoo did not confirm the revocation"
+      "Your data was deleted. Yahoo did not confirm the revocation"
     );
   });
 
   it("ignores a malformed removal report", () => {
-    for (const search of ["?removed=other&revoked=true", "?removed=delete&revoked=maybe"]) {
+    for (const search of [
+      "?removed=other&revoked=true",
+      "?removed=disconnect&revoked=true",
+      "?removed=delete&revoked=maybe",
+    ]) {
       window.history.replaceState(null, "", `/auth${search}`);
       const { unmount } = render(<AuthPage />);
       expect(screen.queryByRole("status")).not.toBeInTheDocument();

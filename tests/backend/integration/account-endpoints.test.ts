@@ -25,7 +25,6 @@ function buildApp(options: { revoked?: boolean; token?: boolean; signOutError?: 
       calls.push("read-token");
       return options.token === false ? undefined : { userId: "user-1", refreshToken: "refresh-1" };
     }),
-    disconnectYahoo: vi.fn(async () => void calls.push("disconnect")),
     deleteAccount: vi.fn(async () => void calls.push("delete-account")),
   } as unknown as OwnerScopedStorage;
   const revokeYahooGrant = vi.fn(async () => {
@@ -44,84 +43,6 @@ function buildApp(options: { revoked?: boolean; token?: boolean; signOutError?: 
   app.use(createAppErrorHandler(dependencies));
   return { app, storage, revokeYahooGrant, signOut, calls };
 }
-
-describe("DELETE /api/me/yahoo", () => {
-  it("revokes the grant at Yahoo, deletes the stored tokens and leagues, and signs the session out", async () => {
-    const { app, revokeYahooGrant, signOut, calls } = buildApp();
-
-    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({ revokedAtYahoo: true });
-    expect(revokeYahooGrant).toHaveBeenCalledWith("refresh-1");
-    expect(calls).toEqual(["read-token", "revoke", "disconnect"]);
-    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-  });
-
-  it("still succeeds when clearing the session fails", async () => {
-    const { app, storage } = buildApp({ signOutError: true });
-
-    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-
-    expect(response.status).toBe(200);
-    expect(storage.disconnectYahoo).toHaveBeenCalledOnce();
-  });
-
-  it("keeps the session when the disconnect fails", async () => {
-    const { app, storage, signOut } = buildApp();
-    vi.mocked(storage.disconnectYahoo).mockRejectedValue(new Error("rpc failed"));
-
-    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-
-    expect(response.status).toBe(500);
-    expect(signOut).not.toHaveBeenCalled();
-  });
-
-  it("still deletes locally and says so when Yahoo does not confirm", async () => {
-    const { app, storage } = buildApp({ revoked: false });
-
-    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-
-    expect(response.body).toEqual({ revokedAtYahoo: false });
-    expect(storage.disconnectYahoo).toHaveBeenCalledOnce();
-  });
-
-  it("still deletes locally when the tokens cannot be read", async () => {
-    const { app, storage, revokeYahooGrant } = buildApp();
-    vi.mocked(storage.getYahooToken).mockRejectedValue(new Error("storage down"));
-
-    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({ revokedAtYahoo: false });
-    expect(revokeYahooGrant).not.toHaveBeenCalled();
-    expect(storage.disconnectYahoo).toHaveBeenCalledOnce();
-  });
-
-  it("does not call Yahoo when nothing is connected", async () => {
-    const { app, revokeYahooGrant } = buildApp({ token: false });
-
-    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-
-    expect(response.status).toBe(200);
-    expect(revokeYahooGrant).not.toHaveBeenCalled();
-  });
-
-  it("refuses a request from another origin and an anonymous request", async () => {
-    const { app, storage } = buildApp();
-    const crossOrigin = await request(app)
-      .delete("/api/me/yahoo")
-      .set("Origin", "https://evil.example");
-    expect(crossOrigin.status).toBe(403);
-    expect(storage.disconnectYahoo).not.toHaveBeenCalled();
-
-    const dependencies = buildTestDependencies();
-    const anonymous = createApp(dependencies);
-    anonymous.use(createAppErrorHandler(dependencies));
-    const response = await request(anonymous).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
-    expect(response.status).toBe(401);
-  });
-});
 
 describe("DELETE /api/me", () => {
   it("revokes at Yahoo, deletes the account and signs the session out", async () => {
@@ -152,5 +73,56 @@ describe("DELETE /api/me", () => {
 
     expect(response.status).toBe(500);
     expect(signOut).not.toHaveBeenCalled();
+  });
+  it("still deletes locally and says so when Yahoo does not confirm", async () => {
+    const { app, storage } = buildApp({ revoked: false });
+
+    const response = await request(app).delete("/api/me").set("Origin", APP_ORIGIN);
+
+    expect(response.body).toEqual({ revokedAtYahoo: false });
+    expect(storage.deleteAccount).toHaveBeenCalledOnce();
+  });
+
+  it("still deletes locally when the tokens cannot be read", async () => {
+    const { app, storage, revokeYahooGrant } = buildApp();
+    vi.mocked(storage.getYahooToken).mockRejectedValue(new Error("storage down"));
+
+    const response = await request(app).delete("/api/me").set("Origin", APP_ORIGIN);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ revokedAtYahoo: false });
+    expect(revokeYahooGrant).not.toHaveBeenCalled();
+    expect(storage.deleteAccount).toHaveBeenCalledOnce();
+  });
+
+  it("does not call Yahoo when nothing is connected", async () => {
+    const { app, revokeYahooGrant } = buildApp({ token: false });
+
+    const response = await request(app).delete("/api/me").set("Origin", APP_ORIGIN);
+
+    expect(response.status).toBe(200);
+    expect(revokeYahooGrant).not.toHaveBeenCalled();
+  });
+
+  it("refuses a request from another origin and an anonymous request", async () => {
+    const { app, storage } = buildApp();
+    const crossOrigin = await request(app).delete("/api/me").set("Origin", "https://evil.example");
+    expect(crossOrigin.status).toBe(403);
+    expect(storage.deleteAccount).not.toHaveBeenCalled();
+
+    const dependencies = buildTestDependencies();
+    const anonymous = createApp(dependencies);
+    anonymous.use(createAppErrorHandler(dependencies));
+    const response = await request(anonymous).delete("/api/me").set("Origin", APP_ORIGIN);
+    expect(response.status).toBe(401);
+  });
+
+  it("no longer offers a separate Yahoo disconnect", async () => {
+    const { app, storage } = buildApp();
+
+    const response = await request(app).delete("/api/me/yahoo").set("Origin", APP_ORIGIN);
+
+    expect(response.status).toBe(404);
+    expect(storage.deleteAccount).not.toHaveBeenCalled();
   });
 });

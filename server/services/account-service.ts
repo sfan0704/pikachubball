@@ -3,7 +3,7 @@ import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
 
 /** What an account operation needs, passed in so tests can replace Yahoo and storage. */
 export interface AccountOperationDependencies {
-  readonly storage: Pick<OwnerScopedStorage, "getYahooToken" | "disconnectYahoo" | "deleteAccount">;
+  readonly storage: Pick<OwnerScopedStorage, "getYahooToken" | "deleteAccount">;
   readonly revokeYahooGrant: (refreshToken: string) => Promise<boolean>;
   readonly logger: Logger;
 }
@@ -25,16 +25,6 @@ async function revokeAtYahoo(
     });
     return false;
   }
-}
-
-/** Revokes the grant at Yahoo, then deletes the stored tokens and leagues. */
-export async function disconnectYahoo(
-  dependencies: AccountOperationDependencies,
-  userId: string
-): Promise<{ revokedAtYahoo: boolean }> {
-  const revokedAtYahoo = await revokeAtYahoo(dependencies, userId);
-  await dependencies.storage.disconnectYahoo();
-  return { revokedAtYahoo };
 }
 
 /** Revokes the grant at Yahoo, then deletes the account and everything stored for it. */

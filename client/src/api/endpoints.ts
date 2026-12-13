@@ -23,10 +23,6 @@ export const getLeagues = (refresh = false, signal?: AbortSignal) =>
 export const getLeagueScope = (leagueKey: string, scope: LeagueScope, signal?: AbortSignal) =>
   apiRequest(`/api/leagues/${encodeURIComponent(leagueKey)}/${scope}`, teamTableSchema, { signal });
 
-/** `DELETE /api/me/yahoo` */
-export const disconnectYahoo = () =>
-  apiRequest("/api/me/yahoo", removalSchema, { method: "DELETE" });
-
 /** `DELETE /api/me` */
 export const deleteAccount = () => apiRequest("/api/me", removalSchema, { method: "DELETE" });
 

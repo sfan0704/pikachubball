@@ -4,7 +4,6 @@ import type { LeagueScope } from "@shared/api/league-scope";
 import { seasonWeekScopes, type SeasonWeeks, type TeamTable } from "@shared/domain";
 import {
   deleteAccount,
-  disconnectYahoo,
   getLeagueScope,
   getLeagues,
   getMe,
@@ -123,18 +122,6 @@ export function useSavePreferences() {
       queryClient.setQueryData<MeResponse>(queryKeys.me, (me) =>
         me ? { ...me, preferences } : me
       );
-    },
-  });
-}
-
-/** Disconnects Yahoo, then drops everything cached from it so no screen keeps showing old leagues. */
-export function useDisconnectYahoo() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: disconnectYahoo,
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: queryKeys.leagues });
-      return queryClient.invalidateQueries({ queryKey: queryKeys.me });
     },
   });
 }

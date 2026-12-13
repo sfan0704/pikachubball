@@ -29,7 +29,7 @@ for (const theme of ["light", "dark"] as const) {
       await useTheme(page, theme);
       await signIn(page);
       const dialog = await openAccount(page);
-      await dialog.getByRole("button", { name: "Delete account" }).click();
+      await dialog.getByRole("button", { name: "Delete my data" }).click();
       await expect(dialog.getByRole("alertdialog")).toBeVisible();
 
       expect(await accessibilityViolations(page)).toEqual([]);

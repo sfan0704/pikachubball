@@ -14,7 +14,7 @@ import { useAccountActions } from "./useAccountActions";
 
 /**
  * The header's Account button. The mockup's header has room for one control,
- * so the theme, sign-out and the two removals (each with its confirmation) live here.
+ * so the theme, sign-out and deleting your data (with its confirmation) live here.
  */
 export function AccountMenu() {
   const actions = useAccountActions();
@@ -47,10 +47,15 @@ export function AccountMenu() {
           <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
           Sign out
         </Button>
-        <DialogDescription className="text-sm text-muted-foreground">
-          Signing out keeps your data; these two remove it.
-        </DialogDescription>
-        <AccountControls actions={actions} />
+        <section className="space-y-3 border-t pt-4" aria-labelledby="your-data-title">
+          <h3 id="your-data-title" className="text-sm font-medium">
+            Your data
+          </h3>
+          <DialogDescription className="text-sm text-muted-foreground">
+            Signing out keeps your leagues and settings for next time.
+          </DialogDescription>
+          <AccountControls actions={actions} />
+        </section>
       </DialogContent>
     </Dialog>
   );
