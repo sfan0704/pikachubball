@@ -19,10 +19,13 @@ export function DeleteDataDialog({
   open,
   onOpenChange,
   actions,
+  returnFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   actions: AccountActions;
+  /** Where focus goes once it closes: the dialog has no trigger of its own to return to. */
+  returnFocus: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -42,7 +45,13 @@ export function DeleteDataDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogConfirmContent role="alertdialog">
+      <DialogConfirmContent
+        role="alertdialog"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocus();
+        }}
+      >
         <DialogTitle className="text-base font-semibold">Delete your data?</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
           This removes Pikachu Basketball's access to your Yahoo account, deletes your leagues and

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -16,8 +16,25 @@ function setup(overrides: Partial<AccountActions> = {}) {
     ...overrides,
   };
   const onOpenChange = vi.fn();
-  render(<DeleteDataDialog open onOpenChange={onOpenChange} actions={actions} />);
-  return { actions, onOpenChange };
+  const returnFocus = vi.fn();
+  const { rerender } = render(
+    <DeleteDataDialog
+      open
+      onOpenChange={onOpenChange}
+      actions={actions}
+      returnFocus={returnFocus}
+    />
+  );
+  const close = () =>
+    rerender(
+      <DeleteDataDialog
+        open={false}
+        onOpenChange={onOpenChange}
+        actions={actions}
+        returnFocus={returnFocus}
+      />
+    );
+  return { actions, onOpenChange, returnFocus, close };
 }
 
 const confirm = () => userEvent.click(screen.getByRole("button", { name: "Delete my data" }));
@@ -40,6 +57,14 @@ describe("DeleteDataDialog", () => {
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(actions.deleteData).not.toHaveBeenCalled();
+  });
+
+  it("hands focus back once it closes", async () => {
+    const { returnFocus, close } = setup();
+
+    close();
+
+    await waitFor(() => expect(returnFocus).toHaveBeenCalledOnce());
   });
 
   it("deletes on confirmation and reports that Yahoo revoked the access", async () => {

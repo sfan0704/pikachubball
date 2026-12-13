@@ -100,6 +100,7 @@ test("asks before deleting your data from the header, and deletes once confirmed
   await expect(confirmation).toContainText("deletes your leagues and saved choices");
   await confirmation.getByRole("button", { name: "Cancel" }).click();
   await expect(confirmation).toBeHidden();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Account" })).toBeFocused();
   expect(removals).toEqual([]);
 
   await (await openAccount(page)).getByRole("menuitem", { name: "Delete my data" }).click();

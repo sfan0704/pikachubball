@@ -55,11 +55,9 @@ export function AccountMenu() {
       </DropdownMenu>
       <DeleteDataDialog
         open={confirming}
-        onOpenChange={(open) => {
-          setConfirming(open);
-          if (!open) trigger.current?.focus();
-        }}
+        onOpenChange={setConfirming}
         actions={actions}
+        returnFocus={() => trigger.current?.focus()}
       />
     </>
   );
