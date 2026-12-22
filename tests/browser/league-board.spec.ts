@@ -70,7 +70,7 @@ test("keeps the ⓘ explanation on a short phone screen and closes it by button,
   const close = explanation.getByRole("button", { name: "Close" });
 
   await info.click();
-  await expect(explanation.getByTestId("explanation-term")).toHaveCount(4);
+  await expect(explanation.getByTestId("explanation-term")).toHaveCount(5);
   const box = await explanation.boundingBox();
   expect(box && box.y).toBeGreaterThan(0);
   expect(box && box.y + box.height).toBeLessThanOrEqual(560);
