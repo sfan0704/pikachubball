@@ -8,11 +8,11 @@ import {
   luckText,
   officialRecords,
   ordinal,
-  seasonAllPlayOf,
+  seasonPeriod,
   standingsRows,
-  weekAllPlay,
+  weekPeriod,
 } from "../../../client/src/features/daily-stats/league-standings-model";
-import { buildTeamTable } from "../../support/builders";
+import { buildTeamTable, withWeekGames } from "../../support/builders";
 import { defined } from "../../support/defined";
 
 const T = (n: number) => `466.l.1.t.${n}`;
@@ -44,16 +44,17 @@ const WEAK = {
  * sweep their opponents, so 1 and 4 share first place and 2 and 3 share third.
  */
 function week(): TeamTable {
-  return buildTeamTable([STRONG, WEAK, {}, { ...STRONG, pts: 650, reb: 250 }], {
+  const table = buildTeamTable([STRONG, WEAK, {}, { ...STRONG, pts: 650, reb: 250 }], {
     pairings: [
       { teamKeys: [T(1), T(2)], winnerTeamKey: T(1), isTied: false },
       { teamKeys: [T(3), T(4)], winnerTeamKey: T(4), isTied: false },
     ],
   });
+  return withWeekGames(table);
 }
 
 const rowsOf = (table: TeamTable, sort: "record" | "all-play" | "luck" = "record") =>
-  standingsRows(table, T(3), weekAllPlay(table), sort);
+  standingsRows(table, T(3), weekPeriod(table), sort);
 
 describe("officialRecords", () => {
   it("plays out a week against the real opponents", () => {
@@ -112,8 +113,8 @@ describe("standingsRows", () => {
   });
 
   it("adds every week's all-play up for the season", () => {
-    const season = seasonAllPlayOf([week(), week()]);
-    expect(season[T(1)]?.total).toEqual({ wins: 40, losses: 0, ties: 14 });
+    const season = seasonPeriod({ ...week(), scope: { kind: "season" } }, [week(), week()]);
+    expect(season.allPlay[T(1)]?.total).toEqual({ wins: 40, losses: 0, ties: 14 });
   });
 });
 

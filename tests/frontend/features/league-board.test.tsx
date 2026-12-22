@@ -270,6 +270,7 @@ describe("LeagueBoard", () => {
       "W–L–T",
       "All-play",
       "Luck",
+      "Skipped week",
       "Categories",
     ]);
     const count = SEASON.settings.categories.length;

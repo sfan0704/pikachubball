@@ -51,3 +51,4 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-12-09 · Players fills a filtered page with up to 25 matches from as many of Yahoo's pages as it takes, at most 8 (200 players) per page shown, instead of showing each Yahoo page's few matches · FAN-166
 - 2026-12-13 · Account offers Sign out and one "Delete my data" (`DELETE /api/me`); Disconnect Yahoo and `DELETE /api/me/yahoo` are gone · FAN-167
 - 2026-12-13 · The theme switch is an icon in the header; Account is a small menu (Sign out, Delete my data) at every width, and Delete my data confirms in a small dialog · FAN-168
+- 2026-12-22 · Weeks a team sat players (games under half the week's league median, or unknown) are left out of all-play and luck; the official record and place never change · FAN-170

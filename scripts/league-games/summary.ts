@@ -1,7 +1,7 @@
 // The sums behind the league games capture (FAN-170): each team's games played
 // per week against that week's league median, and how many team-weeks a cut-off
 // fraction of the median would skip. Pure, so the capture's numbers are tested.
-import { gamesPlayed, type TeamTable } from "../../shared/domain";
+import { gamesPlayed, median, type TeamTable } from "../../shared/domain";
 
 /** One team's week: games played as the score card shows them, and its points. */
 export interface TeamWeek {
@@ -45,16 +45,6 @@ export function teamWeeks(table: TeamTable): TeamWeek[] {
     played: team.games ? gamesPlayed(team.games).played : null,
     points: points ? (team.categoryValues[points.statId] ?? null) : null,
   }));
-}
-
-/** The median of the values; null for none. */
-export function median(values: readonly number[]): number | null {
-  if (values.length === 0) {
-    return null;
-  }
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 function ratio(value: number | null, base: number | null): number | null {

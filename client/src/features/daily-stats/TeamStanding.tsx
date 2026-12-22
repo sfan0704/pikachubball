@@ -1,5 +1,6 @@
 import type { TeamTable } from "@shared/domain";
 import { ErrorScreen } from "@/features/league/ErrorScreen";
+import { cn } from "@/lib/utils";
 import {
   allPlayCells,
   luckLines,
@@ -17,15 +18,22 @@ interface TeamStandingProps {
   onPickLeague: () => void;
 }
 
-/** Standing, All-play and Luck side by side, each with the record or unit behind it. */
+/**
+ * Standing, All-play and Luck side by side, each with the record or unit
+ * behind it; in a week the team was skipped, Standing and This week.
+ */
 function SummaryStrip({
   table,
   teamKey,
   allPlay,
 }: Pick<TeamStandingProps, "table" | "teamKey" | "allPlay">) {
+  const items = teamSummary(table, allPlay.period, teamKey);
   return (
-    <dl className="grid grid-cols-3 gap-1.5" data-testid="team-summary">
-      {teamSummary(table, allPlay.table, teamKey).map((item) => (
+    <dl
+      className={cn("grid gap-1.5", items.length === 2 ? "grid-cols-2" : "grid-cols-3")}
+      data-testid="team-summary"
+    >
+      {items.map((item) => (
         <div
           key={item.label}
           className="flex flex-col gap-0.5 rounded-[10px] bg-[#F9FAFB] px-2.5 py-2 dark:bg-muted"
@@ -45,7 +53,7 @@ function LuckMath({
   teamKey,
   allPlay,
 }: Pick<TeamStandingProps, "table" | "teamKey" | "allPlay">) {
-  const lines = luckLines(table, allPlay.table, teamKey);
+  const lines = luckLines(table, allPlay.period, teamKey);
   if (lines === null) {
     return null;
   }
@@ -107,7 +115,7 @@ export function CategoryAllPlay({
   teamKey,
   allPlay,
 }: Pick<TeamStandingProps, "table" | "teamKey" | "allPlay">) {
-  if (!showsCategoryAllPlay(table) || allPlay.table === null) {
+  if (!showsCategoryAllPlay(table) || allPlay.period === null) {
     return null;
   }
   return (
@@ -119,7 +127,7 @@ export function CategoryAllPlay({
         <span className="text-xs text-muted-foreground">week by week</span>
       </div>
       <ul className="grid grid-cols-3 gap-1.5" data-testid="category-all-play">
-        {allPlayCells(table, allPlay.table, teamKey).map((cell) => (
+        {allPlayCells(table, allPlay.period, teamKey).map((cell) => (
           <li
             key={cell.statId}
             className="flex flex-col items-center rounded-[10px] bg-[#F9FAFB] py-1.5 dark:bg-muted"

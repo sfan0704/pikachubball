@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import type { AllPlayTable, TeamTable } from "@shared/domain";
+import type { CountedPeriod, TeamTable } from "@shared/domain";
 import { useSeasonWeekTables } from "@/api/hooks";
-import { seasonAllPlayOf, weekAllPlay } from "./league-standings-model";
+import { seasonPeriod, weekPeriod } from "./league-standings-model";
 
-/** All-play for a table's period, as League needs it: ready, still loading, or failed. */
+/** All-play and luck records for a table's period, as League needs them: ready, still loading, or failed. */
 export interface AllPlayState {
-  /** Each team's all-play; null while the season's weeks load or after one failed. */
-  readonly table: AllPlayTable | null;
+  /** All-play, the records luck uses and the skipped weeks; null while the season's weeks load or after one failed. */
+  readonly period: CountedPeriod | null;
   readonly error: Error | null;
   readonly retry: () => void;
 }
@@ -23,14 +23,14 @@ export function useLeagueAllPlay(table: TeamTable, leagueKey: string): AllPlaySt
     season ? leagueKey : null,
     season ? { startWeek, currentWeek } : null
   );
-  const allPlay = useMemo(() => {
+  const period = useMemo(() => {
     if (!season) {
-      return weekAllPlay(table);
+      return weekPeriod(table);
     }
-    return weeks.data ? seasonAllPlayOf(weeks.data) : null;
+    return weeks.data ? seasonPeriod(table, weeks.data) : null;
   }, [season, table, weeks.data]);
   return {
-    table: allPlay,
+    period,
     error: season ? weeks.error : null,
     retry: () => void weeks.refetch(),
   };

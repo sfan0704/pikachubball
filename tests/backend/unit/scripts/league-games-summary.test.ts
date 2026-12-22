@@ -4,7 +4,6 @@ import { parseWeekTable } from "../../../../server/fantasy/league-tables";
 import {
   cutOffCounts,
   lowestShares,
-  median,
   teamWeeks,
   weekShares,
   type TeamWeek,
@@ -35,12 +34,6 @@ describe("league games summary", () => {
   it("refuses a season table", () => {
     const season = parseWeekTable(fixture("league-week-1.json"), FETCHED_AT);
     expect(() => teamWeeks({ ...season, scope: { kind: "season" } })).toThrow("week tables");
-  });
-
-  it("takes the middle value, or the mean of the two middle ones", () => {
-    expect(median([])).toBeNull();
-    expect(median([30, 10, 20])).toBe(20);
-    expect(median([40, 10, 30, 20])).toBe(25);
   });
 
   it("shares each team's games and points of the week's median, leaving unknown games out", () => {

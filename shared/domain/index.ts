@@ -117,3 +117,5 @@ export {
   winPercentage,
   winPercentageRanks,
 } from "./all-play";
+export type { CountedPeriod, LeagueWeek, SkippedWeek, TeamWeekValues } from "./skipped-weeks";
+export { countedSeason, countedWeek, median, SKIPPED_WEEK_SHARE, weekSkips } from "./skipped-weeks";

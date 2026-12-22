@@ -8,8 +8,8 @@ import {
   teamSummary,
 } from "../../../client/src/features/daily-stats/league-explanation-model";
 import { categoryLabel } from "../../../client/src/features/league/categories";
-import { weekAllPlay } from "../../../client/src/features/daily-stats/league-standings-model";
-import { buildLeagueSettings, buildTeamTable } from "../../support/builders";
+import { weekPeriod } from "../../../client/src/features/daily-stats/league-standings-model";
+import { buildLeagueSettings, buildTeamTable, withWeekGames } from "../../support/builders";
 
 const T = (n: number) => `466.l.1.t.${n}`;
 const STRONG = {
@@ -41,18 +41,22 @@ const WEAK = {
  * Teams 2 and 3 differ only in PTS, so the weak pair is lucky.
  */
 function week(): TeamTable {
-  return buildTeamTable([STRONG, WEAK, { ...WEAK, pts: 450 }, { ...STRONG, pts: 650, reb: 250 }], {
-    pairings: [
-      { teamKeys: [T(1), T(4)], winnerTeamKey: T(1), isTied: false },
-      { teamKeys: [T(2), T(3)], winnerTeamKey: T(3), isTied: false },
-    ],
-  });
+  const table = buildTeamTable(
+    [STRONG, WEAK, { ...WEAK, pts: 450 }, { ...STRONG, pts: 650, reb: 250 }],
+    {
+      pairings: [
+        { teamKeys: [T(1), T(4)], winnerTeamKey: T(1), isTied: false },
+        { teamKeys: [T(2), T(3)], winnerTeamKey: T(3), isTied: false },
+      ],
+    }
+  );
+  return withWeekGames(table);
 }
 
 describe("teamSummary", () => {
   it("shows the official place, the all-play place and luck with their records", () => {
     const table = week();
-    expect(teamSummary(table, weekAllPlay(table), T(4))).toEqual([
+    expect(teamSummary(table, weekPeriod(table), T(4))).toEqual([
       { label: "Standing", value: "4th", detail: "0–2–7" },
       { label: "All-play", value: "2nd", detail: "18–2–7" },
       { label: "Luck", value: "−3.7", detail: "category wins" },
@@ -71,7 +75,7 @@ describe("teamSummary", () => {
 describe("luckLines", () => {
   it("works out negative luck with ties counted as half", () => {
     const table = week();
-    expect(luckLines(table, weekAllPlay(table), T(4))).toEqual([
+    expect(luckLines(table, weekPeriod(table), T(4))).toEqual([
       { label: "Real wins", how: "0 won + 7 ties as half", value: "3.5" },
       { label: "Expected", how: "79.6% all-play × 9 categories", value: "7.2" },
       { label: "Luck", how: "the schedule hurt", value: "−3.7" },
@@ -80,7 +84,7 @@ describe("luckLines", () => {
 
   it("says the schedule helped when luck is positive", () => {
     const table = week();
-    expect(luckLines(table, weekAllPlay(table), T(3))?.at(-1)).toEqual({
+    expect(luckLines(table, weekPeriod(table), T(3))?.at(-1)).toEqual({
       label: "Luck",
       how: "the schedule helped",
       value: "+3.3",
@@ -88,17 +92,20 @@ describe("luckLines", () => {
   });
 
   it("names a single tie in the singular", () => {
-    const table = buildTeamTable([STRONG, { ...WEAK, blk: 40 }], {
-      pairings: [{ teamKeys: [T(1), T(2)], winnerTeamKey: T(1), isTied: false }],
-    });
-    const lines = luckLines(table, weekAllPlay(table), T(2));
+    const table = withWeekGames(
+      buildTeamTable([STRONG, { ...WEAK, blk: 40 }], {
+        pairings: [{ teamKeys: [T(1), T(2)], winnerTeamKey: T(1), isTied: false }],
+      })
+    );
+    const lines = luckLines(table, weekPeriod(table), T(2));
     expect(lines?.[0]).toEqual({ label: "Real wins", how: "0 won + 1 tie as half", value: "0.5" });
   });
 
   it("is left out without all-play or without an official record", () => {
     const table = week();
     expect(luckLines(table, null, T(1))).toBeNull();
-    expect(luckLines({ ...table, pairings: [] }, weekAllPlay(table), T(1))).toBeNull();
+    const noPairings = { ...table, pairings: [] };
+    expect(luckLines(noPairings, weekPeriod(noPairings), T(1))).toBeNull();
   });
 });
 
@@ -116,7 +123,7 @@ describe("showsCategoryAllPlay", () => {
 describe("allPlayCells", () => {
   it("lists the league's own categories with each all-play record", () => {
     const table = week();
-    const cells = allPlayCells(table, weekAllPlay(table), T(4));
+    const cells = allPlayCells(table, weekPeriod(table), T(4));
     expect(cells.map((cell) => cell.label)).toEqual(
       table.settings.categories.map((category) => categoryLabel(category))
     );
@@ -128,20 +135,27 @@ describe("allPlayCells", () => {
     const settings = buildLeagueSettings();
     const fewer = { ...settings, categories: settings.categories.slice(0, 5) };
     const table = buildTeamTable([STRONG, WEAK], { settings: fewer });
-    expect(allPlayCells(table, weekAllPlay(table), T(1))).toHaveLength(5);
+    expect(allPlayCells(table, weekPeriod(table), T(1))).toHaveLength(5);
   });
 });
 
 describe("explanationItems", () => {
   it("explains each term with the viewer's own numbers", () => {
     const table = week();
-    const items = explanationItems(table, weekAllPlay(table), T(4));
-    expect(items.map((item) => item.term)).toEqual(["W–L–T", "All-play", "Luck", "Categories"]);
+    const items = explanationItems(table, weekPeriod(table), T(4));
+    expect(items.map((item) => item.term)).toEqual([
+      "W–L–T",
+      "All-play",
+      "Luck",
+      "Skipped week",
+      "Categories",
+    ]);
     expect(items[0]?.text).toContain("Each of the 9 categories");
     expect(items.map((item) => item.yours)).toEqual([
       "You: 0–2–7 from 9 categories. That puts you 4th.",
       "You: 18–2–7 from 27 categories (79.6%), 2nd in the league.",
       "You: 3.5 real − 7.2 expected (79.6% × 9) = −3.7.",
+      "You: counted.",
       "Your best: FG% (1st), FT% (1st).",
     ]);
   });
@@ -157,7 +171,7 @@ describe("explanationItems", () => {
   it("leaves out numbers that are not known yet", () => {
     const table = week();
     const loading = explanationItems(table, null, T(4));
-    expect(loading.map((item) => item.yours === null)).toEqual([false, true, true, false]);
+    expect(loading.map((item) => item.yours === null)).toEqual([false, true, true, true, false]);
     const noTable = explanationItems(null, null, T(4));
     expect(noTable.every((item) => item.yours === null)).toBe(true);
     expect(noTable[0]?.text).toContain("Each of the league's categories");
@@ -169,6 +183,6 @@ describe("explanationItems", () => {
       ...base,
       teams: base.teams.map((team) => ({ ...team, categoryValues: {} })),
     };
-    expect(explanationItems(table, null, T(1))[3]?.yours).toBeNull();
+    expect(explanationItems(table, null, T(1))[4]?.yours).toBeNull();
   });
 });
