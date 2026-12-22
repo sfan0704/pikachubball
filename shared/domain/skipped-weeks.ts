@@ -127,13 +127,18 @@ function subtractRecord(a: TeamRecord, b: TeamRecord): TeamRecord {
   return { wins: a.wins - b.wins, losses: a.losses - b.losses, ties: a.ties - b.ties };
 }
 
+function isRecord(record: TeamRecord): boolean {
+  return record.wins >= 0 && record.losses >= 0 && record.ties >= 0;
+}
+
 const NO_RESULTS: TeamRecord = { wins: 0, losses: 0, ties: 0 };
 
 /**
  * The season: all-play adds up only the weeks each team counted, and luck uses
  * Yahoo's season record minus the team's official result in each finished
  * skipped week. A skipped week in progress isn't taken off, since Yahoo's
- * record doesn't include that week yet.
+ * record doesn't include that week yet. A team whose record would go below
+ * zero gets no counted record, so no luck, rather than a made-up one.
  */
 export function countedSeason(
   weeks: readonly LeagueWeek[],
@@ -157,10 +162,11 @@ export function countedSeason(
   return {
     allPlay: seasonAllPlay(allPlays),
     countedRecords: Object.fromEntries(
-      Object.entries(seasonRecords).map(([teamKey, record]) => [
-        teamKey,
-        subtractRecord(record, takenOff[teamKey] ?? NO_RESULTS),
-      ])
+      Object.entries(seasonRecords).flatMap(([teamKey, record]) => {
+        const counted = subtractRecord(record, takenOff[teamKey] ?? NO_RESULTS);
+        // Yahoo's record not holding the skipped weeks' results means the two disagree: no luck is claimed.
+        return isRecord(counted) ? [[teamKey, counted]] : [];
+      })
     ),
     skippedWeeks,
     weeks: weeks.length,

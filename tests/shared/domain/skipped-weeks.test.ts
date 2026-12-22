@@ -194,4 +194,12 @@ describe("countedSeason", () => {
     expect(period.skippedWeeks.a.map((skipped) => skipped.week)).toEqual([2, 5]);
     expect(period.countedRecords.a).toEqual(record(8, 2, 2));
   });
+
+  it("claims no counted record when Yahoo's record can't hold the skipped weeks", () => {
+    const period = countedSeason([week(1, normalTeams()), week(2, sittingTeams())], {
+      a: record(0, 0, 3),
+    });
+
+    expect(period.countedRecords).toEqual({});
+  });
 });
