@@ -1,16 +1,19 @@
 import {
+  countedSeason,
+  countedWeek,
+  isWeekInProgress,
   luckSteps,
   officialWeekRecords,
-  seasonAllPlay,
-  weeklyAllPlay,
   winPercentageRanks,
   type AllPlayTable,
+  type CountedPeriod,
+  type LeagueWeek,
   type TeamRecord,
   type TeamTable,
 } from "@shared/domain";
 import type { StandingsSort } from "@/features/league/league-board-state";
 import { UNAVAILABLE } from "@/features/league/categories";
-import { rankTone, teamValues, type RankTone } from "./league-board-model";
+import { countedTeamCount, rankTone, teamValues, type RankTone } from "./league-board-model";
 
 /** One team in the Standings table. */
 export interface StandingsRow {
@@ -27,6 +30,8 @@ export interface StandingsRow {
   readonly allPlayTone: RankTone;
   /** Real category wins minus the wins all-play expects; null when either side is unknown. */
   readonly luck: number | null;
+  /** Whether a week view skipped this team (it sat players): no all-play or luck that week. */
+  readonly skipped: boolean;
 }
 
 /** A record as W–L–T; unavailable when there is none. */
@@ -48,14 +53,45 @@ export function officialRecords(table: TeamTable): Readonly<Record<string, TeamR
   );
 }
 
-/** One week's all-play from that week's table. */
-export function weekAllPlay(table: TeamTable): AllPlayTable {
-  return weeklyAllPlay(table.settings.categories, teamValues(table));
+/** A week's table as the luck maths reads it. */
+function leagueWeek(table: TeamTable): LeagueWeek {
+  if (table.scope.kind !== "week") {
+    throw new Error("A league week needs a week table");
+  }
+  return {
+    week: table.scope.week,
+    inProgress: isWeekInProgress(table),
+    categories: table.settings.categories,
+    teams: table.teams.map((team) => ({
+      teamKey: team.teamKey,
+      values: team.categoryValues,
+      games: team.games,
+    })),
+    pairings: table.pairings,
+  };
 }
 
-/** The season's all-play: every week's table played out, then added up (method A). */
-export function seasonAllPlayOf(weeks: readonly TeamTable[]): AllPlayTable {
-  return seasonAllPlay(weeks.map(weekAllPlay));
+/** One week's all-play and luck records from that week's table, skipped teams left out. */
+export function weekPeriod(table: TeamTable): CountedPeriod {
+  return countedWeek(leagueWeek(table));
+}
+
+/**
+ * The season's all-play and luck records: every week's table played out
+ * without its skipped teams, then added up (method A), against Yahoo's
+ * season record less the finished weeks each team was skipped in.
+ */
+export function seasonPeriod(season: TeamTable, weeks: readonly TeamTable[]): CountedPeriod {
+  return countedSeason(weeks.map(leagueWeek), officialRecords(season));
+}
+
+/** Whether the team was skipped in the week a week view shows. */
+export function skippedThisWeek(
+  table: TeamTable,
+  period: CountedPeriod | null,
+  teamKey: string
+): boolean {
+  return table.scope.kind === "week" && (period?.skippedWeeks[teamKey]?.length ?? 0) > 0;
 }
 
 function allPlayRanks(allPlay: AllPlayTable | null): Readonly<Record<string, number | null>> {
@@ -67,8 +103,9 @@ function allPlayRanks(allPlay: AllPlayTable | null): Readonly<Record<string, num
   );
 }
 
-function luckOf(official: TeamRecord | undefined, allPlay: AllPlayTable | null, teamKey: string) {
-  const strength = allPlay?.[teamKey];
+function luckOf(period: CountedPeriod | null, teamKey: string): number | null {
+  const official = period?.countedRecords[teamKey];
+  const strength = period?.allPlay[teamKey];
   if (official === undefined || strength === undefined) {
     return null;
   }
@@ -84,21 +121,27 @@ function sortValue(row: StandingsRow, sort: StandingsSort): number {
   return sort === "luck" ? -value : value;
 }
 
+/** Sorting by all-play or luck puts skipped teams after every other team. */
+function skippedLast(row: StandingsRow, sort: StandingsSort): number {
+  return row.skipped && sort !== "record" ? 1 : 0;
+}
+
 /**
  * The Standings table: every team with its official place and record, its
  * all-play place and its luck, ordered by the chosen column. Ties keep the
- * official order, then Yahoo's team order. Pass a null all-play while it loads.
+ * official order, then Yahoo's team order. Pass a null period while all-play loads.
  */
 export function standingsRows(
   table: TeamTable,
   myTeamKey: string,
-  allPlay: AllPlayTable | null,
+  period: CountedPeriod | null,
   sort: StandingsSort
 ): StandingsRow[] {
   const count = table.teams.length;
+  const allPlayCount = countedTeamCount(table);
   const official = officialRecords(table);
   const ranks = winPercentageRanks(official);
-  const apRanks = allPlayRanks(allPlay);
+  const apRanks = allPlayRanks(period?.allPlay ?? null);
   const rows = table.teams.map((team) => {
     const rank = ranks[team.teamKey] ?? null;
     const allPlayRank = apRanks[team.teamKey] ?? null;
@@ -110,14 +153,16 @@ export function standingsRows(
       tone: rankTone(rank, count),
       record: recordText(official[team.teamKey]),
       allPlayRank,
-      allPlayTone: rankTone(allPlayRank, count),
-      luck: luckOf(official[team.teamKey], allPlay, team.teamKey),
+      allPlayTone: rankTone(allPlayRank, allPlayCount),
+      luck: luckOf(period, team.teamKey),
+      skipped: skippedThisWeek(table, period, team.teamKey),
     };
   });
   return rows
     .map((row, index) => ({ row, index }))
     .sort(
       (a, b) =>
+        skippedLast(a.row, sort) - skippedLast(b.row, sort) ||
         sortValue(a.row, sort) - sortValue(b.row, sort) ||
         sortValue(a.row, "record") - sortValue(b.row, "record") ||
         a.index - b.index

@@ -10,9 +10,9 @@ import {
   CategoryAllPlay,
   TeamStanding,
 } from "../../../client/src/features/daily-stats/TeamStanding";
-import { weekAllPlay } from "../../../client/src/features/daily-stats/league-standings-model";
+import { weekPeriod } from "../../../client/src/features/daily-stats/league-standings-model";
 import type { AllPlayState } from "../../../client/src/features/daily-stats/useLeagueAllPlay";
-import { buildTeamTable } from "../../support/builders";
+import { buildTeamTable, withWeekGames } from "../../support/builders";
 
 const T = (n: number) => `466.l.1.t.${n}`;
 const STRONG = {
@@ -40,16 +40,20 @@ const WEAK = {
 
 /** Team 4 meets the strongest team, loses PTS and REB and ties the rest: ties and bad luck. */
 function week(): TeamTable {
-  return buildTeamTable([STRONG, WEAK, { ...WEAK, pts: 450 }, { ...STRONG, pts: 650, reb: 250 }], {
-    pairings: [
-      { teamKeys: [T(1), T(4)], winnerTeamKey: T(1), isTied: false },
-      { teamKeys: [T(2), T(3)], winnerTeamKey: T(3), isTied: false },
-    ],
-  });
+  const table = buildTeamTable(
+    [STRONG, WEAK, { ...WEAK, pts: 450 }, { ...STRONG, pts: 650, reb: 250 }],
+    {
+      pairings: [
+        { teamKeys: [T(1), T(4)], winnerTeamKey: T(1), isTied: false },
+        { teamKeys: [T(2), T(3)], winnerTeamKey: T(3), isTied: false },
+      ],
+    }
+  );
+  return withWeekGames(table);
 }
 
 function ready(table: TeamTable): AllPlayState {
-  return { table: weekAllPlay(table), error: null, retry: () => undefined };
+  return { period: weekPeriod(table), error: null, retry: () => undefined };
 }
 
 function sheet(table: TeamTable, allPlay: AllPlayState, teamKey = T(4), allPlayErrorShown = false) {
@@ -83,17 +87,18 @@ describe("TeamStanding", () => {
       "Luck−3.7category wins"
     );
     expect(screen.getByRole("region", { name: "How luck is worked out" })).toBeInTheDocument();
+    expect(screen.getByTestId("luck-headline")).toHaveTextContent("3.7 fewer wins than expected");
     expect(lines()).toEqual([
-      "Real wins0 won + 7 ties as half3.5",
-      "Expected79.6% all-play × 9 categories7.2",
-      "Luckthe schedule hurt−3.7",
+      "Real wins0 wins + 7 ties (half a win each)3.5",
+      "Expected wins79.6% win rate against every team × 9 categories7.2",
     ]);
+    expect(screen.queryByTestId("luck-note")).toBeNull();
   });
 
-  it("shows positive luck as the schedule helping", () => {
+  it("shows positive luck as more wins than expected", () => {
     const table = week();
     sheet(table, ready(table), T(3));
-    expect(lines().at(-1)).toBe("Luckthe schedule helped+3.3");
+    expect(screen.getByTestId("luck-headline")).toHaveTextContent("3.3 more wins than expected");
   });
 
   it("hides per-category all-play on a single week", () => {
@@ -112,7 +117,7 @@ describe("TeamStanding", () => {
   });
 
   it("shows dashes and no maths while all-play loads", () => {
-    sheet(week(), { table: null, error: null, retry: () => undefined });
+    sheet(week(), { period: null, error: null, retry: () => undefined });
     expect(screen.queryByTestId("luck-math")).toBeNull();
     expect(screen.getByText("Luck").parentElement).toHaveTextContent("Luck—category wins");
   });
@@ -120,14 +125,14 @@ describe("TeamStanding", () => {
   it("says when all-play failed and retries it", async () => {
     const retry = vi.fn();
     const error = new Error("Yahoo is down");
-    sheet(week(), { table: null, error, retry });
+    sheet(week(), { period: null, error, retry });
     await userEvent.setup().click(screen.getByRole("button", { name: /try again/i }));
     expect(retry).toHaveBeenCalledOnce();
   });
 
   it("leaves all-play's failure to the Standings beside a panel, so it isn't said twice", () => {
     const error = new Error("Yahoo is down");
-    sheet(week(), { table: null, error, retry: vi.fn() }, T(4), true);
+    sheet(week(), { period: null, error, retry: vi.fn() }, T(4), true);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByTestId("team-summary")).toBeInTheDocument();
   });

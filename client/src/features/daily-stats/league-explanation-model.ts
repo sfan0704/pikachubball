@@ -4,28 +4,45 @@ import {
   winPercentage,
   winPercentageRanks,
   type AllPlayTable,
+  type CountedPeriod,
   type LuckSteps,
+  type SkippedWeek,
   type TeamRecord,
   type TeamTable,
 } from "@shared/domain";
 import { categoryLabel, UNAVAILABLE } from "@/features/league/categories";
 import { teamCells } from "./league-board-model";
-import { luckText, officialRecords, ordinal, recordText } from "./league-standings-model";
+import {
+  luckText,
+  officialRecords,
+  ordinal,
+  recordText,
+  skippedThisWeek,
+} from "./league-standings-model";
 
-/** One box of the team sheet's strip: Standing, All-play or Luck. */
+/** One box of the team sheet's strip: Standing, All-play, Luck, or This week when it was skipped. */
 export interface SummaryItem {
-  readonly label: "Standing" | "All-play" | "Luck";
+  readonly label: "Standing" | "All-play" | "Luck" | "This week";
   /** The place as an ordinal, or the signed luck; a dash when unknown. */
   readonly value: string;
   /** The record behind the place, or what luck is counted in. */
   readonly detail: string;
 }
 
-/** One line of the luck worked out: what it is, how it is counted, and the number. */
+/** One of the two numbers luck compares: what it is, how it is counted, and the number. */
 export interface LuckLine {
-  readonly label: "Real wins" | "Expected" | "Luck";
+  readonly label: "Real wins" | "Expected wins";
   readonly how: string;
   readonly value: string;
+}
+
+/** A team's luck in plain words: the answer, the two numbers behind it, and any weeks left out. */
+export interface LuckStory {
+  /** "2.7 fewer wins than expected". */
+  readonly headline: string;
+  readonly lines: readonly LuckLine[];
+  /** "Week 8 was skipped, so it isn't counted here."; null when every week counted. */
+  readonly note: string | null;
 }
 
 /** One category of a team's all-play: the category and its W–L–T against every team. */
@@ -37,7 +54,7 @@ export interface AllPlayCell {
 
 /** One term in the ⓘ: a plain sentence, then the viewer's own numbers when they are known. */
 export interface ExplanationItem {
-  readonly term: "W–L–T" | "All-play" | "Luck" | "Categories";
+  readonly term: "W–L–T" | "All-play" | "Luck" | "Skipped week" | "Categories";
   readonly text: string;
   readonly yours: string | null;
 }
@@ -67,62 +84,77 @@ function allPlayPlaces(allPlay: AllPlayTable): Readonly<Record<string, number | 
   );
 }
 
-/** A team's luck from its official record and all-play; null when either is unknown. */
-function teamLuck(
-  official: TeamRecord | undefined,
-  allPlay: AllPlayTable | null,
-  teamKey: string
-): LuckSteps | null {
-  const strength = allPlay?.[teamKey];
+/** A team's luck from its counted record and all-play; null when either is unknown. */
+function teamLuck(period: CountedPeriod | null, teamKey: string): LuckSteps | null {
+  const official = period?.countedRecords[teamKey];
+  const strength = period?.allPlay[teamKey];
   return official === undefined || strength === undefined
     ? null
     : luckSteps(official, strength.total);
 }
 
-/** What the luck maths shows for a team: its record, the steps and its all-play %. */
+/** What the luck maths shows for a team: its counted record, the steps and its all-play %. */
 interface LuckParts {
   readonly official: TeamRecord;
   readonly steps: LuckSteps;
   readonly share: number;
 }
 
-function luckParts(
-  table: TeamTable,
-  allPlay: AllPlayTable | null,
-  teamKey: string
-): LuckParts | null {
-  const official = officialRecords(table)[teamKey];
-  const strength = allPlay?.[teamKey];
-  const steps = teamLuck(official, allPlay, teamKey);
+function luckParts(period: CountedPeriod | null, teamKey: string): LuckParts | null {
+  const official = period?.countedRecords[teamKey];
+  const strength = period?.allPlay[teamKey];
+  const steps = teamLuck(period, teamKey);
   const share = strength === undefined ? null : winPercentage(strength.total);
   return official === undefined || steps === null || share === null
     ? null
     : { official, steps, share };
 }
 
+function skippedWeeksOf(period: CountedPeriod | null, teamKey: string): readonly SkippedWeek[] {
+  return period?.skippedWeeks[teamKey] ?? [];
+}
+
+/** "12 games, median 35", or "games unknown" when Yahoo didn't say. */
+function gamesText(skipped: SkippedWeek): string {
+  return skipped.played === null || skipped.median === null
+    ? "games unknown"
+    : `${skipped.played} games, median ${skipped.median}`;
+}
+
+/** "week 2" or "week 2, week 5". */
+function weeksText(skipped: readonly SkippedWeek[]): string {
+  return skipped.map((week) => `week ${week.week}`).join(", ");
+}
+
 /**
  * The strip at the top of a team sheet: its official place and record, its
- * all-play place and record, and its luck. Pass a null all-play while it
- * loads; those two boxes then read as a dash.
+ * all-play place and record, and its luck. A week the team was skipped in
+ * shows Standing and This week instead. Pass a null period while all-play
+ * loads; those boxes then read as a dash.
  */
 export function teamSummary(
   table: TeamTable,
-  allPlay: AllPlayTable | null,
+  period: CountedPeriod | null,
   teamKey: string
 ): SummaryItem[] {
   const official = officialRecords(table);
-  const luck = teamLuck(official[teamKey], allPlay, teamKey);
-  const strength = allPlay?.[teamKey];
+  const standing: SummaryItem = {
+    label: "Standing",
+    value: placeText(winPercentageRanks(official)[teamKey]),
+    detail: recordText(official[teamKey]),
+  };
+  const [skipped] = skippedWeeksOf(period, teamKey);
+  if (skipped && skippedThisWeek(table, period, teamKey)) {
+    return [standing, { label: "This week", value: "Skipped", detail: gamesText(skipped) }];
+  }
+  const luck = teamLuck(period, teamKey);
+  const allPlay = period?.allPlay ?? null;
   return [
-    {
-      label: "Standing",
-      value: placeText(winPercentageRanks(official)[teamKey]),
-      detail: recordText(official[teamKey]),
-    },
+    standing,
     {
       label: "All-play",
       value: allPlay === null ? UNAVAILABLE : placeText(allPlayPlaces(allPlay)[teamKey]),
-      detail: recordText(strength?.total),
+      detail: recordText(allPlay?.[teamKey]?.total),
     },
     {
       label: "Luck",
@@ -132,38 +164,64 @@ export function teamSummary(
   ];
 }
 
+/** Luck as a plain sentence, rounded as the Luck box shows it. */
+function luckHeadline(luck: number): string {
+  const size = oneDecimal(Math.abs(luck));
+  if (size === "0.0") {
+    return "As many wins as expected";
+  }
+  return `${size} ${luck > 0 ? "more" : "fewer"} wins than expected`;
+}
+
+/** The season's note on the weeks the team was skipped in; null when there are none. */
+function skippedNote(table: TeamTable, period: CountedPeriod, teamKey: string): string | null {
+  const weeks = skippedWeeksOf(period, teamKey).map((skipped) => String(skipped.week));
+  if (table.scope.kind !== "season" || weeks.length === 0) {
+    return null;
+  }
+  if (weeks.length === 1) {
+    return `Week ${weeks[0]} was skipped, so it isn't counted here.`;
+  }
+  const list = `${weeks.slice(0, -1).join(", ")} and ${weeks[weeks.length - 1]}`;
+  return `Weeks ${list} were skipped, so they aren't counted here.`;
+}
+
+function realWinsHow({ wins, ties }: TeamRecord): string {
+  const won = plural(wins, "win", "wins");
+  return ties === 0
+    ? won
+    : `${won} + ${plural(ties, "tie", "ties")} (${ties === 1 ? "half a win" : "half a win each"})`;
+}
+
 /**
- * A team's luck worked out step by step with its own numbers: real wins (a
- * tie as half), expected wins (all-play % × categories played), then luck.
- * Null when the team has no official record or no all-play results.
+ * A team's luck told with its own numbers: how far its wins are from what was
+ * expected, then the real wins (a tie as half) and the expected wins (its win
+ * rate against every team × categories played). Null when the team has no
+ * counted record or no all-play results, as in a week it was skipped.
  */
-export function luckLines(
+export function luckStory(
   table: TeamTable,
-  allPlay: AllPlayTable | null,
+  period: CountedPeriod | null,
   teamKey: string
-): LuckLine[] | null {
-  const parts = luckParts(table, allPlay, teamKey);
-  if (parts === null) {
+): LuckStory | null {
+  const parts = luckParts(period, teamKey);
+  if (period === null || parts === null) {
     return null;
   }
   const { official, steps, share } = parts;
-  return [
-    {
-      label: "Real wins",
-      how: `${official.wins} won + ${plural(official.ties, "tie", "ties")} as half`,
-      value: oneDecimal(steps.realWins),
-    },
-    {
-      label: "Expected",
-      how: `${percentText(share)} all-play × ${plural(resultsPlayed(official), "category", "categories")}`,
-      value: oneDecimal(steps.expectedWins),
-    },
-    {
-      label: "Luck",
-      how: steps.luck >= 0 ? "the schedule helped" : "the schedule hurt",
-      value: luckText(steps.luck),
-    },
-  ];
+  const played = plural(resultsPlayed(official), "category", "categories");
+  return {
+    headline: luckHeadline(steps.luck),
+    lines: [
+      { label: "Real wins", how: realWinsHow(official), value: oneDecimal(steps.realWins) },
+      {
+        label: "Expected wins",
+        how: `${percentText(share)} win rate against every team × ${played}`,
+        value: oneDecimal(steps.expectedWins),
+      },
+    ],
+    note: skippedNote(table, period, teamKey),
+  };
 }
 
 /**
@@ -177,10 +235,10 @@ export function showsCategoryAllPlay(table: TeamTable): boolean {
 /** A team's all-play W–L–T in each of the league's categories, in the league's order. */
 export function allPlayCells(
   table: TeamTable,
-  allPlay: AllPlayTable | null,
+  period: CountedPeriod | null,
   teamKey: string
 ): AllPlayCell[] {
-  const byCategory = allPlay?.[teamKey]?.byCategory;
+  const byCategory = period?.allPlay[teamKey]?.byCategory;
   return table.settings.categories.map((category) => ({
     statId: category.statId,
     label: categoryLabel(category),
@@ -198,7 +256,8 @@ function recordLine(table: TeamTable, teamKey: string): string | null {
   return `You: ${recordText(record)} from ${plural(resultsPlayed(record), "category", "categories")}. That puts you ${place}.`;
 }
 
-function allPlayLine(allPlay: AllPlayTable | null, teamKey: string): string | null {
+function allPlayLine(period: CountedPeriod | null, teamKey: string): string | null {
+  const allPlay = period?.allPlay ?? null;
   const total = allPlay?.[teamKey]?.total;
   const share = total === undefined ? null : winPercentage(total);
   if (allPlay === null || total === undefined || share === null) {
@@ -208,13 +267,28 @@ function allPlayLine(allPlay: AllPlayTable | null, teamKey: string): string | nu
   return `You: ${recordText(total)} from ${plural(resultsPlayed(total), "category", "categories")} (${percentText(share)}), ${place} in the league.`;
 }
 
-function luckLine(table: TeamTable, allPlay: AllPlayTable | null, teamKey: string): string | null {
-  const parts = luckParts(table, allPlay, teamKey);
+function luckLine(period: CountedPeriod | null, teamKey: string): string | null {
+  const parts = luckParts(period, teamKey);
   if (parts === null) {
     return null;
   }
   const { official, steps, share } = parts;
   return `You: ${oneDecimal(steps.realWins)} real − ${oneDecimal(steps.expectedWins)} expected (${percentText(share)} × ${resultsPlayed(official)}) = ${luckText(steps.luck)}.`;
+}
+
+function skippedLine(
+  table: TeamTable,
+  period: CountedPeriod | null,
+  teamKey: string
+): string | null {
+  if (period === null) {
+    return null;
+  }
+  const skipped = skippedWeeksOf(period, teamKey);
+  if (table.scope.kind === "week") {
+    return skipped[0] ? `You: skipped (${gamesText(skipped[0])}).` : "You: counted.";
+  }
+  return skipped.length === 0 ? "You: every week counted." : `You: ${weeksText(skipped)} skipped.`;
 }
 
 function categoriesLine(table: TeamTable, teamKey: string): string | null {
@@ -229,13 +303,13 @@ function categoriesLine(table: TeamTable, teamKey: string): string | null {
 }
 
 /**
- * The ⓘ: W–L–T, All-play, Luck and Categories, each a plain sentence and then
+ * The ⓘ: W–L–T, All-play, Luck, Skipped week and Categories, each a plain sentence and then
  * the viewer's own numbers for the period. A number not known yet (the table
  * or all-play loading, no record) leaves its line out rather than guessing.
  */
 export function explanationItems(
   table: TeamTable | null,
-  allPlay: AllPlayTable | null,
+  period: CountedPeriod | null,
   myTeamKey: string
 ): ExplanationItem[] {
   const categories =
@@ -250,13 +324,18 @@ export function explanationItems(
     },
     {
       term: "All-play",
-      text: "The same scoring, but as if you played every other team every week. It takes the luck of the schedule out, so it shows how strong a team really is.",
-      yours: allPlayLine(allPlay, myTeamKey),
+      text: "Your record if you played every team every week. Takes the opponent draw out.",
+      yours: allPlayLine(period, myTeamKey),
     },
     {
       term: "Luck",
       text: "Your real category wins minus the wins your all-play rate would give you over the same categories. A tie counts as half a win. Plus means the schedule helped you; minus means it hurt.",
-      yours: table === null ? null : luckLine(table, allPlay, myTeamKey),
+      yours: table === null ? null : luckLine(period, myTeamKey),
+    },
+    {
+      term: "Skipped week",
+      text: "Under 70% of the league's median games in a finished week: no all-play, luck or category ranks that week.",
+      yours: table === null ? null : skippedLine(table, period, myTeamKey),
     },
     {
       term: "Categories",

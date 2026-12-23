@@ -41,6 +41,10 @@ Yahoo's player game log carries the NBA schedule and game state. To see how it s
 
 `npm run capture:yahoo-stat-categories` records Yahoo's official list of NBA stats (`/game/nba/stat_categories`) for the current season, signing in as above. It names every stat id a league or a player stat line can carry, with its sort order and whether Yahoo shows it only for display. The scrubbed reply goes to `tests/backend/fixtures/yahoo/stat-categories/`, replacing any earlier capture, and is committed. It holds no personal details, but the usual leak check still runs.
 
+## Measure games per team per week (FAN-170)
+
+`npm run capture:yahoo-league-games` (or `-- 478.l.12345` for one league) reads every week's scoreboard of your newest league so far, the same call the app makes, and parses it with the app's own parser. For each team and week it writes games played (completed plus live starting-slot games, as the score card shows them), the week's league median, the share of that median, and the share of the median points when the league counts PTS. It also counts how many team-weeks each cut-off from 30% to 80% of the median would skip. The output, `games.md` and `games.json` in `yahoo-research/league-games/`, names the league's teams, so it is gitignored and shared privately, never committed.
+
 ## Check
 
 - Skim the captured files (fixtures only; the research folder is shared privately) for your Yahoo nickname, team names, league name and email. The script already checks for these, so none should appear.

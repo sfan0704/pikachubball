@@ -70,7 +70,7 @@ test("keeps the ⓘ explanation on a short phone screen and closes it by button,
   const close = explanation.getByRole("button", { name: "Close" });
 
   await info.click();
-  await expect(explanation.getByTestId("explanation-term")).toHaveCount(4);
+  await expect(explanation.getByTestId("explanation-term")).toHaveCount(5);
   const box = await explanation.boundingBox();
   expect(box && box.y).toBeGreaterThan(0);
   expect(box && box.y + box.height).toBeLessThanOrEqual(560);
@@ -202,7 +202,7 @@ test(
     await expect(popover.getByTestId("team-summary")).toContainText(
       /Standing\d+(st|nd|rd|th)\d+–\d+–\d+All-play\d+(st|nd|rd|th)\d+–\d+–\d+Luck([+−]\d+\.\d|0)category wins/
     );
-    await expect(popover.getByTestId("luck-line")).toHaveCount(3);
+    await expect(popover.getByTestId("luck-line")).toHaveCount(2);
     await expect(popover.getByTestId("category-all-play")).toHaveCount(0);
     await expect(
       popover.getByRole("list", { name: "Category ranks and totals" }).getByRole("listitem")

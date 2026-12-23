@@ -74,7 +74,18 @@ function luckCell(luck: number | null): string {
 
 /** The all-play place and luck, which wait for all-play and give way to its error. */
 function AllPlayCells({ row, allPlay }: { row: StandingsRow; allPlay: AllPlayState }) {
-  const known = allPlay.table !== null;
+  if (row.skipped) {
+    return (
+      <td
+        colSpan={2}
+        className="text-center text-xs text-[#6B7280] dark:text-muted-foreground"
+        data-testid="row-skipped"
+      >
+        Skipped
+      </td>
+    );
+  }
+  const known = allPlay.period !== null;
   const pending = <Pending failed={allPlay.error !== null} />;
   return (
     <>
@@ -217,8 +228,8 @@ export function StandingsTable({
   useKeepInView(pickedRow, sort);
   const allPlay = useLeagueAllPlay(table, leagueKey);
   const rows = useMemo(
-    () => standingsRows(table, myTeamKey, allPlay.table, sort),
-    [table, myTeamKey, allPlay.table, sort]
+    () => standingsRows(table, myTeamKey, allPlay.period, sort),
+    [table, myTeamKey, allPlay.period, sort]
   );
   return (
     <section

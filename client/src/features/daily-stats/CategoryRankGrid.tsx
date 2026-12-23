@@ -92,9 +92,17 @@ function Row({
           )}
         </button>
       </th>
-      {row.cells.map((cell) => (
-        <Cell key={cell.statId} cell={cell} />
-      ))}
+      {row.skipped ? (
+        <td
+          colSpan={row.cells.length}
+          className="text-center text-xs text-[#6B7280] dark:text-muted-foreground"
+          data-testid="row-skipped"
+        >
+          Skipped
+        </td>
+      ) : (
+        row.cells.map((cell) => <Cell key={cell.statId} cell={cell} />)
+      )}
     </tr>
   );
 }

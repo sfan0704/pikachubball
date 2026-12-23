@@ -37,7 +37,7 @@ function Terms({ items }: { items: ReturnType<typeof explanationItems> }) {
 /** The terms with the viewer's numbers; mounted only while the ⓘ is open, so all-play loads only then. */
 function TermsWithNumbers({ league }: { league: ExplainedLeague }) {
   const allPlay = useLeagueAllPlay(league.table, league.leagueKey);
-  return <Terms items={explanationItems(league.table, allPlay.table, league.myTeamKey)} />;
+  return <Terms items={explanationItems(league.table, allPlay.period, league.myTeamKey)} />;
 }
 
 /**

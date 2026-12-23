@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2026-12-13.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2026-12-23.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -326,6 +326,7 @@ League's season and weekly category ranks are computed from one table: each team
 - **All-play** plays every team against every other team in each of the league's categories, from the league's own category list and directions (any number of teams and categories). A category with an unknown value on either side has no result. Season all-play adds up each week's all-play W–L–T (method A): margins never carry over between weeks.
 - **Win %** counts a tie as half a win; official and all-play standings rank by it with competition ranks.
 - **Luck** is real wins (official category wins plus half the ties) minus expected wins (all-play win % × categories with an official result). These are pure functions in `shared/domain/all-play.ts`.
+- **Skipped weeks** leave intentional sitting out of all-play, luck and that week's category ranks (FAN-170). A team's finished week is skipped when its games played (Yahoo's completed plus live starting-slot games) are under 70% of that week's league median (a cut-off measured on a real league's weeks), taken over the teams whose games are known; a week in progress isn't held to the cut-off, because teams' games fall on different days. Unknown games are not zero: that team's week is skipped too, finished or not. A skipped team gets no all-play, luck or category ranks that week and is left out of everyone else's (its category totals still show); Season totals rank every team on Yahoo's full totals; an opponent that counted keeps its own result. Season all-play adds up only the weeks a team counted, and season luck uses Yahoo's season record minus the team's official result in each finished skipped week (the week in progress isn't in Yahoo's record yet, so it isn't taken off). The official place and W–L–T never change. In a week view Standings show "Skipped" across a skipped team's all-play and luck, and Categories across its ranks, and sort it last by those columns; the team sheet shows Standing and This week instead of luck. The luck box says in words how far a team is from its expected wins, shows both numbers, and names any skipped weeks. These are pure functions in `shared/domain/skipped-weeks.ts`.
 - **Seasons and weeks** come from Yahoo's game keys and week boundaries, never from a fixed calendar or week count.
 
 ### Yahoo calls

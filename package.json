@@ -23,6 +23,7 @@
     "standin": "tsx scripts/yahoo-standin.ts",
     "capture:yahoo": "tsx scripts/capture-yahoo.ts",
     "capture:yahoo-game-log": "tsx scripts/capture-yahoo-game-log.ts",
+    "capture:yahoo-league-games": "tsx scripts/capture-yahoo-league-games.ts",
     "capture:yahoo-live-calls": "tsx scripts/capture-yahoo-live-calls.ts",
     "capture:yahoo-research": "tsx scripts/capture-yahoo-research.ts",
     "capture:yahoo-stat-categories": "tsx scripts/capture-yahoo-stat-categories.ts",

@@ -1,11 +1,12 @@
 import {
-  categoryRanks,
+  countedCategoryRanks,
+  skippedTeams,
   winPercentageRanks,
   type LeagueCategory,
   type TeamTable,
 } from "@shared/domain";
 import { categoryById, formatTotal } from "@/features/league/categories";
-import { rankTone, type RankTone } from "./league-board-model";
+import { countedTeamCount, rankTone, type RankTone } from "./league-board-model";
 import { officialRecords } from "./league-standings-model";
 
 /** One rank in the grid. */
@@ -24,6 +25,8 @@ export interface GridRow {
   /** The total in the picked category; null when no category is picked. */
   readonly total: string | null;
   readonly cells: readonly GridCell[];
+  /** Whether the week skipped this team (it sat players), so it has no ranks. */
+  readonly skipped: boolean;
 }
 
 /** The Categories view: a column per league category and a row per team. */
@@ -39,7 +42,8 @@ const last = (rank: number | null | undefined) => rank ?? Number.POSITIVE_INFINI
 /**
  * Every team's rank in each of the league's categories. With a category
  * picked, teams are ordered by that rank and show its total; otherwise they
- * keep the official standings order. Ties keep the standings order.
+ * keep the official standings order. Ties keep the standings order. A team the
+ * week skipped has no ranks, and goes last when a category is picked.
  */
 export function categoryGrid(
   table: TeamTable,
@@ -48,9 +52,10 @@ export function categoryGrid(
 ): CategoryGrid {
   const { categories } = table.settings;
   const picked = categoryById(categories, pickedStatId) ?? null;
-  const ranks = categoryRanks(table);
+  const ranks = countedCategoryRanks(table);
+  const skipped = skippedTeams(table);
   const official = winPercentageRanks(officialRecords(table));
-  const count = table.teams.length;
+  const count = countedTeamCount(table);
   const rows = table.teams.map((team, index) => ({
     index,
     pickedRank: picked ? ranks[team.teamKey][picked.statId] : null,
@@ -59,6 +64,7 @@ export function categoryGrid(
       teamKey: team.teamKey,
       teamName: team.teamName,
       isMine: team.teamKey === myTeamKey,
+      skipped: skipped.has(team.teamKey),
       total: picked ? formatTotal(picked, team.categoryValues[picked.statId] ?? null) : null,
       cells: categories.map((category) => {
         const rank = ranks[team.teamKey][category.statId];

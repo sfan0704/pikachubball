@@ -183,6 +183,24 @@ export function buildTeamTable(
   };
 }
 
+/** The table with each team's week games set: completed games by team, in order, or one count for all. */
+export function withWeekGames(
+  table: TeamTable,
+  completed: number | readonly number[] = 35
+): TeamTable {
+  return {
+    ...table,
+    teams: table.teams.map((team, index) => ({
+      ...team,
+      games: {
+        completed: typeof completed === "number" ? completed : (completed[index] ?? 35),
+        live: 0,
+        remaining: 0,
+      },
+    })),
+  };
+}
+
 /** One game's stats by name; a number is measured, a value object is used as is. */
 export type TestLine = Partial<Record<StatName, number | CountValue>>;
 
