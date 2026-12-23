@@ -189,7 +189,7 @@ function Row({
           onClick={onOpen}
           data-testid={`row-ranking-${row.teamKey}`}
           title={row.teamName}
-          className="block min-h-11 w-full truncate rounded-[6px] px-1 text-left text-[13px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative block min-h-11 w-full truncate rounded-[6px] px-1 text-left text-[13px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {row.teamName}
           {row.isMine && <span className="sr-only"> (you)</span>}
