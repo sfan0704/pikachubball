@@ -188,7 +188,9 @@ function skippedNote(table: TeamTable, period: CountedPeriod, teamKey: string): 
 
 function realWinsHow({ wins, ties }: TeamRecord): string {
   const won = plural(wins, "win", "wins");
-  return ties === 0 ? won : `${won} + ${plural(ties, "tie", "ties")} (half a win each)`;
+  return ties === 0
+    ? won
+    : `${won} + ${plural(ties, "tie", "ties")} (${ties === 1 ? "half a win" : "half a win each"})`;
 }
 
 /**

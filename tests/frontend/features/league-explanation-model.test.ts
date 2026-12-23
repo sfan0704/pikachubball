@@ -113,7 +113,7 @@ describe("luckStory", () => {
     );
     expect(luckStory(table, weekPeriod(table), T(2))?.lines[0]).toEqual({
       label: "Real wins",
-      how: "0 wins + 1 tie (half a win each)",
+      how: "0 wins + 1 tie (half a win)",
       value: "0.5",
     });
   });

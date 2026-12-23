@@ -45,9 +45,7 @@ function RankGrid({ table, teamKey }: { table: TeamTable; teamKey: string }) {
               {rankText(cell.rank)}
             </span>
           )}
-          <span className={skipped ? "text-sm font-bold tabular-nums" : "text-xs tabular-nums"}>
-            {cell.text}
-          </span>
+          <span className={cn("text-xs tabular-nums", skipped && "font-bold")}>{cell.text}</span>
         </li>
       ))}
     </ul>
