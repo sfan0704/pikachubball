@@ -1,4 +1,4 @@
-import { useMemo, useRef, type MouseEvent, type Ref } from "react";
+import { useMemo, useRef, type MouseEvent, type ReactNode, type Ref } from "react";
 import type { TeamTable } from "@shared/domain";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorScreen } from "@/features/league/ErrorScreen";
@@ -33,6 +33,7 @@ const COLUMNS: readonly {
 }[] = [
   { sort: "record", label: "W–L–T", order: "ascending" },
   { sort: "all-play", label: "All-play", order: "ascending" },
+  { sort: "per-game", label: "Per game", order: "ascending" },
   { sort: "luck", label: "Luck", order: "descending" },
 ];
 
@@ -72,12 +73,41 @@ function luckCell(luck: number | null): string {
   return luck === null ? "—" : luckText(luck);
 }
 
-/** The all-play place and luck, which wait for all-play and give way to its error. */
+/** A place from all-play as an ordinal badge, toned like the official place. */
+function PlaceCell({
+  place,
+  tone,
+  known,
+  pending,
+  testId,
+}: {
+  place: number | null;
+  tone: StandingsRow["allPlayTone"];
+  known: boolean;
+  pending: ReactNode;
+  testId: string;
+}) {
+  return (
+    <td className="text-right" data-testid={testId}>
+      {known ? (
+        <span
+          className={cn("rounded-[6px] px-1.5 py-0.5 text-xs font-bold", BADGE_TONE_CLASS[tone])}
+        >
+          {place === null ? "—" : ordinal(place)}
+        </span>
+      ) : (
+        pending
+      )}
+    </td>
+  );
+}
+
+/** The all-play and per-game places and luck, which wait for all-play and give way to its error. */
 function AllPlayCells({ row, allPlay }: { row: StandingsRow; allPlay: AllPlayState }) {
   if (row.skipped) {
     return (
       <td
-        colSpan={2}
+        colSpan={3}
         className="text-center text-xs text-[#6B7280] dark:text-muted-foreground"
         data-testid="row-skipped"
       >
@@ -89,20 +119,20 @@ function AllPlayCells({ row, allPlay }: { row: StandingsRow; allPlay: AllPlaySta
   const pending = <Pending failed={allPlay.error !== null} />;
   return (
     <>
-      <td className="text-right" data-testid="row-all-play">
-        {known ? (
-          <span
-            className={cn(
-              "rounded-[6px] px-1.5 py-0.5 text-xs font-bold",
-              BADGE_TONE_CLASS[row.allPlayTone]
-            )}
-          >
-            {row.allPlayRank === null ? "—" : ordinal(row.allPlayRank)}
-          </span>
-        ) : (
-          pending
-        )}
-      </td>
+      <PlaceCell
+        place={row.allPlayRank}
+        tone={row.allPlayTone}
+        known={known}
+        pending={pending}
+        testId="row-all-play"
+      />
+      <PlaceCell
+        place={row.perGameRank}
+        tone={row.perGameTone}
+        known={known}
+        pending={pending}
+        testId="row-per-game"
+      />
       <td
         className={cn(
           "text-right text-xs tabular-nums text-[#4B5563] dark:text-muted-foreground",
@@ -184,6 +214,7 @@ function Head({ sort, onSort }: { sort: StandingsSort; onSort: (sort: StandingsS
         <col />
         <col className="w-[62px]" />
         <col className="w-[54px]" />
+        <col className="w-[58px]" />
         <col className="w-11" />
       </colgroup>
       <thead>
@@ -210,7 +241,7 @@ function Head({ sort, onSort }: { sort: StandingsSort; onSort: (sort: StandingsS
 
 /**
  * Standings: every team in official order (record win %, a tie as half) with
- * its W–L–T, all-play place and luck. Each of those headers sorts by it.
+ * its W–L–T, all-play and per-game places and luck. Each of those headers sorts by it.
  */
 export function StandingsTable({
   table,

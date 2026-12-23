@@ -132,7 +132,7 @@ function WideBoard(props: TablesProps & { pickedTeamKey: string }) {
   const { table, leagueKey, pickedTeamKey, periodLabel, onPickLeague } = props;
   return (
     <div
-      className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)]"
+      className="grid gap-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)_minmax(0,4fr)]"
       data-testid="card-league-rankings"
     >
       <Standings {...props} />

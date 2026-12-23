@@ -3,8 +3,8 @@ export const LEAGUE_VIEWS = ["standings", "categories"] as const;
 
 export type LeagueView = (typeof LEAGUE_VIEWS)[number];
 
-/** The Standings columns that sort the table: the official record, all-play rank or luck. */
-export const STANDINGS_SORTS = ["record", "all-play", "luck"] as const;
+/** The Standings columns that sort the table: the official record, all-play rank, per-game rank or luck. */
+export const STANDINGS_SORTS = ["record", "all-play", "per-game", "luck"] as const;
 
 export type StandingsSort = (typeof STANDINGS_SORTS)[number];
 

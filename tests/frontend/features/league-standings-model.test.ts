@@ -12,6 +12,7 @@ import {
   standingsRows,
   weekPeriod,
 } from "../../../client/src/features/daily-stats/league-standings-model";
+import type { StandingsSort } from "../../../client/src/features/league/league-board-state";
 import { buildTeamTable, withWeekGames } from "../../support/builders";
 import { defined } from "../../support/defined";
 
@@ -53,7 +54,7 @@ function week(): TeamTable {
   return withWeekGames(table);
 }
 
-const rowsOf = (table: TeamTable, sort: "record" | "all-play" | "luck" = "record") =>
+const rowsOf = (table: TeamTable, sort: StandingsSort = "record") =>
   standingsRows(table, T(3), weekPeriod(table), sort);
 
 describe("officialRecords", () => {
@@ -97,9 +98,24 @@ describe("standingsRows", () => {
     expect(rowsOf(table, "all-play").map((row) => row.teamKey)).toEqual([T(1), T(4), T(3), T(2)]);
   });
 
-  it("leaves all-play and luck unknown until all-play is there, and keeps the official order", () => {
+  it("ranks per game, so a team that played fewer games can rank higher", () => {
+    // Team 4 played 28 games to the others' 35: behind team 1 in totals, ahead per game.
+    const table = withWeekGames(week(), [35, 35, 35, 28]);
+    const rows = rowsOf(table, "per-game");
+    expect(rows.map((row) => [row.teamKey, row.perGameRank, row.allPlayRank])).toEqual([
+      [T(4), 1, 2],
+      [T(1), 2, 1],
+      [T(3), 3, 3],
+      [T(2), 4, 4],
+    ]);
+    expect(rows.map((row) => row.perGameTone)).toEqual(["top", "top", "top", "bottom"]);
+  });
+
+  it("leaves all-play, per game and luck unknown until all-play is there, and keeps the official order", () => {
     const rows = standingsRows(week(), T(3), null, "luck");
-    expect(rows.map((row) => [row.allPlayRank, row.luck])).toEqual(Array(4).fill([null, null]));
+    expect(rows.map((row) => [row.allPlayRank, row.perGameRank, row.luck])).toEqual(
+      Array(4).fill([null, null, null])
+    );
     expect(rows.map((row) => row.rank)).toEqual([1, 1, 3, 3]);
   });
 
