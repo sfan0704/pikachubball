@@ -306,8 +306,8 @@ describe("LeagueBoard", () => {
       /Standing\d+(st|nd|rd|th)36–27–0/
     );
     const math = await within(dialog).findByTestId("luck-math");
-    expect(math).toHaveTextContent("36 won + 0 ties as half36.0");
-    expect(within(dialog).getAllByTestId("luck-line")).toHaveLength(3);
+    expect(math).toHaveTextContent("36 wins36.0");
+    expect(within(dialog).getAllByTestId("luck-line")).toHaveLength(2);
     expect(
       within(within(dialog).getByTestId("category-all-play")).getAllByRole("listitem")
     ).toHaveLength(SEASON.settings.categories.length);

@@ -52,7 +52,7 @@ test(
     await expect(page.getByTestId(/^standings-row-/)).toHaveCount(14);
     await expect(page.getByTestId(/^grid-row-/)).toHaveCount(14);
     expect(await pickedRows(page)).toEqual([`standings-row-${MY_TEAM}`, `grid-row-${MY_TEAM}`]);
-    await expect(panel(page).getByTestId("luck-line")).toHaveCount(3);
+    await expect(panel(page).getByTestId("luck-line")).toHaveCount(2);
     await expect(panel(page).getByTestId("category-all-play")).toBeVisible();
     await expect(roster(page).getByTestId("popover-player")).toHaveCount(13);
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -128,7 +128,7 @@ test("picks a team in either table and follows a period change", DESKTOP, async 
   await expect(page.getByRole("region", { name: "Team 9", exact: true })).toContainText(
     /^Team 9Week 1 · /
   );
-  await expect(panel(page).getByTestId("luck-line")).toHaveCount(3);
+  await expect(panel(page).getByTestId("luck-line")).toHaveCount(2);
   await expect(panel(page).getByTestId("category-all-play")).toHaveCount(0);
 });
 

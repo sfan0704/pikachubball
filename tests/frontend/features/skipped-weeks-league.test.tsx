@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { TeamTable } from "@shared/domain";
 import {
   explanationItems,
-  luckLines,
+  luckStory,
   teamSummary,
 } from "../../../client/src/features/daily-stats/league-explanation-model";
 import {
@@ -17,6 +17,9 @@ import {
   weekPeriod,
 } from "../../../client/src/features/daily-stats/league-standings-model";
 import { FreshnessProvider } from "../../../client/src/api/freshness";
+import { CategoryRankGrid } from "../../../client/src/features/daily-stats/CategoryRankGrid";
+import { teamCells } from "../../../client/src/features/daily-stats/league-board-model";
+import { categoryGrid } from "../../../client/src/features/daily-stats/league-categories-model";
 import { StandingsTable } from "../../../client/src/features/daily-stats/StandingsTable";
 import { TeamStanding } from "../../../client/src/features/daily-stats/TeamStanding";
 import { buildLeagueSettings, buildTeamTable, withWeekGames } from "../../support/builders";
@@ -101,7 +104,7 @@ describe("a week with a skipped team", () => {
       { label: "Standing", value: "4th", detail: "0–2–7" },
       { label: "This week", value: "Skipped", detail: "10 games, median 35" },
     ]);
-    expect(luckLines(table, period, T(4))).toBeNull();
+    expect(luckStory(table, period, T(4))).toBeNull();
   });
 
   it("says in the ⓘ which teams were skipped and which counted", () => {
@@ -109,7 +112,9 @@ describe("a week with a skipped team", () => {
     expect(yours(table, period, T(1))).toBe("You: counted.");
     expect(
       explanationItems(table, period, T(4)).find((item) => item.term === "Skipped week")?.text
-    ).toBe("Under half the league's median games in a week: no all-play or luck that week.");
+    ).toBe(
+      "Under half the league's median games in a week: no all-play, luck or category ranks that week."
+    );
   });
 
   it("says games unknown when Yahoo didn't give them", () => {
@@ -123,38 +128,80 @@ describe("a week with a skipped team", () => {
   });
 });
 
+describe("category ranks in a week with a skipped team", () => {
+  // Team 1, best in PTS, sat this week.
+  const table = week(2, [10, 35, 35, 35]);
+  const pts = (from: TeamTable, key: string) =>
+    defined(teamCells(from, key).find((cell) => cell.label === "PTS"));
+
+  it("ranks the other teams as if the skipped team weren't there", () => {
+    expect(pts(week(2), T(4)).rank).toBe(2);
+    expect(pts(table, T(4)).rank).toBe(1);
+  });
+
+  it("keeps the skipped team's totals but gives it no ranks", () => {
+    expect(teamCells(table, T(1)).every((cell) => cell.rank === null)).toBe(true);
+    expect(pts(table, T(1)).text).toBe("700");
+  });
+
+  it("puts the skipped team last when a category is picked, and in its place otherwise", () => {
+    const picked = categoryGrid(table, T(2), pts(table, T(1)).statId).rows;
+    expect(picked.map((row) => row.teamKey)).toEqual([T(4), T(3), T(2), T(1)]);
+    expect(picked.at(-1)).toMatchObject({ skipped: true, total: "700" });
+    expect(categoryGrid(table, T(2), null).rows[0]).toMatchObject({ teamKey: T(1), skipped: true });
+  });
+
+  it("ranks every team in Season totals", () => {
+    const rows = categoryGrid(season(), T(2), null).rows;
+    expect(rows.some((row) => row.skipped)).toBe(false);
+  });
+
+  it("shows Skipped across the grid's rank columns", () => {
+    render(
+      <CategoryRankGrid
+        table={table}
+        myTeamKey={T(2)}
+        category={null}
+        pickedTeamKey={null}
+        heading={null}
+        onPick={() => undefined}
+        onOpenTeam={() => undefined}
+      />
+    );
+    const cell = within(screen.getByTestId(`grid-row-${T(1)}`)).getByTestId("row-skipped");
+    expect(cell).toHaveTextContent("Skipped");
+    expect(cell).toHaveAttribute("colspan", "9");
+  });
+});
+
 describe("a season with skipped weeks", () => {
-  it("adds no Weeks line when every week counted", () => {
+  it("adds no note when every week counted", () => {
     const period = seasonPeriod(season(), [week(1), week(2), week(3)]);
-    expect(luckLines(season(), period, T(4))?.[0]?.label).toBe("Real wins");
+    expect(defined(luckStory(season(), period, T(4))).note).toBeNull();
     expect(yours(season(), period)).toBe("You: every week counted.");
   });
 
   it("names the skipped week and takes its result off the record luck uses", () => {
     const period = seasonPeriod(season(), [week(1), week(2, T4_SAT), week(3)]);
-    const lines = defined(luckLines(season(), period, T(4)));
-    expect(lines.slice(0, 2)).toEqual([
-      { label: "Weeks", how: "skipped week 2", value: "2 of 3" },
-      { label: "Real wins", how: "0 won + 7 ties as half", value: "3.5" },
-    ]);
+    const story = defined(luckStory(season(), period, T(4)));
+    expect(story.note).toBe("Week 2 was skipped, so it isn't counted here.");
+    expect(story.lines[0]?.value).toBe("3.5");
     expect(yours(season(), period)).toBe("You: week 2 skipped.");
   });
 
   it("lists several skipped weeks", () => {
     const period = seasonPeriod(season(), [week(1, T4_SAT), week(2, T4_SAT), week(3)]);
-    expect(defined(luckLines(season(), period, T(4)))[0]).toEqual({
-      label: "Weeks",
-      how: "skipped week 1, week 2",
-      value: "1 of 3",
-    });
+    expect(defined(luckStory(season(), period, T(4))).note).toBe(
+      "Weeks 1 and 2 were skipped, so they aren't counted here."
+    );
     expect(yours(season(), period)).toBe("You: week 1, week 2 skipped.");
   });
 
   it("leaves Yahoo's record alone for a skipped week still in progress", () => {
     const period = seasonPeriod(season(), [week(1), week(2), week(3, T4_SAT)]);
-    const lines = defined(luckLines(season(), period, T(4)));
-    expect(lines[0]).toEqual({ label: "Weeks", how: "skipped week 3", value: "2 of 3" });
-    expect(lines[1]).toEqual({ label: "Real wins", how: "0 won + 14 ties as half", value: "7.0" });
+    const story = defined(luckStory(season(), period, T(4)));
+    expect(story.note).toBe("Week 3 was skipped, so it isn't counted here.");
+    expect(story.lines[0]?.value).toBe("7.0");
   });
 
   it("has no Skipped marker in the season's standings", () => {
@@ -211,7 +258,7 @@ describe("skipped weeks on screen", () => {
     expect(screen.queryByTestId("luck-math")).toBeNull();
   });
 
-  it("starts a season sheet's luck maths with the weeks that counted", () => {
+  it("says on a season sheet which week isn't counted", () => {
     const period = seasonPeriod(season(), [week(1), week(2, T4_SAT), week(3)]);
     render(
       <TeamStanding
@@ -222,7 +269,9 @@ describe("skipped weeks on screen", () => {
         onPickLeague={() => undefined}
       />
     );
-    expect(screen.getAllByTestId("luck-line")[0]).toHaveTextContent("Weeksskipped week 22 of 3");
+    expect(screen.getByTestId("luck-note")).toHaveTextContent(
+      "Week 2 was skipped, so it isn't counted here."
+    );
     expect(screen.getByTestId("team-summary")).toHaveClass("grid-cols-3");
   });
 });

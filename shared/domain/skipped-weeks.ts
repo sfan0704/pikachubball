@@ -2,7 +2,7 @@
  * Intentional-sitting weeks (FAN-170): a team that starts only a few players
  * to target FG%, FT% and TO loses every counting category in all-play, so its
  * strength looks low and its luck large. Such a week is skipped: the team gets
- * no all-play or luck for it and is left out of everyone else's all-play.
+ * no all-play, luck or category ranks for it and is left out of everyone else's.
  */
 import {
   addRecords,
@@ -14,7 +14,8 @@ import {
   type TeamCategoryValues,
 } from "./all-play";
 import { gamesPlayed } from "./daily-stats";
-import type { MatchupPairing, TeamRecord, WeekGames } from "./team-table";
+import { categoryRanks, type CategoryRanks } from "./fantasy-rules";
+import type { MatchupPairing, TeamRecord, TeamTable, WeekGames } from "./team-table";
 
 /** A week is skipped for a team whose games played are under this share of the week's league median. */
 export const SKIPPED_WEEK_SHARE = 0.5;
@@ -90,6 +91,24 @@ export function weekSkips(
     }
   }
   return skips;
+}
+
+/** The teams a week's table skips; none for the season, whose totals keep every week. */
+export function skippedTeams(table: TeamTable): ReadonlySet<string> {
+  return new Set(
+    table.scope.kind === "week" ? Object.keys(weekSkips(table.scope.week, table.teams)) : []
+  );
+}
+
+/** Category ranks among the teams the table counts: a skipped team has none and moves nobody down. */
+export function countedCategoryRanks(table: TeamTable): CategoryRanks {
+  const skipped = skippedTeams(table);
+  return categoryRanks({
+    ...table,
+    teams: table.teams.map((team) =>
+      skipped.has(team.teamKey) ? { ...team, categoryValues: {} } : team
+    ),
+  });
 }
 
 /** One week's all-play among the teams that week counted for. */

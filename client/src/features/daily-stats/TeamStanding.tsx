@@ -3,7 +3,7 @@ import { ErrorScreen } from "@/features/league/ErrorScreen";
 import { cn } from "@/lib/utils";
 import {
   allPlayCells,
-  luckLines,
+  luckStory,
   showsCategoryAllPlay,
   teamSummary,
 } from "./league-explanation-model";
@@ -47,41 +47,50 @@ function SummaryStrip({
   );
 }
 
-/** The luck sum with the team's own numbers; left out until all-play is known. */
+/** Luck in plain words with the team's own numbers; left out until all-play is known. */
 function LuckMath({
   table,
   teamKey,
   allPlay,
 }: Pick<TeamStandingProps, "table" | "teamKey" | "allPlay">) {
-  const lines = luckLines(table, allPlay.period, teamKey);
-  if (lines === null) {
+  const story = luckStory(table, allPlay.period, teamKey);
+  if (story === null) {
     return null;
   }
   return (
     <section
       aria-label="How luck is worked out"
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 rounded-[10px] bg-[#F9FAFB] p-2.5 text-xs text-[#374151] dark:bg-muted dark:text-foreground"
+      className="flex flex-col gap-2 rounded-[10px] bg-[#F9FAFB] p-2.5 text-xs dark:bg-muted"
       data-testid="luck-math"
     >
-      <p className="col-span-full pb-0.5 text-[11px] text-[#4B5563] dark:text-muted-foreground">
-        Luck = real category wins − wins all-play expects
+      <p className="text-sm font-bold" data-testid="luck-headline">
+        {story.headline}
       </p>
-      {lines.map((line) => (
-        <div key={line.label} className="contents" data-testid="luck-line">
-          <span>{line.label}</span>
-          <span className="text-muted-foreground">{line.how}</span>
-          <b className="text-right font-extrabold tabular-nums text-[#15181D] dark:text-foreground">
-            {line.value}
-          </b>
+      {story.lines.map((line) => (
+        <div
+          key={line.label}
+          className="flex items-center justify-between gap-3"
+          data-testid="luck-line"
+        >
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold">{line.label}</p>
+            <p className="text-[#4B5563] dark:text-muted-foreground">{line.how}</p>
+          </div>
+          <b className="text-[15px] font-extrabold tabular-nums">{line.value}</b>
         </div>
       ))}
+      {story.note !== null && (
+        <p className="text-[#4B5563] dark:text-muted-foreground" data-testid="luck-note">
+          {story.note}
+        </p>
+      )}
     </section>
   );
 }
 
 /**
- * The top of a team sheet: the Standing | All-play | Luck strip and the luck
- * worked out step by step. A failed all-play load says so here with a retry.
+ * The top of a team sheet: the Standing | All-play | Luck strip and luck
+ * in plain words. A failed all-play load says so here with a retry.
  */
 export function TeamStanding({
   table,

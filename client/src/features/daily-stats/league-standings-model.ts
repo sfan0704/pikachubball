@@ -12,7 +12,7 @@ import {
 } from "@shared/domain";
 import type { StandingsSort } from "@/features/league/league-board-state";
 import { UNAVAILABLE } from "@/features/league/categories";
-import { rankTone, teamValues, type RankTone } from "./league-board-model";
+import { countedTeamCount, rankTone, teamValues, type RankTone } from "./league-board-model";
 
 /** One team in the Standings table. */
 export interface StandingsRow {
@@ -138,6 +138,7 @@ export function standingsRows(
   sort: StandingsSort
 ): StandingsRow[] {
   const count = table.teams.length;
+  const allPlayCount = countedTeamCount(table);
   const official = officialRecords(table);
   const ranks = winPercentageRanks(official);
   const apRanks = allPlayRanks(period?.allPlay ?? null);
@@ -152,7 +153,7 @@ export function standingsRows(
       tone: rankTone(rank, count),
       record: recordText(official[team.teamKey]),
       allPlayRank,
-      allPlayTone: rankTone(allPlayRank, count),
+      allPlayTone: rankTone(allPlayRank, allPlayCount),
       luck: luckOf(period, team.teamKey),
       skipped: skippedThisWeek(table, period, team.teamKey),
     };

@@ -3,7 +3,7 @@ import type { TeamTable } from "@shared/domain";
 import {
   allPlayCells,
   explanationItems,
-  luckLines,
+  luckStory,
   showsCategoryAllPlay,
   teamSummary,
 } from "../../../client/src/features/daily-stats/league-explanation-model";
@@ -72,23 +72,37 @@ describe("teamSummary", () => {
   });
 });
 
-describe("luckLines", () => {
+describe("luckStory", () => {
   it("works out negative luck with ties counted as half", () => {
     const table = week();
-    expect(luckLines(table, weekPeriod(table), T(4))).toEqual([
-      { label: "Real wins", how: "0 won + 7 ties as half", value: "3.5" },
-      { label: "Expected", how: "79.6% all-play × 9 categories", value: "7.2" },
-      { label: "Luck", how: "the schedule hurt", value: "−3.7" },
-    ]);
+    expect(luckStory(table, weekPeriod(table), T(4))).toEqual({
+      headline: "3.7 fewer wins than expected",
+      lines: [
+        { label: "Real wins", how: "0 wins + 7 ties (half a win each)", value: "3.5" },
+        {
+          label: "Expected wins",
+          how: "79.6% win rate against every team × 9 categories",
+          value: "7.2",
+        },
+      ],
+      note: null,
+    });
   });
 
-  it("says the schedule helped when luck is positive", () => {
+  it("says more wins than expected when luck is positive", () => {
     const table = week();
-    expect(luckLines(table, weekPeriod(table), T(3))?.at(-1)).toEqual({
-      label: "Luck",
-      how: "the schedule helped",
-      value: "+3.3",
-    });
+    expect(luckStory(table, weekPeriod(table), T(3))?.headline).toBe("3.3 more wins than expected");
+  });
+
+  it("says as many wins as expected, and counts no ties, when a two-team league goes to form", () => {
+    const table = withWeekGames(
+      buildTeamTable([STRONG, WEAK], {
+        pairings: [{ teamKeys: [T(1), T(2)], winnerTeamKey: T(1), isTied: false }],
+      })
+    );
+    const story = luckStory(table, weekPeriod(table), T(1));
+    expect(story?.headline).toBe("As many wins as expected");
+    expect(story?.lines[0]?.how).toBe("9 wins");
   });
 
   it("names a single tie in the singular", () => {
@@ -97,15 +111,18 @@ describe("luckLines", () => {
         pairings: [{ teamKeys: [T(1), T(2)], winnerTeamKey: T(1), isTied: false }],
       })
     );
-    const lines = luckLines(table, weekPeriod(table), T(2));
-    expect(lines?.[0]).toEqual({ label: "Real wins", how: "0 won + 1 tie as half", value: "0.5" });
+    expect(luckStory(table, weekPeriod(table), T(2))?.lines[0]).toEqual({
+      label: "Real wins",
+      how: "0 wins + 1 tie (half a win each)",
+      value: "0.5",
+    });
   });
 
   it("is left out without all-play or without an official record", () => {
     const table = week();
-    expect(luckLines(table, null, T(1))).toBeNull();
+    expect(luckStory(table, null, T(1))).toBeNull();
     const noPairings = { ...table, pairings: [] };
-    expect(luckLines(noPairings, weekPeriod(noPairings), T(1))).toBeNull();
+    expect(luckStory(noPairings, weekPeriod(noPairings), T(1))).toBeNull();
   });
 });
 

@@ -87,17 +87,18 @@ describe("TeamStanding", () => {
       "Luck−3.7category wins"
     );
     expect(screen.getByRole("region", { name: "How luck is worked out" })).toBeInTheDocument();
+    expect(screen.getByTestId("luck-headline")).toHaveTextContent("3.7 fewer wins than expected");
     expect(lines()).toEqual([
-      "Real wins0 won + 7 ties as half3.5",
-      "Expected79.6% all-play × 9 categories7.2",
-      "Luckthe schedule hurt−3.7",
+      "Real wins0 wins + 7 ties (half a win each)3.5",
+      "Expected wins79.6% win rate against every team × 9 categories7.2",
     ]);
+    expect(screen.queryByTestId("luck-note")).toBeNull();
   });
 
-  it("shows positive luck as the schedule helping", () => {
+  it("shows positive luck as more wins than expected", () => {
     const table = week();
     sheet(table, ready(table), T(3));
-    expect(lines().at(-1)).toBe("Luckthe schedule helped+3.3");
+    expect(screen.getByTestId("luck-headline")).toHaveTextContent("3.3 more wins than expected");
   });
 
   it("hides per-category all-play on a single week", () => {

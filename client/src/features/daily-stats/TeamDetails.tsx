@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import type { TeamDayResponse } from "@shared/api/daily-stats";
 import type { DailyPlayer } from "@shared/api/daily-stats-values";
-import { nbaDateOf, type TeamTable } from "@shared/domain";
+import { nbaDateOf, skippedTeams, type TeamTable } from "@shared/domain";
 import { useDraft, usePlayerStats, useTeamDay, useTransactions } from "@/api/daily-stats-hooks";
 import { ErrorScreen } from "@/features/league/ErrorScreen";
 import { useNow } from "@/features/league/useNow";
@@ -24,12 +24,14 @@ interface TeamDetailsProps {
   onPickLeague: () => void;
 }
 
+/** A team's rank and total in each category; only the totals in a week it was skipped. */
 function RankGrid({ table, teamKey }: { table: TeamTable; teamKey: string }) {
+  const skipped = skippedTeams(table).has(teamKey);
   // Three to a row in a sheet; on the page as many as fit with their totals readable.
   return (
     <ul
       className="grid grid-cols-3 gap-1.5 md:grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))]"
-      aria-label="Category ranks and totals"
+      aria-label={skipped ? "Category totals" : "Category ranks and totals"}
     >
       {teamCells(table, teamKey).map((cell) => (
         <li
@@ -37,11 +39,15 @@ function RankGrid({ table, teamKey }: { table: TeamTable; teamKey: string }) {
           className={cn("flex flex-col items-center rounded-[10px] py-1.5", TONE_CLASS[cell.tone])}
         >
           <span className="text-xs">{cell.label}</span>
-          <span className="text-lg font-extrabold leading-tight">
-            <span className="sr-only">rank </span>
-            {rankText(cell.rank)}
+          {!skipped && (
+            <span className="text-lg font-extrabold leading-tight">
+              <span className="sr-only">rank </span>
+              {rankText(cell.rank)}
+            </span>
+          )}
+          <span className={skipped ? "text-sm font-bold tabular-nums" : "text-xs tabular-nums"}>
+            {cell.text}
           </span>
-          <span className="text-xs tabular-nums">{cell.text}</span>
         </li>
       ))}
     </ul>
