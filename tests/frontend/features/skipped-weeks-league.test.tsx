@@ -17,6 +17,7 @@ import {
   weekPeriod,
 } from "../../../client/src/features/daily-stats/league-standings-model";
 import { FreshnessProvider } from "../../../client/src/api/freshness";
+import type { StandingsSort } from "../../../client/src/features/league/league-board-state";
 import { CategoryRankGrid } from "../../../client/src/features/daily-stats/CategoryRankGrid";
 import { teamCells } from "../../../client/src/features/daily-stats/league-board-model";
 import { categoryGrid } from "../../../client/src/features/daily-stats/league-categories-model";
@@ -84,17 +85,24 @@ describe("a week with a skipped team", () => {
   it("keeps the skipped team's place and record but gives it no all-play or luck", () => {
     const rows = standingsRows(table, T(1), period, "record");
     const sat = defined(rows.find((row) => row.teamKey === T(4)));
-    expect(sat).toMatchObject({ skipped: true, record: "0–2–7", allPlayRank: null, luck: null });
+    expect(sat).toMatchObject({
+      skipped: true,
+      record: "0–2–7",
+      allPlayRank: null,
+      perGameRank: null,
+      luck: null,
+    });
     expect(rows.filter((row) => row.skipped)).toHaveLength(1);
     expect(defined(rows.find((row) => row.teamKey === T(1))).luck).not.toBeNull();
   });
 
-  it("sorts skipped teams last by all-play and by luck, but not by record", () => {
+  it("sorts skipped teams last by all-play, per game and luck, but not by record", () => {
     // Team 1, first on record, sat this week.
     const t1Sat = week(2, [10, 35, 35, 35]);
-    const keys = (sort: "record" | "all-play" | "luck") =>
+    const keys = (sort: StandingsSort) =>
       standingsRows(t1Sat, T(2), weekPeriod(t1Sat), sort).map((row) => row.teamKey);
     expect(keys("all-play").at(-1)).toBe(T(1));
+    expect(keys("per-game").at(-1)).toBe(T(1));
     expect(keys("luck").at(-1)).toBe(T(1));
     expect(keys("record")[0]).toBe(T(1));
   });
@@ -113,7 +121,7 @@ describe("a week with a skipped team", () => {
     expect(
       explanationItems(table, period, T(4)).find((item) => item.term === "Skipped week")?.text
     ).toBe(
-      "Under 70% of the league's median games in a finished week: no all-play, luck or category ranks that week."
+      "Under 70% of the league's median games in a finished week: no all-play, per game, luck or category ranks that week."
     );
   });
 
@@ -237,7 +245,7 @@ describe("skipped weeks on screen", () => {
     );
     const cell = within(screen.getByTestId(`standings-row-${T(4)}`)).getByTestId("row-skipped");
     expect(cell).toHaveTextContent("Skipped");
-    expect(cell).toHaveAttribute("colspan", "2");
+    expect(cell).toHaveAttribute("colspan", "3");
     expect(
       within(screen.getByTestId(`standings-row-${T(1)}`)).queryByTestId("row-skipped")
     ).toBeNull();
@@ -276,6 +284,12 @@ describe("skipped weeks on screen", () => {
     expect(screen.getByTestId("luck-note")).toHaveTextContent(
       "Week 2 was skipped, so it isn't counted here."
     );
-    expect(screen.getByTestId("team-summary")).toHaveClass("grid-cols-3");
+    const strip = screen.getByTestId("team-summary");
+    expect(strip).toHaveClass("grid-cols-2");
+    expect(
+      within(strip)
+        .getAllByRole("term")
+        .map((term) => term.textContent)
+    ).toEqual(["Standing", "All-play", "Per game", "Luck"]);
   });
 });

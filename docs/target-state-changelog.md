@@ -52,3 +52,4 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-12-13 · Account offers Sign out and one "Delete my data" (`DELETE /api/me`); Disconnect Yahoo and `DELETE /api/me/yahoo` are gone · FAN-167
 - 2026-12-13 · The theme switch is an icon in the header; Account is a small menu (Sign out, Delete my data) at every width, and Delete my data confirms in a small dialog · FAN-168
 - 2026-12-22 · Finished weeks a team sat players (games under 70% of the week's league median, or unknown) are left out of all-play, luck and that week's category ranks; the official record and place never change · FAN-170
+- 2026-12-23 · League adds a per-game power ranking: all-play with counting stats per game played, a sortable Per game column (`?sort=per-game`), and a 2×2 team strip; desktop League cards go 6/6/4 · FAN-171

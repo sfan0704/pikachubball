@@ -59,14 +59,24 @@ describe("teamSummary", () => {
     expect(teamSummary(table, weekPeriod(table), T(4))).toEqual([
       { label: "Standing", value: "4th", detail: "0–2–7" },
       { label: "All-play", value: "2nd", detail: "18–2–7" },
+      { label: "Per game", value: "2nd", detail: "18–2–7" },
       { label: "Luck", value: "−3.7", detail: "category wins" },
     ]);
+  });
+
+  it("shows the per-game place apart from all-play when games differ", () => {
+    // Team 4 played 28 games to everyone else's 35: more per game, but not skipped.
+    const table = withWeekGames(week(), [35, 35, 35, 28]);
+    const [, allPlay, perGame] = teamSummary(table, weekPeriod(table), T(4));
+    expect(allPlay).toEqual({ label: "All-play", value: "2nd", detail: "18–2–7" });
+    expect(perGame).toEqual({ label: "Per game", value: "1st", detail: "24–1–2" });
   });
 
   it("shows dashes for all-play and luck while all-play loads", () => {
     expect(teamSummary(week(), null, T(1))).toEqual([
       { label: "Standing", value: "1st", detail: "2–0–7" },
       { label: "All-play", value: "—", detail: "—" },
+      { label: "Per game", value: "—", detail: "—" },
       { label: "Luck", value: "—", detail: "category wins" },
     ]);
   });
@@ -163,14 +173,19 @@ describe("explanationItems", () => {
     expect(items.map((item) => item.term)).toEqual([
       "W–L–T",
       "All-play",
+      "Per game",
       "Luck",
       "Skipped week",
       "Categories",
     ]);
     expect(items[0]?.text).toContain("Each of the 9 categories");
+    expect(items[2]?.text).toBe(
+      "All-play with counting stats per game played. Takes the NBA schedule and streaming out."
+    );
     expect(items.map((item) => item.yours)).toEqual([
       "You: 0–2–7 from 9 categories. That puts you 4th.",
       "You: 18–2–7 from 27 categories (79.6%), 2nd in the league.",
+      "You: 18–2–7 (79.6%), 2nd in the league.",
       "You: 3.5 real − 7.2 expected (79.6% × 9) = −3.7.",
       "You: counted.",
       "Your best: FG% (1st), FT% (1st).",
@@ -188,7 +203,14 @@ describe("explanationItems", () => {
   it("leaves out numbers that are not known yet", () => {
     const table = week();
     const loading = explanationItems(table, null, T(4));
-    expect(loading.map((item) => item.yours === null)).toEqual([false, true, true, true, false]);
+    expect(loading.map((item) => item.yours === null)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
     const noTable = explanationItems(null, null, T(4));
     expect(noTable.every((item) => item.yours === null)).toBe(true);
     expect(noTable[0]?.text).toContain("Each of the league's categories");

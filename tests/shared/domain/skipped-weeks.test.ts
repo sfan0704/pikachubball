@@ -6,13 +6,14 @@ import {
   weekSkips,
   type LeagueWeek,
   type MatchupPairing,
-  type ScoringCategory,
+  type PerGameCategory,
   type TeamRecord,
   type TeamWeekValues,
 } from "../../../shared/domain";
 
-const PTS: ScoringCategory = { statId: "12", direction: "higher" };
-const TO: ScoringCategory = { statId: "19", direction: "lower" };
+const COUNTING = { kind: "counting" } as const;
+const PTS: PerGameCategory = { statId: "12", direction: "higher", makeup: COUNTING };
+const TO: PerGameCategory = { statId: "19", direction: "lower", makeup: COUNTING };
 const CATEGORIES = [PTS, TO];
 
 const record = (wins: number, losses: number, ties: number): TeamRecord => ({
@@ -122,6 +123,7 @@ describe("countedWeek", () => {
 
     expect(period.allPlay.a.total).toEqual(record(6, 0, 0));
     expect(period.allPlay.d.total).toEqual(record(0, 6, 0));
+    expect(period.perGameAllPlay.a.total).toEqual(record(6, 0, 0));
     expect(period.countedRecords).toEqual({
       a: record(2, 0, 0),
       b: record(0, 2, 0),
@@ -138,6 +140,8 @@ describe("countedWeek", () => {
     expect(period.allPlay.a).toBeUndefined();
     expect(period.allPlay.b.total).toEqual(record(4, 0, 0));
     expect(period.allPlay.d.total).toEqual(record(0, 4, 0));
+    expect(period.perGameAllPlay.a).toBeUndefined();
+    expect(period.perGameAllPlay.b.total).toEqual(record(4, 0, 0));
     expect(period.countedRecords.a).toBeUndefined();
     // The opponent that counted keeps its own official result.
     expect(period.countedRecords.b).toEqual(record(1, 1, 0));
@@ -160,6 +164,23 @@ describe("countedWeek", () => {
   });
 });
 
+describe("countedWeek per game", () => {
+  it("ranks counting stats per game, so a team with fewer games can rank higher", () => {
+    // b scored less in total but more per game than a.
+    const teams = [
+      team("a", 40, 400, 40),
+      team("b", 30, 330, 24),
+      team("c", 35, 200, 30),
+      team("d", 33, 100, 40),
+    ];
+    const period = countedWeek(week(3, teams));
+
+    expect(period.allPlay.a.total).toEqual(record(3, 2, 1));
+    expect(period.perGameAllPlay.a.total).toEqual(record(3, 3, 0));
+    expect(period.perGameAllPlay.b.total).toEqual(record(6, 0, 0));
+  });
+});
+
 describe("countedSeason", () => {
   const seasonRecords = { a: record(10, 4, 2), b: record(6, 9, 1), c: record(8, 8, 0) };
 
@@ -169,6 +190,8 @@ describe("countedSeason", () => {
     // Week 1 only for a; both weeks for b.
     expect(period.allPlay.a.total).toEqual(record(6, 0, 0));
     expect(period.allPlay.b.total).toEqual(record(8, 2, 0));
+    expect(period.perGameAllPlay.a.total).toEqual(record(6, 0, 0));
+    expect(period.perGameAllPlay.b.total).toEqual(record(8, 2, 0));
     expect(period.skippedWeeks).toEqual({ a: [{ week: 2, played: 12, median: 33.5 }] });
     expect(period.weeks).toBe(2);
   });

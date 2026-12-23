@@ -1,5 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
-import { boxOf, LEAGUE, MY_TEAM, setScenario, signIn, expect, test } from "./support";
+import {
+  boxOf,
+  LEAGUE,
+  MY_TEAM,
+  setScenario,
+  sidewaysOverflow,
+  signIn,
+  expect,
+  test,
+} from "./support";
 
 /**
  * League with team names far longer than the stand-in's "Team 9" (FAN-163):
@@ -77,17 +86,18 @@ test(
 );
 
 test(
-  "Standings keeps record, all-play and luck in view at phone width",
+  "Standings keeps record, all-play, per game and luck in view at phone width",
   { tag: "@phone" },
   async ({ page }) => {
     await signIn(page);
     const card = page.getByTestId("card-league-standings");
     for (const key of [TEAM_9, MY_TEAM]) {
       const row = page.getByTestId(`standings-row-${key}`);
-      for (const id of ["row-rank", "row-record", "row-all-play", "row-luck"]) {
+      for (const id of ["row-rank", "row-record", "row-all-play", "row-per-game", "row-luck"]) {
         await expectInside(row.getByTestId(id), card);
       }
     }
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   }
 );
 
@@ -110,9 +120,16 @@ for (const width of [1100, 1280, 1920]) {
         await expectInside(cell, categories);
       }
       const row = page.getByTestId(`standings-row-${TEAM_9}`);
-      for (const id of ["row-record", "row-all-play", "row-luck"]) {
+      for (const id of ["row-record", "row-all-play", "row-per-game", "row-luck"]) {
         await expectInside(row.getByTestId(id), standings);
       }
+      // Luck is the last column: no empty strip after it (FAN-171), even with a row picked.
+      await expect(page.getByRole("row", { selected: true })).toHaveCount(2);
+      const [luck, table] = [
+        await boxOf(row.getByTestId("row-luck")),
+        await boxOf(standings.getByRole("table", { name: "Standings" })),
+      ];
+      expect(table.x + table.width - (luck.x + luck.width)).toBeLessThan(1);
     }
   );
 }

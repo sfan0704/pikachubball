@@ -2,7 +2,8 @@
  * Intentional-sitting weeks (FAN-170): a team that starts only a few players
  * to target FG%, FT% and TO loses every counting category in all-play, so its
  * strength looks low and its luck large. Such a week is skipped: the team gets
- * no all-play, luck or category ranks for it and is left out of everyone else's.
+ * no all-play, per-game all-play, luck or category ranks for it and is left
+ * out of everyone else's.
  */
 import {
   addRecords,
@@ -10,11 +11,11 @@ import {
   seasonAllPlay,
   weeklyAllPlay,
   type AllPlayTable,
-  type ScoringCategory,
   type TeamCategoryValues,
 } from "./all-play";
 import { gamesPlayed } from "./daily-stats";
 import { categoryRanks, type CategoryRanks } from "./fantasy-rules";
+import { weeklyPerGameAllPlay, type PerGameCategory } from "./per-game";
 import type { MatchupPairing, TeamRecord, TeamTable, WeekGames } from "./team-table";
 
 /**
@@ -35,7 +36,7 @@ export interface LeagueWeek {
   readonly week: number;
   /** Whether the week is still being played; Yahoo's season record doesn't include it yet. */
   readonly inProgress: boolean;
-  readonly categories: readonly ScoringCategory[];
+  readonly categories: readonly PerGameCategory[];
   readonly teams: readonly TeamWeekValues[];
   readonly pairings: readonly MatchupPairing[];
 }
@@ -60,6 +61,8 @@ export interface SkippedWeek {
  */
 export interface CountedPeriod {
   readonly allPlay: AllPlayTable;
+  /** All-play with counting stats per game played, over the same counted weeks. */
+  readonly perGameAllPlay: AllPlayTable;
   /** The official record luck compares with: the team's counted weeks only. */
   readonly countedRecords: Readonly<Record<string, TeamRecord>>;
   /** Each team's skipped weeks, in week order; teams with none are absent. */
@@ -131,15 +134,16 @@ export function countedCategoryRanks(table: TeamTable): CategoryRanks {
   });
 }
 
-/** One week's all-play among the teams that week counted for. */
+/** One week's all-play and per-game all-play among the teams that week counted for. */
 function countedAllPlay(
   week: LeagueWeek,
   skips: Readonly<Record<string, SkippedWeek>>
-): AllPlayTable {
-  return weeklyAllPlay(
-    week.categories,
-    week.teams.filter((team) => !(team.teamKey in skips))
-  );
+): Pick<CountedPeriod, "allPlay" | "perGameAllPlay"> {
+  const counted = week.teams.filter((team) => !(team.teamKey in skips));
+  return {
+    allPlay: weeklyAllPlay(week.categories, counted),
+    perGameAllPlay: weeklyPerGameAllPlay(week.categories, counted),
+  };
 }
 
 /**
@@ -150,7 +154,7 @@ export function countedWeek(week: LeagueWeek, share: number = SKIPPED_WEEK_SHARE
   const skips = weekSkips(week, share);
   const official = officialWeekRecords(week.categories, week.teams, week.pairings);
   return {
-    allPlay: countedAllPlay(week, skips),
+    ...countedAllPlay(week, skips),
     countedRecords: Object.fromEntries(
       Object.entries(official).filter(([teamKey]) => !(teamKey in skips))
     ),
@@ -199,7 +203,8 @@ export function countedSeason(
     return countedAllPlay(week, skips);
   });
   return {
-    allPlay: seasonAllPlay(allPlays),
+    allPlay: seasonAllPlay(allPlays.map((week) => week.allPlay)),
+    perGameAllPlay: seasonAllPlay(allPlays.map((week) => week.perGameAllPlay)),
     countedRecords: Object.fromEntries(
       Object.entries(seasonRecords).flatMap(([teamKey, record]) => {
         const counted = subtractRecord(record, takenOff[teamKey] ?? NO_RESULTS);

@@ -117,6 +117,8 @@ export {
   winPercentage,
   winPercentageRanks,
 } from "./all-play";
+export type { PerGameCategory, TeamGamesValues } from "./per-game";
+export { perGameValues, weeklyPerGameAllPlay } from "./per-game";
 export type { CountedPeriod, LeagueWeek, SkippedWeek, TeamWeekValues } from "./skipped-weeks";
 export {
   countedCategoryRanks,

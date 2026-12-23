@@ -14,7 +14,9 @@ import { FreshnessProvider } from "../../../client/src/api/freshness";
 import { LeagueBoard } from "../../../client/src/features/daily-stats/LeagueBoard";
 import { LeagueExplanation } from "../../../client/src/features/daily-stats/LeagueExplanation";
 import {
+  boardQuery,
   DEFAULT_BOARD,
+  parseBoard,
   type LeagueBoardState,
 } from "../../../client/src/features/league/league-board-state";
 import { fixedClock } from "../../support/clock";
@@ -189,6 +191,32 @@ describe("LeagueBoard", () => {
     await user.click(screen.getByRole("button", { name: "All-play" }));
     const places = cellsOf("row-all-play").map((text) => parseInt(defined(text), 10));
     expect(places).toEqual([...places].sort((a, b) => a - b));
+
+    await user.click(screen.getByRole("button", { name: "Per game" }));
+    expect(screen.getByRole("columnheader", { name: "Per game" })).toHaveAttribute(
+      "aria-sort",
+      "ascending"
+    );
+    const perGame = cellsOf("row-per-game").map((text) => parseInt(defined(text), 10));
+    expect(perGame).toEqual([...perGame].sort((a, b) => a - b));
+  });
+
+  it("opens sorted by per game when the URL asks for it", async () => {
+    stubServer();
+    renderBoard(WEEK, parseBoard("?sort=per-game"));
+
+    expect(screen.getByRole("columnheader", { name: "Per game" })).toHaveAttribute(
+      "aria-sort",
+      "ascending"
+    );
+    await waitFor(() =>
+      expect(
+        cellsOf("row-per-game").every((text) => /^\d+(st|nd|rd|th)$/.test(defined(text)))
+      ).toBe(true)
+    );
+    const perGame = cellsOf("row-per-game").map((text) => parseInt(defined(text), 10));
+    expect(perGame).toEqual([...perGame].sort((a, b) => a - b));
+    expect(boardQuery({ ...DEFAULT_BOARD, sort: "per-game" })).toBe("?sort=per-game");
   });
 
   it("links the two views and shows the category rank grid", () => {
@@ -269,6 +297,7 @@ describe("LeagueBoard", () => {
     expect(terms.map((term) => term.firstChild?.textContent)).toEqual([
       "W–L–T",
       "All-play",
+      "Per game",
       "Luck",
       "Skipped week",
       "Categories",
@@ -278,6 +307,11 @@ describe("LeagueBoard", () => {
     expect(terms[0]).toHaveTextContent("You: 36–27–0 from 63 categories.");
     await waitFor(() =>
       expect(terms[2]).toHaveTextContent(
+        /You: \d+–\d+–\d+ \(\d+\.\d%\), \d+(st|nd|rd|th) in the league\./
+      )
+    );
+    await waitFor(() =>
+      expect(terms[3]).toHaveTextContent(
         /You: 36\.0 real − \d+\.\d expected \(\d+\.\d% × 63\) = ([+−]\d+\.\d|0)\./
       )
     );

@@ -20,9 +20,9 @@ import {
   skippedThisWeek,
 } from "./league-standings-model";
 
-/** One box of the team sheet's strip: Standing, All-play, Luck, or This week when it was skipped. */
+/** One box of the team sheet's strip: Standing, All-play, Per game, Luck, or This week when it was skipped. */
 export interface SummaryItem {
-  readonly label: "Standing" | "All-play" | "Luck" | "This week";
+  readonly label: "Standing" | "All-play" | "Per game" | "Luck" | "This week";
   /** The place as an ordinal, or the signed luck; a dash when unknown. */
   readonly value: string;
   /** The record behind the place, or what luck is counted in. */
@@ -54,7 +54,7 @@ export interface AllPlayCell {
 
 /** One term in the ⓘ: a plain sentence, then the viewer's own numbers when they are known. */
 export interface ExplanationItem {
-  readonly term: "W–L–T" | "All-play" | "Luck" | "Skipped week" | "Categories";
+  readonly term: "W–L–T" | "All-play" | "Per game" | "Luck" | "Skipped week" | "Categories";
   readonly text: string;
   readonly yours: string | null;
 }
@@ -126,9 +126,22 @@ function weeksText(skipped: readonly SkippedWeek[]): string {
   return skipped.map((week) => `week ${week.week}`).join(", ");
 }
 
+/** An all-play box: the place and the record behind it, or dashes while all-play loads. */
+function placeItem(
+  label: "All-play" | "Per game",
+  allPlay: AllPlayTable | null,
+  teamKey: string
+): SummaryItem {
+  return {
+    label,
+    value: allPlay === null ? UNAVAILABLE : placeText(allPlayPlaces(allPlay)[teamKey]),
+    detail: recordText(allPlay?.[teamKey]?.total),
+  };
+}
+
 /**
  * The strip at the top of a team sheet: its official place and record, its
- * all-play place and record, and its luck. A week the team was skipped in
+ * all-play and per-game places and records, and its luck. A week the team was skipped in
  * shows Standing and This week instead. Pass a null period while all-play
  * loads; those boxes then read as a dash.
  */
@@ -148,14 +161,10 @@ export function teamSummary(
     return [standing, { label: "This week", value: "Skipped", detail: gamesText(skipped) }];
   }
   const luck = teamLuck(period, teamKey);
-  const allPlay = period?.allPlay ?? null;
   return [
     standing,
-    {
-      label: "All-play",
-      value: allPlay === null ? UNAVAILABLE : placeText(allPlayPlaces(allPlay)[teamKey]),
-      detail: recordText(allPlay?.[teamKey]?.total),
-    },
+    placeItem("All-play", period?.allPlay ?? null, teamKey),
+    placeItem("Per game", period?.perGameAllPlay ?? null, teamKey),
     {
       label: "Luck",
       value: luck === null ? UNAVAILABLE : luckText(luck.luck),
@@ -256,15 +265,30 @@ function recordLine(table: TeamTable, teamKey: string): string | null {
   return `You: ${recordText(record)} from ${plural(resultsPlayed(record), "category", "categories")}. That puts you ${place}.`;
 }
 
-function allPlayLine(period: CountedPeriod | null, teamKey: string): string | null {
-  const allPlay = period?.allPlay ?? null;
+/** The team's all-play total, its win % and its place; null without a result. */
+function allPlayStanding(allPlay: AllPlayTable | null, teamKey: string) {
   const total = allPlay?.[teamKey]?.total;
   const share = total === undefined ? null : winPercentage(total);
   if (allPlay === null || total === undefined || share === null) {
     return null;
   }
-  const place = placeText(allPlayPlaces(allPlay)[teamKey]);
+  return { total, share, place: placeText(allPlayPlaces(allPlay)[teamKey]) };
+}
+
+function allPlayLine(period: CountedPeriod | null, teamKey: string): string | null {
+  const standing = allPlayStanding(period?.allPlay ?? null, teamKey);
+  if (standing === null) {
+    return null;
+  }
+  const { total, share, place } = standing;
   return `You: ${recordText(total)} from ${plural(resultsPlayed(total), "category", "categories")} (${percentText(share)}), ${place} in the league.`;
+}
+
+function perGameLine(period: CountedPeriod | null, teamKey: string): string | null {
+  const standing = allPlayStanding(period?.perGameAllPlay ?? null, teamKey);
+  return standing === null
+    ? null
+    : `You: ${recordText(standing.total)} (${percentText(standing.share)}), ${standing.place} in the league.`;
 }
 
 function luckLine(period: CountedPeriod | null, teamKey: string): string | null {
@@ -303,7 +327,7 @@ function categoriesLine(table: TeamTable, teamKey: string): string | null {
 }
 
 /**
- * The ⓘ: W–L–T, All-play, Luck, Skipped week and Categories, each a plain sentence and then
+ * The ⓘ: W–L–T, All-play, Per game, Luck, Skipped week and Categories, each a plain sentence and then
  * the viewer's own numbers for the period. A number not known yet (the table
  * or all-play loading, no record) leaves its line out rather than guessing.
  */
@@ -328,13 +352,18 @@ export function explanationItems(
       yours: allPlayLine(period, myTeamKey),
     },
     {
+      term: "Per game",
+      text: "All-play with counting stats per game played. Takes the NBA schedule and streaming out.",
+      yours: perGameLine(period, myTeamKey),
+    },
+    {
       term: "Luck",
       text: "Your real category wins minus the wins your all-play rate would give you over the same categories. A tie counts as half a win. Plus means the schedule helped you; minus means it hurt.",
       yours: table === null ? null : luckLine(period, myTeamKey),
     },
     {
       term: "Skipped week",
-      text: "Under 70% of the league's median games in a finished week: no all-play, luck or category ranks that week.",
+      text: "Under 70% of the league's median games in a finished week: no all-play, per game, luck or category ranks that week.",
       yours: table === null ? null : skippedLine(table, period, myTeamKey),
     },
     {

@@ -1,6 +1,5 @@
 import type { TeamTable } from "@shared/domain";
 import { ErrorScreen } from "@/features/league/ErrorScreen";
-import { cn } from "@/lib/utils";
 import {
   allPlayCells,
   luckStory,
@@ -19,7 +18,7 @@ interface TeamStandingProps {
 }
 
 /**
- * Standing, All-play and Luck side by side, each with the record or unit
+ * Standing, All-play / Per game, Luck two by two, each with the record or unit
  * behind it; in a week the team was skipped, Standing and This week.
  */
 function SummaryStrip({
@@ -29,10 +28,7 @@ function SummaryStrip({
 }: Pick<TeamStandingProps, "table" | "teamKey" | "allPlay">) {
   const items = teamSummary(table, allPlay.period, teamKey);
   return (
-    <dl
-      className={cn("grid gap-1.5", items.length === 2 ? "grid-cols-2" : "grid-cols-3")}
-      data-testid="team-summary"
-    >
+    <dl className="grid grid-cols-2 gap-1.5" data-testid="team-summary">
       {items.map((item) => (
         <div
           key={item.label}
@@ -89,7 +85,7 @@ function LuckMath({
 }
 
 /**
- * The top of a team sheet: the Standing | All-play | Luck strip and luck
+ * The top of a team sheet: the Standing, All-play, Per game and Luck strip and luck
  * in plain words. A failed all-play load says so here with a retry.
  */
 export function TeamStanding({

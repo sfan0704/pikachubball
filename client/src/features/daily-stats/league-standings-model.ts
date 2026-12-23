@@ -28,9 +28,12 @@ export interface StandingsRow {
   /** The place by all-play win %; null until all-play is known or when the team has none. */
   readonly allPlayRank: number | null;
   readonly allPlayTone: RankTone;
+  /** The place by per-game all-play win %; null until all-play is known or when the team has none. */
+  readonly perGameRank: number | null;
+  readonly perGameTone: RankTone;
   /** Real category wins minus the wins all-play expects; null when either side is unknown. */
   readonly luck: number | null;
-  /** Whether a week view skipped this team (it sat players): no all-play or luck that week. */
+  /** Whether a week view skipped this team (it sat players): no all-play, per game or luck that week. */
   readonly skipped: boolean;
 }
 
@@ -114,21 +117,26 @@ function luckOf(period: CountedPeriod | null, teamKey: string): number | null {
 
 /** Lower is better for ranks; higher is better for luck. Unknown values always go last. */
 function sortValue(row: StandingsRow, sort: StandingsSort): number {
-  const value = { record: row.rank, "all-play": row.allPlayRank, luck: row.luck }[sort];
+  const value = {
+    record: row.rank,
+    "all-play": row.allPlayRank,
+    "per-game": row.perGameRank,
+    luck: row.luck,
+  }[sort];
   if (value === null) {
     return Number.POSITIVE_INFINITY;
   }
   return sort === "luck" ? -value : value;
 }
 
-/** Sorting by all-play or luck puts skipped teams after every other team. */
+/** Sorting by all-play, per game or luck puts skipped teams after every other team. */
 function skippedLast(row: StandingsRow, sort: StandingsSort): number {
   return row.skipped && sort !== "record" ? 1 : 0;
 }
 
 /**
  * The Standings table: every team with its official place and record, its
- * all-play place and its luck, ordered by the chosen column. Ties keep the
+ * all-play and per-game places and its luck, ordered by the chosen column. Ties keep the
  * official order, then Yahoo's team order. Pass a null period while all-play loads.
  */
 export function standingsRows(
@@ -142,9 +150,11 @@ export function standingsRows(
   const official = officialRecords(table);
   const ranks = winPercentageRanks(official);
   const apRanks = allPlayRanks(period?.allPlay ?? null);
+  const pgRanks = allPlayRanks(period?.perGameAllPlay ?? null);
   const rows = table.teams.map((team) => {
     const rank = ranks[team.teamKey] ?? null;
     const allPlayRank = apRanks[team.teamKey] ?? null;
+    const perGameRank = pgRanks[team.teamKey] ?? null;
     return {
       teamKey: team.teamKey,
       teamName: team.teamName,
@@ -154,6 +164,8 @@ export function standingsRows(
       record: recordText(official[team.teamKey]),
       allPlayRank,
       allPlayTone: rankTone(allPlayRank, allPlayCount),
+      perGameRank,
+      perGameTone: rankTone(perGameRank, allPlayCount),
       luck: luckOf(period, team.teamKey),
       skipped: skippedThisWeek(table, period, team.teamKey),
     };
