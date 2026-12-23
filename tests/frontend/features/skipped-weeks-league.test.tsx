@@ -113,7 +113,7 @@ describe("a week with a skipped team", () => {
     expect(
       explanationItems(table, period, T(4)).find((item) => item.term === "Skipped week")?.text
     ).toBe(
-      "Under half the league's median games in a week: no all-play, luck or category ranks that week."
+      "Under 70% of the league's median games in a finished week: no all-play, luck or category ranks that week."
     );
   });
 
@@ -142,6 +142,10 @@ describe("category ranks in a week with a skipped team", () => {
   it("keeps the skipped team's totals but gives it no ranks", () => {
     expect(teamCells(table, T(1)).every((cell) => cell.rank === null)).toBe(true);
     expect(pts(table, T(1)).text).toBe("700");
+  });
+
+  it("ranks a low-games team while the week is still in progress", () => {
+    expect(pts(week(3, [10, 35, 35, 35]), T(1)).rank).toBe(1);
   });
 
   it("puts the skipped team last when a category is picked, and in its place otherwise", () => {
@@ -197,10 +201,10 @@ describe("a season with skipped weeks", () => {
     expect(yours(season(), period)).toBe("You: week 1, week 2 skipped.");
   });
 
-  it("leaves Yahoo's record alone for a skipped week still in progress", () => {
+  it("doesn't skip a low-games week still in progress", () => {
     const period = seasonPeriod(season(), [week(1), week(2), week(3, T4_SAT)]);
     const story = defined(luckStory(season(), period, T(4)));
-    expect(story.note).toBe("Week 3 was skipped, so it isn't counted here.");
+    expect(story.note).toBeNull();
     expect(story.lines[0]?.value).toBe("7.0");
   });
 

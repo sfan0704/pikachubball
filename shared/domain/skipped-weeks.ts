@@ -17,8 +17,12 @@ import { gamesPlayed } from "./daily-stats";
 import { categoryRanks, type CategoryRanks } from "./fantasy-rules";
 import type { MatchupPairing, TeamRecord, TeamTable, WeekGames } from "./team-table";
 
-/** A week is skipped for a team whose games played are under this share of the week's league median. */
-export const SKIPPED_WEEK_SHARE = 0.5;
+/**
+ * A week is skipped for a team whose games played are under this share of the
+ * week's league median. Measured on a real 14-team league's first 8 weeks: 108
+ * of 112 team-weeks were at 83% or more and the other 4 at 67% or less.
+ */
+export const SKIPPED_WEEK_SHARE = 0.7;
 
 /** One team's values and games for one week. */
 export interface TeamWeekValues extends TeamCategoryValues {
@@ -34,6 +38,11 @@ export interface LeagueWeek {
   readonly categories: readonly ScoringCategory[];
   readonly teams: readonly TeamWeekValues[];
   readonly pairings: readonly MatchupPairing[];
+}
+
+/** The part of a week that decides who is skipped in it. */
+interface GamesWeek extends Pick<LeagueWeek, "week" | "inProgress"> {
+  readonly teams: readonly Pick<TeamWeekValues, "teamKey" | "games">[];
 }
 
 /** A week a team was skipped in, with the numbers that decided it. */
@@ -71,12 +80,12 @@ export function median(values: readonly number[]): number | null {
 
 /**
  * The teams skipped in one week, keyed by team key: games played under the
- * share of the league median, or unknown games. Before any game is played the
- * median is zero, so no team with known games is skipped.
+ * share of the league median once the week is finished, or unknown games in
+ * any week. A week in progress isn't held to the cut-off: teams' games fall on
+ * different days, so ordinary teams can be far below the median partway.
  */
 export function weekSkips(
-  week: number,
-  teams: readonly Pick<TeamWeekValues, "teamKey" | "games">[],
+  { week, inProgress, teams }: GamesWeek,
   share: number = SKIPPED_WEEK_SHARE
 ): Readonly<Record<string, SkippedWeek>> {
   const played = new Map(
@@ -86,17 +95,28 @@ export function weekSkips(
   const weekMedian = median(known);
   const skips: Record<string, SkippedWeek> = {};
   for (const [teamKey, games] of played) {
-    if (games === null || (weekMedian !== null && games < share * weekMedian)) {
+    const tooFew =
+      !inProgress && weekMedian !== null && games !== null && games < share * weekMedian;
+    if (games === null || tooFew) {
       skips[teamKey] = { week, played: games, median: weekMedian };
     }
   }
   return skips;
 }
 
+/** Whether the table is of the week still being played. */
+export function isWeekInProgress({ scope, settings }: TeamTable): boolean {
+  return scope.kind === "week" && scope.week === settings.currentWeek && !settings.isFinished;
+}
+
 /** The teams a week's table skips; none for the season, whose totals keep every week. */
 export function skippedTeams(table: TeamTable): ReadonlySet<string> {
+  if (table.scope.kind !== "week") {
+    return new Set();
+  }
+  const { week } = table.scope;
   return new Set(
-    table.scope.kind === "week" ? Object.keys(weekSkips(table.scope.week, table.teams)) : []
+    Object.keys(weekSkips({ week, inProgress: isWeekInProgress(table), teams: table.teams }))
   );
 }
 
@@ -127,7 +147,7 @@ function countedAllPlay(
  * of the others' all-play. An opponent that counted keeps its own result.
  */
 export function countedWeek(week: LeagueWeek, share: number = SKIPPED_WEEK_SHARE): CountedPeriod {
-  const skips = weekSkips(week.week, week.teams, share);
+  const skips = weekSkips(week, share);
   const official = officialWeekRecords(week.categories, week.teams, week.pairings);
   return {
     allPlay: countedAllPlay(week, skips),
@@ -155,7 +175,7 @@ const NO_RESULTS: TeamRecord = { wins: 0, losses: 0, ties: 0 };
 /**
  * The season: all-play adds up only the weeks each team counted, and luck uses
  * Yahoo's season record minus the team's official result in each finished
- * skipped week. A skipped week in progress isn't taken off, since Yahoo's
+ * skipped week. One in progress (skipped for unknown games) isn't taken off, since Yahoo's
  * record doesn't include that week yet. A team whose record would go below
  * zero gets no counted record, so no luck, rather than a made-up one.
  */
@@ -168,7 +188,7 @@ export function countedSeason(
   const takenOff: Record<string, TeamRecord> = {};
   const inOrder = [...weeks].sort((a, b) => a.week - b.week);
   const allPlays = inOrder.map((week) => {
-    const skips = weekSkips(week.week, week.teams, share);
+    const skips = weekSkips(week, share);
     const official = officialWeekRecords(week.categories, week.teams, week.pairings);
     for (const [teamKey, skipped] of Object.entries(skips)) {
       skippedWeeks[teamKey] = [...(skippedWeeks[teamKey] ?? []), skipped];

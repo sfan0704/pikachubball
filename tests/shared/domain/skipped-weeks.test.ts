@@ -26,13 +26,12 @@ function team(
   teamKey: string,
   completed: number | null,
   points: number,
-  turnovers: number,
-  live = 0
+  turnovers: number
 ): TeamWeekValues {
   return {
     teamKey,
     values: { [PTS.statId]: points, [TO.statId]: turnovers },
-    games: completed === null ? null : { completed, live, remaining: 0 },
+    games: completed === null ? null : { completed, live: 0, remaining: 0 },
   };
 }
 
@@ -76,35 +75,44 @@ describe("median", () => {
 
 describe("weekSkips", () => {
   it("skips nobody in a normal week", () => {
-    expect(weekSkips(3, normalTeams())).toEqual({});
+    expect(weekSkips(week(3, normalTeams()))).toEqual({});
   });
 
-  it("skips a team under half the median, with the numbers that decided it", () => {
-    expect(weekSkips(3, sittingTeams())).toEqual({ a: { week: 3, played: 12, median: 33.5 } });
+  it("skips a team under 70% of the median, with the numbers that decided it", () => {
+    expect(weekSkips(week(3, sittingTeams()))).toEqual({
+      a: { week: 3, played: 12, median: 33.5 },
+    });
   });
 
   it("keeps a team at exactly the cut-off", () => {
-    const teams = [team("a", 17, 0, 0), team("b", 34, 0, 0), team("c", 34, 0, 0)];
-    expect(weekSkips(3, teams)).toEqual({});
+    const teams = [team("a", 28, 0, 0), team("b", 40, 0, 0), team("c", 40, 0, 0)];
+    expect(weekSkips(week(3, teams))).toEqual({});
+  });
+
+  it("skips both sides of a matchup that sat players, and keeps an ordinary short week", () => {
+    const played = { a: 17, b: 29, c: 37, d: 44, e: 44, f: 45, g: 46 };
+    const teams = Object.entries(played).map(([key, games]) => team(key, games, 0, 0));
+    expect(Object.keys(weekSkips(week(8, teams)))).toEqual(["a", "b"]);
   });
 
   it("uses another share when given one", () => {
-    expect(Object.keys(weekSkips(3, normalTeams(), 0.96))).toEqual(["d"]);
+    expect(Object.keys(weekSkips(week(3, normalTeams()), 0.96))).toEqual(["d"]);
   });
 
   it("skips a team whose games are unknown, and leaves it out of the median", () => {
     const teams = [team("a", null, 0, 0), team("b", 30, 0, 0), team("c", 40, 0, 0)];
-    expect(weekSkips(3, teams)).toEqual({ a: { week: 3, played: null, median: 35 } });
+    expect(weekSkips(week(3, teams))).toEqual({ a: { week: 3, played: null, median: 35 } });
   });
 
-  it("counts live games as played mid-week", () => {
-    const teams = [team("a", 2, 0, 0, 3), team("b", 10, 0, 0), team("c", 9, 0, 0)];
-    expect(weekSkips(3, teams)).toEqual({});
+  it("holds nobody to the cut-off while the week is in progress", () => {
+    const teams = [team("a", 4, 0, 0), team("b", 11, 0, 0), team("c", 8, 0, 0)];
+    expect(weekSkips(week(3, teams, true))).toEqual({});
+    expect(Object.keys(weekSkips(week(3, teams)))).toEqual(["a"]);
   });
 
-  it("skips nobody with known games before any game is played", () => {
+  it("skips only unknown games before any game is played", () => {
     const teams = [team("a", 0, 0, 0), team("b", 0, 0, 0), team("c", null, 0, 0)];
-    expect(weekSkips(3, teams)).toEqual({ c: { week: 3, played: null, median: 0 } });
+    expect(weekSkips(week(3, teams, true))).toEqual({ c: { week: 3, played: null, median: 0 } });
   });
 });
 
@@ -174,11 +182,18 @@ describe("countedSeason", () => {
     expect(period.countedRecords.c).toEqual(seasonRecords.c);
   });
 
-  it("leaves the season record alone for a skipped week still in progress", () => {
-    const period = countedSeason(
-      [week(1, normalTeams()), week(2, sittingTeams(), true)],
-      seasonRecords
-    );
+  it("counts a low-games week still in progress", () => {
+    const weeks = [week(1, normalTeams()), week(2, sittingTeams(), true)];
+    const period = countedSeason(weeks, seasonRecords);
+
+    expect(period.skippedWeeks).toEqual({});
+    expect(period.countedRecords.a).toEqual(seasonRecords.a);
+  });
+
+  it("leaves the season record alone for a week in progress skipped for unknown games", () => {
+    const [, ...others] = normalTeams();
+    const unknown = [team("a", null, 90, 5), ...others];
+    const period = countedSeason([week(1, normalTeams()), week(2, unknown, true)], seasonRecords);
 
     expect(period.countedRecords.a).toEqual(seasonRecords.a);
     expect(period.skippedWeeks.a).toHaveLength(1);

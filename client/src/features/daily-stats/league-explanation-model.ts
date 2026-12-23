@@ -334,7 +334,7 @@ export function explanationItems(
     },
     {
       term: "Skipped week",
-      text: "Under half the league's median games in a week: no all-play, luck or category ranks that week.",
+      text: "Under 70% of the league's median games in a finished week: no all-play, luck or category ranks that week.",
       yours: table === null ? null : skippedLine(table, period, myTeamKey),
     },
     {

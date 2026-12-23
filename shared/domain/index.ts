@@ -124,6 +124,7 @@ export {
   countedWeek,
   median,
   SKIPPED_WEEK_SHARE,
+  isWeekInProgress,
   skippedTeams,
   weekSkips,
 } from "./skipped-weeks";

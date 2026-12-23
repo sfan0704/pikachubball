@@ -1,6 +1,7 @@
 import {
   countedSeason,
   countedWeek,
+  isWeekInProgress,
   luckSteps,
   officialWeekRecords,
   winPercentageRanks,
@@ -57,10 +58,9 @@ function leagueWeek(table: TeamTable): LeagueWeek {
   if (table.scope.kind !== "week") {
     throw new Error("A league week needs a week table");
   }
-  const { currentWeek, isFinished } = table.settings;
   return {
     week: table.scope.week,
-    inProgress: table.scope.week === currentWeek && !isFinished,
+    inProgress: isWeekInProgress(table),
     categories: table.settings.categories,
     teams: table.teams.map((team) => ({
       teamKey: team.teamKey,
