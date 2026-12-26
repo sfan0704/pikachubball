@@ -54,3 +54,4 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-12-22 · Finished weeks a team sat players (games under 70% of the week's league median, or unknown) are left out of all-play, luck and that week's category ranks; the official record and place never change · FAN-170
 - 2026-12-23 · League adds a per-game power ranking: all-play with counting stats per game played, a sortable Per game column (`?sort=per-game`), and a 2×2 team strip; desktop League cards go 6/6/4 · FAN-171
 - 2026-12-26 · Players cards show Yahoo's rank for the list's sort (season so far, or pre-draft overall) above rostered %, and nothing when Yahoo has none; the player list asks Yahoo for `out=ownership,percent_owned,ranks` in its one call · FAN-149
+- 2026-12-26 · The header has two lines at every width: an app bar (league, tabs, theme, Account) that is the same on every screen, and a screen line (period, freshness); freshness copy shortened · FAN-158

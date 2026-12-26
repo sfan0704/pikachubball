@@ -10,13 +10,12 @@ const AccountMenu = lazy(() =>
 );
 
 /**
- * The frame of every signed-in page. On a phone (FAN-88 mockup) the sticky
- * header has two rows, league, period, theme and Account over the freshness line,
- * and the tab bar sits at the bottom. From the md breakpoint (FAN-129 mockup)
- * the header is one bar: league, tabs, then freshness, period, theme and Account.
- * It is one header either way: the same slots, rearranged by CSS, so the DOM
- * order is the wide bar's reading order. Screens fill the slots through
- * ShellSlot.
+ * The frame of every signed-in page. The sticky header has two lines at every
+ * width (FAN-158): the app bar, which is the same on every screen (league, the
+ * screen tabs from md, theme and Account), and the screen line, the period on
+ * the left and how fresh the data is on the right. Keeping per-screen items off
+ * the app bar is what holds the tabs still between screens. On a phone the tabs
+ * sit in a bar at the bottom instead. Screens fill the slots through ShellSlot.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [league, setLeague] = useState<HTMLElement | null>(null);
@@ -31,26 +30,30 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ShellSlotsProvider value={slots}>
       <div className="min-h-screen bg-background">
         <header
-          className="sticky top-0 z-30 h-(--app-header-height) border-b border-border bg-card"
+          className="sticky top-0 z-30 flex h-(--app-header-height) flex-col border-b border-border bg-card"
           data-testid="app-header"
         >
-          <div className="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)_auto_auto] grid-rows-[2rem_1rem] items-center gap-x-2 gap-y-1 px-4 pt-3 pb-2 md:flex md:h-full md:gap-x-3.5 md:px-8 md:py-0">
-            <div ref={setLeague} className="col-start-1 row-start-1 min-w-0 md:mr-3.5" />
+          <div className="mx-auto flex h-11 w-full max-w-page items-center gap-x-2 px-4 pt-3 md:h-15 md:gap-x-3.5 md:px-8 md:pt-0">
+            <div ref={setLeague} className="min-w-0 md:mr-3.5" />
             <div ref={setNav} className="contents" />
-            <div
-              ref={setFreshness}
-              className="col-span-3 row-start-2 h-4 min-w-0 overflow-hidden md:ml-auto md:h-auto md:max-h-full"
-            />
-            <div
-              ref={setContext}
-              className="col-start-2 row-start-1 shrink-0 text-xs text-muted-foreground md:text-[13px] md:font-semibold"
-              data-testid="header-context"
-            />
-            <div className="col-start-3 row-start-1 -mr-2 flex shrink-0 items-center">
+            <div className="-mr-2 ml-auto flex shrink-0 items-center">
               <ThemeToggle />
               <Suspense fallback={<AccountButton disabled />}>
                 <AccountMenu />
               </Suspense>
+            </div>
+          </div>
+          <div className="md:border-t md:border-border/60">
+            <div className="mx-auto flex h-7 w-full max-w-page items-center gap-x-3 px-4 pt-1 pb-2 md:h-8 md:px-8 md:py-0">
+              <div
+                ref={setContext}
+                className="shrink-0 text-[11px] font-semibold text-muted-foreground md:text-xs"
+                data-testid="header-context"
+              />
+              <div
+                ref={setFreshness}
+                className="ml-auto flex min-w-0 justify-end overflow-hidden whitespace-nowrap"
+              />
             </div>
           </div>
         </header>
