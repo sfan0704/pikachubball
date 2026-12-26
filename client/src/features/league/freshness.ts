@@ -40,6 +40,6 @@ export function freshnessLabel(
   const age = formatAge(new Date(oldest).toISOString(), now);
   const stale = loaded.some((source) => source.error !== null && source.error !== undefined);
   return stale
-    ? { text: `Couldn't refresh. Showing data from ${age}`, stale }
+    ? { text: `Couldn't refresh · updated ${age}`, stale }
     : { text: `Updated ${age}`, stale };
 }

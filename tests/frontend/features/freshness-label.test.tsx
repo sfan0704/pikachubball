@@ -27,7 +27,7 @@ describe("freshness label", () => {
 
   it("marks data stale when a section's last refresh failed", () => {
     expect(freshnessLabel([loaded(1), loaded(6, new Error("YAHOO_UNAVAILABLE"))], NOW)).toEqual({
-      text: "Couldn't refresh. Showing data from 6 min ago",
+      text: "Couldn't refresh · updated 6 min ago",
       stale: true,
     });
   });

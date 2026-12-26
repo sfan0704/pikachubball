@@ -308,10 +308,10 @@
   --card: 0 0% 100%;
   --card-foreground: 222 15% 12%;
   --card-border: 216 15% 90%;
-  /* The sticky app header's fixed height; sticky blocks below it offset by this. From md it is one 60px bar. */
+  /* The sticky app header's fixed height; sticky blocks below it offset by this. Two lines: 44 + 28 on a phone, 60 + 32 from md with a hairline between, plus the bottom border. */
   --app-header-height: 73px;
   @variant md {
-    --app-header-height: 61px;
+    --app-header-height: 94px;
   }
   --sidebar: 220 8% 96%;
   --sidebar-foreground: 222 15% 12%;
