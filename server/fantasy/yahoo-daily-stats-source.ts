@@ -72,7 +72,7 @@ export class YahooDailyStatsSource implements DailyStatsSource {
   async listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage> {
     checkLeagueKey(leagueKey);
     const body = await this.requests.get("playerList", playerListPath(leagueKey, query));
-    return parsePlayerPage(body, query.start);
+    return parsePlayerPage(body, query);
   }
 
   /** D6: rostered players' game logs, page by page until every NBA team is covered. */

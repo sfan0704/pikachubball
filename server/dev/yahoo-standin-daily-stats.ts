@@ -113,7 +113,7 @@ export class DailyStatsRecordings {
   /** D5 and D6: a page of the league's player list, or of its rostered players' game logs. */
   private playerPages(path: string): Json | null {
     const list =
-      /^\/league\/((\d+)\.l\.\d+)\/players;status=[ATW](;position=\w+)?(;search=[^;/]+)?;sort=(AR|OR);start=\d+;count=25;out=ownership,percent_owned$/.exec(
+      /^\/league\/((\d+)\.l\.\d+)\/players;status=[ATW](;position=\w+)?(;search=[^;/]+)?;sort=(AR|OR);start=\d+;count=25;out=ownership,percent_owned,ranks$/.exec(
         path
       );
     if (list) {

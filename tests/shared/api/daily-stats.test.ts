@@ -218,16 +218,19 @@ describe("daily-stats response schemas", () => {
       start: 0,
       hasMore: false,
       players: [
-        { player, ownership: { kind: "freeAgent" }, rostered },
-        { player, ownership: { kind: "waivers", clearsOn: "2026-11-09" }, rostered },
+        { player, ownership: { kind: "freeAgent" }, rostered, rank: 93 },
+        { player, ownership: { kind: "waivers", clearsOn: "2026-11-09" }, rostered, rank: null },
         {
           player: { ...player, injuryToday: null },
           ownership: { kind: "team", teamKey: TEAM, teamName: "Team 10" },
           rostered: { week: 3, percent: 90, change: 0 },
+          rank: 1,
         },
       ],
     };
     expect(playerListResponseSchema.parse(body)).toEqual(body);
+    const unranked = { ...body, players: [{ ...body.players[0], rank: 0 }] };
+    expect(playerListResponseSchema.safeParse(unranked).success).toBe(false);
     const tooMany = { ...body, players: Array.from({ length: 26 }, () => body.players[0]) };
     expect(playerListResponseSchema.safeParse(tooMany).success).toBe(false);
   });

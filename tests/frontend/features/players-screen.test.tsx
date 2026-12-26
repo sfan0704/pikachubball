@@ -29,6 +29,8 @@ const requests: string[] = [];
 let categories = STANDARD_CATEGORIES;
 /** When set, the player list holds only this NBA team's players, so a page can miss a team that plays. */
 let onlyTeam: string | null = null;
+/** When set, Yahoo has no rank for the list's first player. */
+let firstUnranked = false;
 
 /** The league's current week, which names its categories. */
 function currentTable() {
@@ -40,9 +42,12 @@ async function listPlayers(searchParams: URLSearchParams) {
     LEAGUE,
     playerListQuerySchema.parse(Object.fromEntries(searchParams))
   );
+  const players = firstUnranked
+    ? page.players.map((row, index) => (index === 0 ? { ...row, rank: null } : row))
+    : page.players;
   return onlyTeam === null
-    ? page
-    : { ...page, players: page.players.filter(({ player }) => player.nbaTeam === onlyTeam) };
+    ? { ...page, players }
+    : { ...page, players: players.filter(({ player }) => player.nbaTeam === onlyTeam) };
 }
 
 async function answer(url: string): Promise<object> {
@@ -91,6 +96,7 @@ beforeEach(() => {
   requests.length = 0;
   categories = STANDARD_CATEGORIES;
   onlyTeam = null;
+  firstUnranked = false;
   vi.useFakeTimers({ now: Date.parse(AT), toFake: ["Date"] });
   vi.stubGlobal(
     "fetch",
@@ -121,6 +127,22 @@ describe("the Players screen", () => {
       expect(within(rows[0]).getByTestId("player-averages")).not.toHaveTextContent("—")
     );
     expect(requests).toContain("/players?status=available&sort=actualRank&start=0");
+  });
+
+  it("shows each player's Yahoo rank above rostered %, and nothing when Yahoo has none", async () => {
+    firstUnranked = true;
+    renderScreen();
+
+    const rows = within(await list()).getAllByRole("listitem");
+    const page = await source.listPlayers(LEAGUE, {
+      status: "available",
+      sort: "actualRank",
+      start: 0,
+    });
+
+    expect(within(rows[0]).queryByTestId("rank")).toBeNull();
+    expect(within(rows[0]).getByTestId("rostered")).toBeInTheDocument();
+    expect(within(rows[1]).getByTestId("rank")).toHaveTextContent(`Rank ${page.players[1].rank}`);
   });
 
   it("pages by 25 and back", async () => {
