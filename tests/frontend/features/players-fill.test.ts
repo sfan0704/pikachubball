@@ -29,6 +29,7 @@ function yahooList(total: number, plays: (n: number) => boolean) {
           },
           ownership: { kind: "freeAgent" },
           rostered: { week: 10, percent: 5, change: 0 },
+          rank: n,
         };
       }),
     };

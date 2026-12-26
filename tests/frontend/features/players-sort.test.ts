@@ -23,7 +23,8 @@ function listed(key: string, percent: number | null, change: number): ListedPlay
     player: { playerKey: key, name: key, nbaTeam: "DEN", positions: ["C"], injuryToday: null },
     ownership: { kind: "freeAgent" },
     rostered: { week: 5, percent, change },
-  } as ListedPlayer;
+    rank: null,
+  };
 }
 
 function totals(key: string, pts: number, to: number): PlayerTotals {

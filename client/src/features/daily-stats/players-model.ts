@@ -102,6 +102,11 @@ export function ownershipText(ownership: ListedPlayer["ownership"]): string | nu
   return ownership.kind === "waivers" ? `Clears ${weekdayOf(ownership.clearsOn)}` : null;
 }
 
+/** The player's Yahoo rank as the card shows it, or null when Yahoo has none. */
+export function rankText(rank: ListedPlayer["rank"]): string | null {
+  return rank === null ? null : `Rank ${rank}`;
+}
+
 /** "42%", or "<1%" when Yahoo leaves the value out, which it does under 1%; never 0. */
 export function rosteredText(rostered: ListedPlayer["rostered"]): string {
   return rostered.percent === null ? "<1%" : `${rostered.percent}%`;

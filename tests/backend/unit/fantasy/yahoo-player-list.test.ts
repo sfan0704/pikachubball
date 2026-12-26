@@ -7,7 +7,7 @@ import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
 const LEAGUE = "478.l.14822";
-const OUT = "out=ownership,percent_owned";
+const OUT = "out=ownership,percent_owned,ranks";
 const FIRST_AVAILABLE = `/league/${LEAGUE}/players;status=A;sort=AR;start=0;count=25;${OUT}`;
 
 type Fragment = Record<string, unknown>;
@@ -16,7 +16,7 @@ type RecordedPlayer = { player: unknown[] };
 /**
  * FAN-95 recorded the waiver, owned and position lists with `/ownership` or
  * with no `out`, so their bodies lack the blocks D5's `out=ownership,percent_owned`
- * adds. This appends the missing ones in the shape the full recording
+ * adds (and every recording predates `ranks`, which a player may lack). This appends the missing ones in the shape the full recording
  * (`d5-available`) shows: a free agent, and a week-3 rostered % Yahoo left out.
  */
 function withListBlocks(name: string): object {
@@ -36,6 +36,38 @@ function withListBlocks(name: string): object {
         percent_owned: [{ coverage_type: "week", week: 3 }, { delta: "0" }],
       });
     }
+  }
+  return body;
+}
+
+/** One `player_rank` in the shape FAN-149's live capture showed. */
+const rank = (type: string, value: string, season?: string) => ({
+  player_rank: { rank_type: type, rank_value: value, ...(season && { rank_season: season }) },
+});
+
+/**
+ * `d5-available` with each player's `player_ranks` as FAN-149 recorded them: the
+ * pre-draft `OR` and an `S` rank for each of three seasons, 2026 being the
+ * league's. The first player's are Yahoo's "-"; the second has no block at all.
+ */
+function availableWithRanks(): object {
+  const body = yahooRecording("daily-stats/d5-available") as {
+    fantasy_content: { league: [unknown, { players: Record<string, RecordedPlayer | number> }] };
+  };
+  for (const [index, entry] of Object.entries(body.fantasy_content.league[1].players)) {
+    if (typeof entry === "number" || index === "1") {
+      continue;
+    }
+    const n = Number(index);
+    const value = (base: number) => (n === 0 ? "-" : String(base + n));
+    entry.player.push({
+      player_ranks: [
+        rank("OR", value(150)),
+        rank("S", value(90), "2026"),
+        rank("S", value(200), "2025"),
+        rank("S", value(300), "2024"),
+      ],
+    });
   }
   return body;
 }
@@ -70,6 +102,51 @@ describe("YahooDailyStatsSource player list (D5)", () => {
       },
       ownership: { kind: "freeAgent" },
       rostered: { week: 3, percent: 3, change: 0 },
+      rank: null,
+    });
+  });
+
+  it("reads the league season's S rank for the actual-rank sort", async () => {
+    const { source } = sourceOver({ [FIRST_AVAILABLE]: availableWithRanks() });
+
+    const { players } = await source.listPlayers(LEAGUE, firstAvailable);
+
+    expect(players.slice(0, 4).map((row) => row.rank)).toEqual([null, null, 92, 93]);
+  });
+
+  it("reads the OR rank for the overall-rank sort", async () => {
+    const path = `/league/${LEAGUE}/players;status=A;sort=OR;start=0;count=25;${OUT}`;
+    const { source } = sourceOver({ [path]: availableWithRanks() });
+
+    const { players } = await source.listPlayers(LEAGUE, {
+      ...firstAvailable,
+      sort: "overallRank",
+    });
+
+    expect(players.slice(0, 4).map((row) => row.rank)).toEqual([null, null, 152, 153]);
+  });
+
+  it("has no rank when Yahoo sends no S rank for the league's season", async () => {
+    const body = availableWithRanks() as { fantasy_content: { league: [{ season: string }] } };
+    body.fantasy_content.league[0].season = "2027";
+    const { source } = sourceOver({ [FIRST_AVAILABLE]: body });
+
+    const { players } = await source.listPlayers(LEAGUE, firstAvailable);
+
+    expect(players.every((row) => row.rank === null)).toBe(true);
+  });
+
+  it('fails as YAHOO_UNAVAILABLE when a rank is neither a number nor "-"', async () => {
+    const body = availableWithRanks() as {
+      fantasy_content: { league: [unknown, { players: Record<string, RecordedPlayer> }] };
+    };
+    body.fantasy_content.league[1].players["2"].player.push({
+      player_ranks: [rank("S", "0", "2026")],
+    });
+    const { source } = sourceOver({ [FIRST_AVAILABLE]: body });
+
+    await expect(source.listPlayers(LEAGUE, firstAvailable)).rejects.toMatchObject({
+      code: "YAHOO_UNAVAILABLE",
     });
   });
 
