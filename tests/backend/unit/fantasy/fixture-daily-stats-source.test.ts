@@ -111,6 +111,23 @@ describe("the fixture daily-stats source", () => {
     expect(page.hasMore).toBe(false);
   });
 
+  it("ranks each listed player in the whole pool for the sort, with some unranked", async () => {
+    const ranks = async (sort: "actualRank" | "overallRank") =>
+      (await source.listPlayers(LEAGUE, { status: "available", sort, start: 0 })).players.map(
+        (row) => row.rank
+      );
+
+    const actual = await ranks("actualRank");
+    const overall = await ranks("overallRank");
+
+    const ranked = actual.filter((rank) => rank !== null);
+    expect(ranked).toEqual([...ranked].sort((a, b) => a - b));
+    // Rostered players hold the best ranks, so the first free agent's is well below 1.
+    expect(ranked[0]).toBeGreaterThan(1);
+    expect(actual).toContain(null);
+    expect(overall).not.toEqual(actual);
+  });
+
   it("pages owned players by 25, filtered by position and search", async () => {
     const first = await source.listPlayers(LEAGUE, {
       status: "owned",

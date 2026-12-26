@@ -192,6 +192,8 @@ export const playerListResponseSchema = z.object({
           /** Change in percentage points since the previous week. */
           change: z.number(),
         }),
+        /** Yahoo's rank for the list's sort: season so far for `actualRank`, pre-draft for `overallRank`. Null when Yahoo has none. */
+        rank: z.number().int().positive().nullable(),
       })
     )
     .max(PLAYER_PAGE_SIZE),

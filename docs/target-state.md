@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2026-12-23.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2026-12-26.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -451,7 +451,7 @@ flowchart LR
 | `GET /api/leagues/:key/teams/:team/days?from=&to=` | The same for each date of a range of at most 14, in one request; the Week view reads the days before today through it |
 | `GET /api/leagues/:key/games?players=` | Game logs for the listed players: date, opponent, home or away, tip-off, live or final state, minutes and the player's line in each game |
 | `GET /api/leagues/:key/player-stats/:period?players=` | Season, last-7-day or last-30-day totals with GP and makes and attempts |
-| `GET /api/leagues/:key/players` | One page of 25 owned, available or waiver players, with ownership, rostered % and trend; optional position, search and sort |
+| `GET /api/leagues/:key/players` | One page of 25 owned, available or waiver players, with ownership, rostered % and trend, and Yahoo's rank for the sort; optional position, search and sort |
 | `GET /api/leagues/:key/schedule` | Every NBA team's games from yesterday (US Eastern) to about 8 days ahead |
 | `GET /api/leagues/:key/teams/:team/transactions` | One team's successful adds, drops and trades |
 | `GET /api/leagues/:key/draft` | Draft results |

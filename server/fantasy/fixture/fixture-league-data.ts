@@ -71,9 +71,10 @@ function rankKey(player: FixturePlayer, sort: PlayerListQuery["sort"]): number {
 /** One page of the pool, filtered and sorted like Yahoo's list. */
 export function playerPage(league: string, query: PlayerListQuery, today: string): PlayerPage {
   const game = league.slice(0, league.indexOf("."));
-  const page = allPlayers(game)
+  // Yahoo ranks the whole pool, so a filtered page's ranks have gaps.
+  const ranked = allPlayers(game).sort((a, b) => rankKey(a, query.sort) - rankKey(b, query.sort));
+  const page = ranked
     .filter((player) => matches(player, query))
-    .sort((a, b) => rankKey(a, query.sort) - rankKey(b, query.sort))
     .slice(query.start, query.start + PLAYER_PAGE_SIZE);
   return {
     start: query.start,
@@ -86,6 +87,8 @@ export function playerPage(league: string, query: PlayerListQuery, today: string
         percent: player.number % 10 === 0 ? null : (player.number % 97) + 1,
         change: (player.number % 7) - 3,
       },
+      // About one player in 11 has no Yahoo rank, as for one Yahoo hasn't ranked yet.
+      rank: player.number % 11 === 0 ? null : ranked.indexOf(player) + 1,
     })),
   };
 }

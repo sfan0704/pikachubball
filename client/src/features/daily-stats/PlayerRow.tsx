@@ -8,6 +8,7 @@ import {
   gamesLeftText,
   isInactive,
   ownershipText,
+  rankText,
   rosteredChangeText,
   rosteredText,
   weekStrip,
@@ -84,9 +85,10 @@ function CardTitle({ row, selected, onOpen }: Pick<PlayerRowProps, "row" | "sele
   );
 }
 
-/** The second line: the week's game days, games left, and rostered % with this week's change. */
+/** The second line: the week's game days, games left, then Yahoo's rank above rostered % with this week's change. */
 function CardFacts({ row, schedule, today }: Pick<PlayerRowProps, "row" | "schedule" | "today">) {
   const change = row.rostered.change;
+  const rank = rankText(row.rank);
   return (
     // A two-week scoring week's strip leaves no room on one line: what doesn't fit wraps under it.
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] md:contents">
@@ -114,18 +116,25 @@ function CardFacts({ row, schedule, today }: Pick<PlayerRowProps, "row" | "sched
           </span>
         </span>
       )}
-      <span className="ml-auto whitespace-nowrap text-right md:col-start-3" data-testid="rostered">
-        <b className="font-semibold">{rosteredText(row.rostered)}</b>
-        {/* From md the column header says "Rostered". */}
-        <span className="md:sr-only"> rostered</span>{" "}
-        <span
-          className={cn(
-            "font-bold",
-            change > 0 && "text-green-700 dark:text-green-400",
-            change < 0 && "text-red-600 dark:text-red-400"
-          )}
-        >
-          {rosteredChangeText(change)}
+      <span className="ml-auto flex flex-col items-end whitespace-nowrap text-right md:col-start-3">
+        {rank && (
+          <span className="text-[0.625rem] text-muted-foreground" data-testid="rank">
+            {rank}
+          </span>
+        )}
+        <span data-testid="rostered">
+          <b className="font-semibold">{rosteredText(row.rostered)}</b>
+          {/* From md the column header says "Rostered". */}
+          <span className="md:sr-only"> rostered</span>{" "}
+          <span
+            className={cn(
+              "font-bold",
+              change > 0 && "text-green-700 dark:text-green-400",
+              change < 0 && "text-red-600 dark:text-red-400"
+            )}
+          >
+            {rosteredChangeText(change)}
+          </span>
         </span>
       </span>
     </div>
