@@ -6,6 +6,7 @@ import type {
   ConnectedAgent,
 } from "../../../shared/api/agents";
 import { AppError, NotFoundError } from "../../../shared/api/errors";
+import { othersText } from "../../../shared/domain";
 
 const clientSchema = z.object({ id: z.string(), name: z.string().nullish() });
 
@@ -24,6 +25,18 @@ const redirectSchema = z.object({ redirect_url: z.string().url() });
 
 /** What an agent registered as when it gave no name. */
 const UNNAMED_AGENT = "Unnamed agent";
+
+/** The longest agent name the Allow page and Agents list show. */
+const AGENT_NAME_MAX = 40;
+
+/**
+ * The name an agent registered, as people see it: anyone can register any
+ * name, so hidden and reordering characters go and it is capped, so it can't
+ * disguise itself or push the page's own words away.
+ */
+function agentNameOf(name: string | null | undefined): string {
+  return othersText(name ?? "", AGENT_NAME_MAX) || UNNAMED_AGENT;
+}
 
 /** Supabase answers 404 for an unknown or expired authorization, 400 for one already decided. */
 function failure(operation: string, error: { status?: number; message?: string }): Error {
@@ -61,7 +74,7 @@ export function createSupabaseAgentGrants(client: SupabaseClient): AgentGrants {
       if (error) throw failure("grant list", error);
       return grantsSchema.parse(data).map((grant) => ({
         clientId: grant.client.id,
-        name: grant.client.name?.trim() || UNNAMED_AGENT,
+        name: agentNameOf(grant.client.name),
         allowedAt: grant.granted_at,
       }));
     },
@@ -80,7 +93,7 @@ export function createSupabaseAgentGrants(client: SupabaseClient): AgentGrants {
       }
       return {
         status: "pending",
-        agentName: parsed.client.name?.trim() || UNNAMED_AGENT,
+        agentName: agentNameOf(parsed.client.name),
         redirectHost: new URL(parsed.redirect_uri).host,
       };
     },
