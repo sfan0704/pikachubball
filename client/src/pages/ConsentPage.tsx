@@ -32,7 +32,8 @@ function ConsentCard({ title, children }: { title: string; children: ReactNode }
             Pikachu Basketball
           </p>
           <CardTitle className="text-xl font-bold">
-            <h1>{title}</h1>
+            {/* An agent names itself, so the name may be one long word. */}
+            <h1 className="wrap-anywhere">{title}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
@@ -59,7 +60,7 @@ function ConsentQuestion({
   const busy = decide.isPending || decide.isSuccess;
   return (
     <ConsentCard title={`Allow ${agentName} to read your leagues?`}>
-      <CardDescription className="text-sm">
+      <CardDescription className="text-sm wrap-anywhere">
         {agentName} will be able to read your leagues, teams, players and stats, and nothing else.
         It can&apos;t change anything in Yahoo or in Pikachu. You can disconnect it any time in
         Account, Agents.

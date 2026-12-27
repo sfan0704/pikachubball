@@ -53,6 +53,43 @@ describe("tools/list", () => {
   });
 });
 
+describe("protocol revisions", () => {
+  const post = (app: Parameters<typeof request>[0]) =>
+    request(app)
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Authorization", "Bearer agent-token");
+
+  // Claude tries the stateless 2026-07-28 revision first; the spec has a client
+  // fall back to `initialize` when that gets a 400 without a modern error body.
+  it("answers a 2026-07-28 request with the 400 that makes the agent fall back", async () => {
+    const { app } = buildAgentApp(standIn);
+    const response = await post(app)
+      .set("MCP-Protocol-Version", "2026-07-28")
+      .send({ jsonrpc: "2.0", id: 1, method: "server/discover", params: {} });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toContain("Unsupported protocol version: 2026-07-28");
+  });
+
+  it("then answers initialize with the newest revision it speaks", async () => {
+    const { app } = buildAgentApp(standIn);
+    const response = await post(app).send({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-11-25",
+        capabilities: {},
+        clientInfo: { name: "agent", version: "1" },
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.result.protocolVersion).toBe("2025-11-25");
+  });
+});
+
 describe("list_leagues", () => {
   it("gives the user's leagues with their team and the league's own categories", async () => {
     const { app } = buildAgentApp(standIn);
