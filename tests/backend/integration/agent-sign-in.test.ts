@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createApp } from "../../../server/http/app";
 import { createAppErrorHandler } from "../../../server/http/composition-root";
+import { AGENT_TOOLS } from "../../../server/mcp/mcp-endpoint";
 import type { OwnerScopedStorage } from "../../../server/storage/yahoo-token-storage";
 import { buildTestDependencies, openedRequest } from "../../support/dependencies";
 
@@ -139,14 +140,10 @@ describe("POST /mcp sign-in", () => {
     const response = await mcp(app, "agent-live", { jsonrpc: "2.0", id: 2, method: "tools/list" });
 
     expect(response.status).toBe(200);
-    expect(response.body.result.tools.map((tool: { name: string }) => tool.name)).toEqual([
-      "list_leagues",
-      "get_matchup",
-      "get_roster",
-      "search_players",
-      "get_standings",
-      "get_nba_schedule",
-    ]);
+    // agent-tools.test.ts checks the list itself; here it only has to be the whole of it.
+    expect(response.body.result.tools.map((tool: { name: string }) => tool.name)).toEqual(
+      AGENT_TOOLS.map((tool) => tool.name)
+    );
   });
 
   it("refuses a request from another site's page", async () => {

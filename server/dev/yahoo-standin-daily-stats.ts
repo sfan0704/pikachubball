@@ -23,6 +23,7 @@ const RECORDINGS = {
   lastmonth: "d4-players-lastmonth",
   weeks: "fan-91-week-2/game-weeks",
   transactions: "d7-transactions-own-team",
+  leagueTransactions: "d7-transactions-whole-league",
   draft: "d8-draft-results",
   playerList: "d5-available",
   scheduleFirst: "d6-status-t-start-0",
@@ -176,14 +177,41 @@ export class DailyStatsRecordings {
       );
     }
     const moves =
-      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=add,drop,trade;team_key=(\1\.t\.\d+)$/.exec(
+      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=add,drop,trade(?:;team_key=(\1\.t\.\d+))?(?:;count=(\d+))?$/.exec(
         path
       );
     if (moves) {
-      return this.inLeague("transactions", moves[1], moves[2], { "478.l.14822.t.10": moves[3] });
+      return this.moves(moves[1], moves[2], moves[3], moves[4]);
     }
     const draft = /^\/league\/((\d+)\.l\.\d+)\/draftresults$/.exec(path);
     return draft ? this.inLeague("draft", draft[1], draft[2], {}) : null;
+  }
+
+  /**
+   * D7: the recorded whole-league feed, or the recorded team's feed moved to
+   * the team asked for, cut to the newest `count` moves as Yahoo's count does.
+   */
+  private moves(
+    leagueKey: string,
+    game: string,
+    teamKey: string | undefined,
+    count: string | undefined
+  ): Json {
+    const body =
+      teamKey === undefined
+        ? this.inLeague("leagueTransactions", leagueKey, game, {})
+        : this.inLeague("transactions", leagueKey, game, { "478.l.14822.t.10": teamKey });
+    if (count === undefined) {
+      return body;
+    }
+    const league = (body.fantasy_content as Json).league as Json[];
+    const recorded = league[1].transactions as Json;
+    const kept = Array.from(
+      { length: Math.min(Number(count), Number(recorded.count)) },
+      (_, i) => recorded[String(i)]
+    );
+    league[1] = { transactions: collection(kept) };
+    return body;
   }
 
   /**

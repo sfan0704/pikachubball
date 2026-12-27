@@ -26,6 +26,43 @@ export type PlayerPage = Dataset<PlayerListResponse>;
 export type Schedule = Dataset<ScheduleResponse>;
 /** D7: one team's successful moves, newest first. */
 export type Transactions = Dataset<TransactionsResponse>;
+/** Where a player went from or to in a move, with the team's name as Yahoo gave it. */
+export type NamedPlace =
+  | { readonly kind: "freeAgents" }
+  | { readonly kind: "waivers" }
+  | { readonly kind: "team"; readonly teamKey: string; readonly teamName: string };
+
+/** One successful move as agents read it: D7's move with each player's and team's name. */
+export interface NamedTransaction extends Omit<Transactions["transactions"][number], "players"> {
+  readonly players: readonly {
+    readonly playerKey: string;
+    readonly name: string;
+    readonly move: "add" | "drop" | "trade";
+    readonly from: NamedPlace;
+    readonly to: NamedPlace;
+  }[];
+}
+
+/** Which D7 page to read: the whole league's feed or one team's, from a position. */
+export interface TransactionQuery {
+  /** One team's moves; null for the whole league. */
+  readonly teamKey: string | null;
+  /** How many of the newest moves come before the page (a multiple of the page size). */
+  readonly start: number;
+}
+
+/** D7 as one page of up to `TRANSACTION_PAGE_SIZE` moves from `start`, newest first. */
+export interface TransactionPage {
+  readonly start: number;
+  /** Where the next, older page starts; null when Yahoo has no older moves. */
+  readonly nextStart: number | null;
+  /** The successful moves of the page; vetoed and pending ones are left out. */
+  readonly transactions: readonly NamedTransaction[];
+}
+
+/** Moves per D7 page. */
+export const TRANSACTION_PAGE_SIZE = 25;
+
 /** D8: the league's draft results. */
 export type Draft = Dataset<DraftResponse>;
 /** D10: the season's scoring weeks. */
@@ -48,6 +85,7 @@ export interface DailyStatsSource {
   listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage>;
   getSchedule(leagueKey: string): Promise<Schedule>;
   getTransactions(leagueKey: string, teamKey: string): Promise<Transactions>;
+  getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage>;
   getDraft(leagueKey: string): Promise<Draft>;
   getWeeks(leagueKey: string): Promise<Weeks>;
 }

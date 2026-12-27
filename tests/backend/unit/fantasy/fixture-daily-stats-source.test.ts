@@ -82,6 +82,26 @@ describe("the fixture daily-stats source", () => {
     expect(addDrop.at).toBe("2026-11-07T18:00:00.000Z");
   });
 
+  it("pages every team's moves, newest first, with player and team names", async () => {
+    const first = await source.getTransactionPage(LEAGUE, { teamKey: null, start: 0 });
+    const second = await source.getTransactionPage(LEAGUE, { teamKey: null, start: 25 });
+    const own = await source.getTransactionPage(LEAGUE, { teamKey: TEAM, start: 0 });
+
+    expect(first.transactions).toHaveLength(25);
+    expect(first.nextStart).toBe(25);
+    expect(second.nextStart).toBeNull();
+    const times = [...first.transactions, ...second.transactions].map((move) => move.at);
+    expect(times).toEqual([...times].sort().reverse());
+    expect(own.transactions).toHaveLength(2);
+    expect(own.transactions[0].players[0]).toMatchObject({
+      name: expect.any(String),
+      to: { kind: "team", teamKey: TEAM, teamName: expect.stringMatching(/^Team \d+$/) },
+    });
+    await expect(
+      source.getTransactionPage(LEAGUE, { teamKey: `${LEAGUE}.t.99`, start: 0 })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("starts slot 11 in slot 9's spot on its team's first game of the week only", async () => {
     const slotsOn = async (date: string) =>
       (await source.getTeamDay(LEAGUE, TEAM, date)).players

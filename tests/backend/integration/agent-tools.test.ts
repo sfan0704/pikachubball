@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the six read-only tools, each telling the agent the rules", async () => {
+  it("lists the seven read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -43,9 +43,13 @@ describe("tools/list", () => {
       "search_players",
       "get_standings",
       "get_nba_schedule",
+      "get_transactions",
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      expect(tool.description).toContain("US Eastern");
+    }
+    for (const tool of tools.filter((each) => each.name !== "get_transactions")) {
       expect(tool.description).toContain("Games left count starting-slot games only");
       expect(tool.description).toContain("numerator over total denominator");
       expect(tool.description).toContain("competition ranks");
@@ -287,5 +291,98 @@ describe("get_nba_schedule", () => {
     });
     expect(isError).toBe(true);
     expect(body.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("get_transactions", () => {
+  const transactionsOf = (body: Json) =>
+    list(body.transactions) as { type: string; date: string; players: Json[] }[];
+
+  it("gives the whole league's newest 25 moves with names, then the 25 before them", async () => {
+    const { app } = buildAgentApp(standIn);
+    const first = await callTool(app, "get_transactions", { leagueKey: AGENT_LEAGUE });
+
+    expect(first.isError).toBe(false);
+    expect(first.body).toMatchObject({ source: "Yahoo Fantasy", teamKey: null, nextPage: "25" });
+    const moves = transactionsOf(first.body);
+    expect(moves).toHaveLength(25);
+    expect(moves[0]).toMatchObject({
+      transactionKey: `${AGENT_LEAGUE}.tr.159`,
+      type: "add/drop",
+      at: "2026-11-07T12:57:33.000Z",
+      date: "2026-11-07",
+    });
+    expect(moves[0].players[0]).toEqual({
+      playerKey: "466.p.10572",
+      name: "Morez Johnson Jr.",
+      move: "add",
+      from: { kind: "freeAgents" },
+      to: { kind: "team", teamKey: `${AGENT_LEAGUE}.t.3`, teamName: "Team-5" },
+    });
+    const dates = moves.map((move) => move.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+
+    const second = await callTool(app, "get_transactions", { leagueKey: AGENT_LEAGUE, page: "25" });
+    expect(second.body.nextPage).toBe("50");
+    expect(transactionsOf(second.body)[0].date <= dates[dates.length - 1]).toBe(true);
+  });
+
+  it("gives one team's moves, with the FAAB bid on its waiver claim", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      teamKey: AGENT_TEAM,
+    });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ teamKey: AGENT_TEAM, nextPage: null });
+    const moves = transactionsOf(body);
+    expect(moves).toHaveLength(10);
+    const claims = moves.flatMap((move) => move.players).filter((player) => "faabBid" in player);
+    expect(claims).toContainEqual(expect.objectContaining({ faabBid: 10, move: "add" }));
+    for (const move of moves) {
+      expect(
+        move.players.some((player) =>
+          [player.from, player.to].some((place) => (place as Json).teamKey === AGENT_TEAM)
+        )
+      ).toBe(true);
+    }
+  });
+
+  it("keeps only drops, or only moves since a date, and stops paging before that date", async () => {
+    const { app } = buildAgentApp(standIn);
+    const drops = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      types: ["drop"],
+    });
+    const dropMoves = transactionsOf(drops.body);
+    expect(dropMoves.length).toBeGreaterThan(0);
+    expect(dropMoves.every((move) => move.players.some((p) => p.move === "drop"))).toBe(true);
+    expect(dropMoves.some((move) => move.type === "add")).toBe(false);
+
+    const recent = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      since: "2026-11-05",
+    });
+    const recentMoves = transactionsOf(recent.body);
+    // The recording's 11 newest moves are from Nov 5 to 7.
+    expect(recentMoves).toHaveLength(11);
+    expect(recentMoves.every((move) => move.date >= "2026-11-05")).toBe(true);
+    expect(recent.body.nextPage).toBeNull();
+  });
+
+  it("refuses a team of another league and a page it didn't give", async () => {
+    const { app } = buildAgentApp(standIn);
+    const foreign = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      teamKey: "466.l.999.t.1",
+    });
+    const badPage = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      page: "7",
+    });
+
+    expect(foreign.body.code).toBe("FORBIDDEN");
+    expect(badPage.body.code).toBe("VALIDATION_ERROR");
   });
 });
