@@ -139,7 +139,14 @@ describe("POST /mcp sign-in", () => {
     const response = await mcp(app, "agent-live", { jsonrpc: "2.0", id: 2, method: "tools/list" });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ jsonrpc: "2.0", id: 2, result: { tools: [] } });
+    expect(response.body.result.tools.map((tool: { name: string }) => tool.name)).toEqual([
+      "list_leagues",
+      "get_matchup",
+      "get_roster",
+      "search_players",
+      "get_standings",
+      "get_nba_schedule",
+    ]);
   });
 
   it("refuses a request from another site's page", async () => {

@@ -1,0 +1,257 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import {
+  AGENT_LEAGUE,
+  AGENT_TEAM,
+  buildAgentApp,
+  callTool,
+  startStandIn,
+  type StandIn,
+} from "../../support/agent-tools";
+
+let standIn: StandIn;
+
+beforeAll(async () => {
+  standIn = await startStandIn();
+});
+
+afterAll(() => new Promise<void>((resolve) => standIn.server.close(() => resolve())));
+
+beforeEach(() => standIn.scenario("ok"));
+
+type Json = Record<string, unknown>;
+const list = (value: unknown) => value as Json[];
+
+describe("tools/list", () => {
+  it("lists the six read-only tools, each telling the agent the rules", async () => {
+    const { app } = buildAgentApp(standIn);
+    const response = await request(app)
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Authorization", "Bearer agent-token")
+      .send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+
+    const tools = response.body.result.tools as {
+      name: string;
+      description: string;
+      annotations: Json;
+    }[];
+    expect(tools.map((tool) => tool.name)).toEqual([
+      "list_leagues",
+      "get_matchup",
+      "get_roster",
+      "search_players",
+      "get_standings",
+      "get_nba_schedule",
+    ]);
+    for (const tool of tools) {
+      expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      expect(tool.description).toContain("Games left count starting-slot games only");
+      expect(tool.description).toContain("numerator over total denominator");
+      expect(tool.description).toContain("competition ranks");
+    }
+  });
+});
+
+describe("list_leagues", () => {
+  it("gives the user's leagues with their team and the league's own categories", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "list_leagues");
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ source: "Yahoo Fantasy", fetchedAt: expect.any(String) });
+    const [league] = list(body.leagues);
+    expect(league).toMatchObject({
+      leagueKey: AGENT_LEAGUE,
+      status: "active",
+      teamKey: AGENT_TEAM,
+      teamName: expect.any(String),
+    });
+    const categories = list(league.categories);
+    expect(categories.map((category) => category.name)).toContain("FG%");
+    expect(categories.find((category) => category.name === "FG%")).toMatchObject({
+      wins: "higher",
+      ratio: { numeratorStatId: expect.any(String), denominatorStatId: expect.any(String) },
+    });
+    expect(categories.find((category) => category.name === "TO")).toMatchObject({ wins: "lower" });
+  });
+});
+
+describe("get_matchup", () => {
+  it("compares this week's totals with the opponent's and gives both rosters today", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_matchup", { leagueKey: AGENT_LEAGUE });
+
+    expect(isError).toBe(false);
+    expect(body.team).toMatchObject({ teamKey: AGENT_TEAM, games: { played: expect.any(Number) } });
+    expect(body.opponent).toMatchObject({ teamKey: expect.stringMatching(/\.t\.\d+$/) });
+    const matchup = body.matchup as { score: Json; byCategory: Record<string, Json> };
+    expect(matchup.score).toMatchObject({ complete: expect.any(Boolean) });
+    expect(Object.values(matchup.byCategory)[0]).toMatchObject({
+      leader: expect.stringMatching(/^(mine|theirs|tied|unknown)$/),
+    });
+    const players = body.players as { teams: Json[] };
+    expect(players.teams).toHaveLength(2);
+    const [player] = list(players.teams[0].players);
+    expect(player).toMatchObject({ slot: expect.any(String), starting: expect.any(Boolean) });
+    expect(player).toHaveProperty("injury");
+    for (const value of Object.values(player.stats as Record<string, Json>)) {
+      expect(value.value === null ? value.reason : value.value).toBeDefined();
+      expect(value.value).not.toBe(undefined);
+    }
+  });
+
+  it("gives yesterday's rosters without today's injury status", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { body } = await callTool(app, "get_matchup", {
+      leagueKey: AGENT_LEAGUE,
+      day: "yesterday",
+    });
+    const players = body.players as { teams: Json[] };
+    expect(list(players.teams[0].players)[0]).not.toHaveProperty("injury");
+  });
+
+  it("gives each player's counted week so far", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_matchup", {
+      leagueKey: AGENT_LEAGUE,
+      day: "week",
+    });
+
+    expect(isError).toBe(false);
+    const players = body.players as { week: Json; teams: Json[] };
+    expect(players.week).toEqual({ week: 4, start: "2026-11-09", end: "2026-11-15" });
+    expect(list(players.teams[0].players)[0]).toMatchObject({
+      countedGames: expect.any(Number),
+      counted: expect.any(Object),
+    });
+  });
+});
+
+describe("get_roster", () => {
+  it("gives the user's lineup today with slots, lines and games", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_roster", { leagueKey: AGENT_LEAGUE });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ teamKey: AGENT_TEAM, date: "2026-11-11" });
+    const players = list(body.players);
+    expect(players.length).toBeGreaterThan(0);
+    expect(players[0]).toMatchObject({
+      playerKey: expect.stringMatching(/\.p\.\d+$/),
+      positions: expect.any(Array),
+    });
+  });
+
+  it("gives another team's lineup on a past date", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { body } = await callTool(app, "get_roster", {
+      leagueKey: AGENT_LEAGUE,
+      teamKey: `${AGENT_LEAGUE}.t.3`,
+      date: "2026-11-09",
+    });
+    expect(body).toMatchObject({ teamKey: `${AGENT_LEAGUE}.t.3`, date: "2026-11-09" });
+    expect(list(body.players)[0]).not.toHaveProperty("injury");
+  });
+});
+
+describe("search_players", () => {
+  it("pages the available players with averages, rank and games left", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", { leagueKey: AGENT_LEAGUE });
+
+    expect(isError).toBe(false);
+    const players = list(body.players);
+    expect(players).toHaveLength(25);
+    expect(players[0]).toMatchObject({
+      owner: expect.any(Object),
+      rostered: { change: expect.any(Number) },
+      averages: expect.any(Object),
+    });
+    expect(body.nextPage).toBe("25:0");
+  });
+
+  it("keeps only players whose team plays tonight, and sorts by a category", async () => {
+    const { app } = buildAgentApp(standIn);
+    const all = await callTool(app, "search_players", { leagueKey: AGENT_LEAGUE });
+    const categories = list(all.body.categories);
+    const points = categories.find((category) => category.name === "PTS");
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      playsTonight: true,
+      sort: points?.statId,
+    });
+
+    expect(isError).toBe(false);
+    const players = list(body.players);
+    for (const player of players) {
+      expect(player.schedule).toMatchObject({ playsTonight: true });
+    }
+    const values = players
+      .map((player) => (player.averages as Record<string, Json>)[String(points?.statId)]?.value)
+      .filter((value): value is number => typeof value === "number");
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+  });
+
+  it("refuses a page cursor it didn't give", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      page: "7:0",
+    });
+    expect(isError).toBe(true);
+    expect(body.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("get_standings", () => {
+  it.each([["season"], ["current"], [1]])(
+    "gives places, all-play and luck for %s",
+    async (scope) => {
+      const { app } = buildAgentApp(standIn);
+      const { isError, body } = await callTool(app, "get_standings", {
+        leagueKey: AGENT_LEAGUE,
+        scope,
+      });
+
+      expect(isError).toBe(false);
+      const teams = list(body.teams);
+      expect(teams.filter((team) => team.isYours)).toHaveLength(1);
+      expect(teams[0]).toMatchObject({
+        place: 1,
+        allPlay: { record: { wins: expect.any(Number) } },
+        categories: expect.any(Object),
+      });
+      expect(Object.values(teams[0].categories as Record<string, Json>)[0]).toHaveProperty("rank");
+    }
+  );
+});
+
+describe("get_nba_schedule", () => {
+  it("gives each date's games once, home and away, and each team's game count", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_nba_schedule", {
+      leagueKey: AGENT_LEAGUE,
+      from: "2026-11-11",
+      to: "2026-11-13",
+    });
+
+    expect(isError).toBe(false);
+    const dates = list(body.dates);
+    expect(dates.map((date) => date.date)).toEqual(["2026-11-11", "2026-11-12", "2026-11-13"]);
+    const games = list(dates[0].games);
+    expect(new Set(games.map((game) => game.gameId)).size).toBe(games.length);
+    expect(games[0]).toMatchObject({ home: expect.any(String), away: expect.any(String) });
+    expect(Object.values(body.gamesByTeam as Json).every((n) => typeof n === "number")).toBe(true);
+  });
+
+  it("refuses dates outside what Yahoo gives", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_nba_schedule", {
+      leagueKey: AGENT_LEAGUE,
+      from: "2026-12-01",
+    });
+    expect(isError).toBe(true);
+    expect(body.code).toBe("VALIDATION_ERROR");
+  });
+});

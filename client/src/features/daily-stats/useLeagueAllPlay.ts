@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import type { CountedPeriod, TeamTable } from "@shared/domain";
+import { seasonPeriod, weekPeriod, type CountedPeriod, type TeamTable } from "@shared/domain";
 import { useSeasonWeekTables } from "@/api/hooks";
-import { seasonPeriod, weekPeriod } from "./league-standings-model";
 
 /** All-play and luck records for a table's period, as League needs them: ready, still loading, or failed. */
 export interface AllPlayState {

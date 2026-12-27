@@ -601,12 +601,19 @@ Every tool is read-only (`readOnlyHint: true`) and validates its input with zod.
 
 | Tool | Input | Output |
 |---|---|---|
-| `list_leagues` | none | The user's leagues: `leagueKey`, name, season, status (preseason, active, finished), the user's `teamKey` and team name, scoring categories |
+| `list_leagues` | none | The user's leagues: `leagueKey`, name, season, status (preseason, active, finished), the user's `teamKey`, and for each league not finished its team name and scoring categories (null for finished ones, which would cost a Yahoo call each) |
 | `get_matchup` | `leagueKey`, optional `teamKey` (default the user's), `day`: `today`, `yesterday` or `week` | Both teams' names, counted category totals and who leads each, games played and left (week), and per player: slot, counted line, game state (scheduled with tip-off, live, final) |
 | `get_roster` | `leagueKey`, optional `teamKey`, optional `date` (default today) | Each player's `playerKey`, name, NBA team, positions, slot, starting or not, injury status (today only), that date's line and game state |
-| `search_players` | `leagueKey`, `status`: `available`, `waivers` or `owned`; optional `position`, `nbaTeam`, `search`, `minGamesLeft`, `playsTonight`, `playsTomorrow`, `period` (`season`, `last7`, `last30`), `sort` (a category stat id or `rank`), `page` | Up to 25 players with `playerKey`, name, NBA team, positions, owner, rostered % and trend, Yahoo rank, per-game averages for the period, games left this scoring week; `nextPage` when there are more. Same paging as the Players screen, at most 8 Yahoo pages per call |
+| `search_players` | `leagueKey`, `status`: `available`, `waivers` or `owned`; optional `position`, `nbaTeam`, `search`, `minGamesLeft`, `playsTonight`, `playsTomorrow`, `period` (`season`, `last7`, `last30`), `sort` (a category stat id, which reorders the page, or `rank`, Yahoo's rank this season), `page` (the `nextPage` of the previous call) | Up to 25 players with `playerKey`, name, NBA team, positions, owner, rostered % and trend, Yahoo rank, per-game averages for the period, games left this scoring week; `nextPage` when there are more. Same paging as the Players screen, at most 8 Yahoo pages per call |
 | `get_standings` | `leagueKey`, `scope`: `season`, `current` or a week number | Per team: official place and W–L–T, all-play record and place, per-game place, luck, category totals and ranks; skipped weeks marked as on the League screen |
-| `get_nba_schedule` | `leagueKey`, optional `from` and `to` (within yesterday to about 8 days ahead, US Eastern) | Each date's NBA games: teams, tip-off, state; and each NBA team's game count in the range |
+| `get_nba_schedule` | `leagueKey`, optional `from` and `to` (within yesterday to about 8 days ahead, US Eastern) | Each date's NBA games once each: home and away, tip-off, state and score; and each NBA team's game count in the range |
+
+How they are built (FAN-174):
+
+- **The user's own team** comes from Yahoo's list of the user's teams (2 calls), because agent tokens can't read the stored leagues. `list_leagues` is that list kept to the leagues `load_request_access` allows, so a league joined since the user last opened Pikachu appears once they do.
+- **Shared maths.** The League period maths (`shared/domain/league-period.ts`: official records, week and season all-play) and the Players page filler (`shared/domain/page-fill.ts`) moved out of the client, so the screens and the tools compute the same numbers.
+- **Input checks.** Input that fails a tool's published schema is refused by the MCP SDK before the tool runs, as a tool error that names the field. Checks beyond the schema (a team of another league, dates outside the schedule, a page the tool didn't give) answer `VALIDATION_ERROR` or `FORBIDDEN` as below.
+- **The stand-in** answers the user's teams and leagues too (team 11 of the recorded league, or the seeded manager its access token names), so route tests and `npm run load` cover every tool.
 
 ### Limits, errors and logs
 

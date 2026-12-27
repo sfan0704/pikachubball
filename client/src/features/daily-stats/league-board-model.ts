@@ -1,9 +1,4 @@
-import {
-  countedCategoryRanks,
-  skippedTeams,
-  type TeamCategoryValues,
-  type TeamTable,
-} from "@shared/domain";
+import { countedCategoryRanks, skippedTeams, type TeamTable } from "@shared/domain";
 import { categoryLabel, formatTotal } from "@/features/league/categories";
 
 /** How a rank reads against the league: top three, bottom three, or neither. */
@@ -32,11 +27,6 @@ export function rankTone(rank: number | null, teamCount: number): RankTone {
 /** How many teams the table ranks: all of them but those the week skipped. */
 export function countedTeamCount(table: TeamTable): number {
   return table.teams.length - skippedTeams(table).size;
-}
-
-/** Each team's values in the league's own categories, as the League maths takes them. */
-export function teamValues(table: TeamTable): TeamCategoryValues[] {
-  return table.teams.map((team) => ({ teamKey: team.teamKey, values: team.categoryValues }));
 }
 
 /**

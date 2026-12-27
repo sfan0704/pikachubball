@@ -1,3 +1,4 @@
+import { ForbiddenError } from "../../shared/api/errors";
 import type { UserLeague } from "../../shared/api/leagues";
 import type { Clock } from "../utils/clock";
 import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
@@ -52,4 +53,27 @@ export async function listLeagues(
   }
   await syncLeagues(storage, dataSource);
   return storage.listUserLeagues();
+}
+
+/**
+ * The user's leagues as Yahoo lists them now, kept to those stored for the
+ * user, which are the ones every league check allows. For agents, whose
+ * tokens can't read the stored list itself.
+ */
+export async function listCheckedLeagues(
+  storage: Pick<OwnerScopedStorage, "ownsLeague">,
+  dataSource: LeagueSource
+) {
+  const leagues = await dataSource.listLeagues();
+  const allowed = await Promise.all(leagues.map((league) => storage.ownsLeague(league.leagueKey)));
+  return leagues.filter((_, index) => allowed[index]);
+}
+
+/** The user's own team in a league, from Yahoo's list of their teams. */
+export async function findOwnTeamKey(dataSource: LeagueSource, leagueKey: string): Promise<string> {
+  const league = (await dataSource.listLeagues()).find((entry) => entry.leagueKey === leagueKey);
+  if (league === undefined) {
+    throw new ForbiddenError("You have no team in that league; call list_leagues");
+  }
+  return league.teamKey;
 }

@@ -5,12 +5,11 @@ import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { TeamTable } from "@shared/domain";
+import { weekPeriod, type TeamTable } from "@shared/domain";
 import {
   CategoryAllPlay,
   TeamStanding,
 } from "../../../client/src/features/daily-stats/TeamStanding";
-import { weekPeriod } from "../../../client/src/features/daily-stats/league-standings-model";
 import type { AllPlayState } from "../../../client/src/features/daily-stats/useLeagueAllPlay";
 import { buildTeamTable, withWeekGames } from "../../support/builders";
 

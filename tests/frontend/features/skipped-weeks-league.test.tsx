@@ -5,17 +5,13 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { TeamTable } from "@shared/domain";
+import { seasonPeriod, weekPeriod, type TeamTable } from "@shared/domain";
 import {
   explanationItems,
   luckStory,
   teamSummary,
 } from "../../../client/src/features/daily-stats/league-explanation-model";
-import {
-  seasonPeriod,
-  standingsRows,
-  weekPeriod,
-} from "../../../client/src/features/daily-stats/league-standings-model";
+import { standingsRows } from "../../../client/src/features/daily-stats/league-standings-model";
 import { FreshnessProvider } from "../../../client/src/api/freshness";
 import type { StandingsSort } from "../../../client/src/features/league/league-board-state";
 import { CategoryRankGrid } from "../../../client/src/features/daily-stats/CategoryRankGrid";

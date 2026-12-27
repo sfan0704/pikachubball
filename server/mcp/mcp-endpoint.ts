@@ -1,34 +1,75 @@
 import type { Request, Response } from "express";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { getRequestContext, type RequestContext } from "../http/request-context";
+import { runTool, type AgentTool, type AgentToolDependencies } from "./agent-tool";
+import { getMatchupTool } from "./tools/get-matchup";
+import { getNbaScheduleTool } from "./tools/get-nba-schedule";
+import { getRosterTool } from "./tools/get-roster";
+import { getStandingsTool } from "./tools/get-standings";
+import { listLeaguesTool } from "./tools/list-leagues";
+import { searchPlayersTool } from "./tools/search-players";
 
 /** How Pikachu introduces itself to agents. */
 const SERVER_INFO = { name: "pikachu-basketball", version: "1.0.0" } as const;
 
+/** Every tool an agent can call, in the order agents list them. */
+export const AGENT_TOOLS: readonly AgentTool[] = [
+  listLeaguesTool,
+  getMatchupTool,
+  getRosterTool,
+  searchPlayersTool,
+  getStandingsTool,
+  getNbaScheduleTool,
+];
+
 /**
  * The MCP server for one agent request: tools only, all read-only, acting as
  * the request's user. A new one per request, because the endpoint is
- * stateless (any instance can answer any call). It has no tools yet (FAN-174
- * adds them), so an agent that signs in sees an empty tool list.
+ * stateless (any instance can answer any call).
  */
-export function createMcpServer(): McpServer {
-  return new McpServer(SERVER_INFO, { capabilities: { tools: {} } });
+export function createMcpServer(
+  request: RequestContext,
+  dependencies: AgentToolDependencies
+): McpServer {
+  const server = new McpServer(SERVER_INFO, { capabilities: { tools: {} } });
+  for (const tool of AGENT_TOOLS) {
+    server.registerTool(
+      tool.name,
+      {
+        title: tool.title,
+        description: tool.description,
+        inputSchema: tool.input,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      (input: unknown) => runTool(tool, input, request, dependencies)
+    );
+  }
+  return server;
 }
 
 /**
- * Answers one `POST /mcp` JSON-RPC request with one JSON response: no MCP
- * session id, no server-sent stream, nothing kept between requests.
+ * Builds the handler that answers one `POST /mcp` JSON-RPC request with one
+ * JSON response: no MCP session id, no server-sent stream, nothing kept
+ * between requests.
  */
-export async function handleMcpRequest(req: Request, res: Response): Promise<void> {
-  const server = createMcpServer();
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  res.on("close", () => {
-    void transport.close();
-    void server.close();
-  });
-  await server.connect(transport);
-  await transport.handleRequest(req, res, req.body);
+export function createMcpHandler(dependencies: AgentToolDependencies) {
+  return async function handleMcpRequest(req: Request, res: Response): Promise<void> {
+    const server = createMcpServer(getRequestContext(req), dependencies);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    res.on("close", () => {
+      void transport.close();
+      void server.close();
+    });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TeamTable } from "@shared/domain";
+import { weekPeriod, type TeamTable } from "@shared/domain";
 import {
   allPlayCells,
   explanationItems,
@@ -8,7 +8,6 @@ import {
   teamSummary,
 } from "../../../client/src/features/daily-stats/league-explanation-model";
 import { categoryLabel } from "../../../client/src/features/league/categories";
-import { weekPeriod } from "../../../client/src/features/daily-stats/league-standings-model";
 import { buildLeagueSettings, buildTeamTable, withWeekGames } from "../../support/builders";
 
 const T = (n: number) => `466.l.1.t.${n}`;

@@ -1,13 +1,13 @@
 import type { PlayerListQuery } from "@shared/api/daily-stats";
 import type { TeamSchedule } from "@shared/domain";
 import { usePlayerListPages } from "@/api/daily-stats-hooks";
-import { fillPage, MAX_YAHOO_PAGES, type FilledPage, type PageCursor } from "./players-fill";
+import { fillPage, MAX_YAHOO_PAGES, type FilledPage, type PageCursor } from "@shared/domain";
 import { noTeamFits, passesFilters, type ListedPlayer, type PageFilters } from "./players-model";
 
 /** The page shown, filled from one or more Yahoo pages and read as one dataset. */
 export interface FilledPageQuery {
   /** The filled page; undefined while a Yahoo page it needs loads or failed. */
-  readonly data: FilledPage | undefined;
+  readonly data: FilledPage<ListedPlayer> | undefined;
   /** The first failure among the Yahoo pages, if any. */
   readonly error: Error | null;
   /** When the oldest Yahoo page's data landed, in epoch milliseconds. */

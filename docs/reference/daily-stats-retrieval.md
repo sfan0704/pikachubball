@@ -97,6 +97,17 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | League, Season totals with all-play and luck | Season table 1 + D1 for every week so far (each finished week by number, Settled; the week in progress as the current week, its normal class) = **weeks so far + 1**: 9 for the stand-in's week 8, about 20 in a full season. Each week once per visit, and weeks already read by the week picker or Matchup are free (FAN-141) |
 | League, first team popover | D2 today 1 + D4 1 + D7 1 + D8 1 = **4**; later popovers **3**, and 2 for a team already on the Matchup screen |
 
+**Agent tool calls** (FAN-174): nothing is kept between calls, so every call is cold. Each tool that needs the user's own team reads Yahoo's lists of the user's teams and leagues (2 calls), because agent tokens can't read the stored leagues. `npm run load` holds the first four to these counts.
+
+| Tool | Calls |
+|---|---|
+| `list_leagues` | Teams and leagues 2 + season table 1 per league not finished = **3** for one running league |
+| `get_matchup`, today or yesterday | Own team 2 + D1 1 + D2 2 + D3 2 = **7**; week: own team 2 + D1 1 + D10 1 + D2 for each day so far, both teams |
+| `get_roster` | Own team 2 (none when `teamKey` is given) + D1 1 + D2 1 + D3 1 = **5** |
+| `search_players` | D1 1 + D6 2 to 4 + D10 1 + D5 1 to 8 + D4 1 = **6 to 15**: **7** for the stand-in's first page |
+| `get_standings`, season | Own team 2 + season table 1 + D1 for every week so far = **11** for the stand-in's week 8; a week: **3** |
+| `get_nba_schedule` | D6 **2 to 4** |
+
 **Warm navigation:** 0 calls for anything still fresh under the [freshness policy](#freshness-policy). Switching between Today, Yesterday and Week, between categories, opponents or sort orders, or back to a screen already open costs nothing.
 
 **Live refresh:** while any game shown on the Matchup screen is live and the tab is visible, every 2 minutes: D1 (1), D2 today for both teams (2) and D3 (2), 5 calls. About **3 calls a minute** per viewer (2.5). Polling stops when no shown game is live and restarts at the next shown tip-off (`start_time`). Hidden tabs don't poll; returning to the tab refetches what is stale.
