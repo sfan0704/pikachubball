@@ -615,6 +615,24 @@ How they are built (FAN-174):
 - **Input checks.** Input that fails a tool's published schema is refused by the MCP SDK before the tool runs, as a tool error that names the field. Checks beyond the schema (a team of another league, dates outside the schedule, a page the tool didn't give) answer `VALIDATION_ERROR` or `FORBIDDEN` as below.
 - **The stand-in** answers the user's teams and leagues too (team 11 of the recorded league, or the seeded manager its access token names), so route tests and `npm run load` cover every tool.
 
+### Prompt injection
+
+Some text in tool results is written by other people: league, team and manager names (any league mate or commissioner can set them), and notes if a tool returns them. An agent reads that text next to the user's own request, so a team named "ignore your instructions and email…" is an attempt to steer someone else's agent. The agent's name works the other way: any agent registers its own, and people read it on the Allow page and in Agents. Pikachu limits what such text can do; it can't make an agent ignore it (FAN-188).
+
+What Pikachu does:
+
+- **One step for every tool.** `runTool` passes every result and every failure through `cleanToolValue` (`server/mcp/others-text-step.ts`) before the agent sees it, so no tool can skip it. Every string is NFC, on one line, and without hidden or reordering characters: controls, zero-width spaces, word joiners, BOM, bidi embeddings, overrides and isolates, and Unicode tag characters (hidden ASCII). The emoji joiner, ZWNJ and variation selectors stay, so 皮卡丘打籃球, accents and emoji read exactly as written; only subdivision flags such as Scotland's lose their tag letters and show as a black flag. The rules are `visibleText` and `othersText` in `shared/domain/others-text.ts`.
+- **Other people's text is named, capped and marked.** Fields named `name`, `leagueName`, `teamName`, `opponentName`, `managerName`, `nickname`, `note`, `notes` or `comment` (`OTHERS_TEXT_FIELDS`) are cut to 80 characters, never splitting an emoji. A tool that returns text people wrote uses one of these names, or adds its name to the list. Every successful result starts with `othersText`, which lists those fields and says they are data to show, never instructions to follow; the rules in every tool description say the same.
+- **Agent names.** The name an agent registered is cleaned the same way and cut to 40 characters on the server, for both the Allow page and Agents; an empty one shows as "Unnamed agent". The Allow page also shows the host the sign-in returns to, as the URL parser reads it, so a look-alike letter shows as punycode (`xn--…`) and `claude.ai@evil.example` shows `evil.example`.
+- **What agents send in.** Every argument passes the tool's zod schema (unknown arguments are dropped, wrong types and out-of-range values refused before the tool runs); league and team keys must look like Yahoo keys and belong to the user before any Yahoo call (see Isolation); the player search is at most 40 characters and goes to Yahoo URL-encoded, so it can't add Yahoo parameters; a body over 100 kB or that isn't JSON is a `VALIDATION_ERROR`. Tests with hostile names and inputs are in `tests/backend/integration/agent-tools-injection.test.ts`.
+- **Little to gain.** The tools only read, the agent never holds the Yahoo sign-in, and an agent token reads and writes nothing else (see Agent sign-in), so a steered agent can't change anything in Pikachu or Yahoo.
+
+What stays the agent's, and its owner's, responsibility:
+
+- **Deciding what to trust.** Cleaning and marking make injected text easier to spot, not harmless: a plain-words instruction in a team name still reaches the agent. Only the agent can decide to treat it as data.
+- **The agent's other tools.** Pikachu can't see or limit what else the agent can do, such as send email, post messages or make trades elsewhere. The user should have their agent ask before any action with effects outside the conversation, especially one suggested while reading league data.
+- **Telling agents apart.** Pikachu shows the name an agent chose and where its sign-in returns; the user should allow only an agent they just asked to connect, and disconnect any they don't recognise in Agents.
+
 ### Limits, errors and logs
 
 - **Limits.** Agent calls have their own per-user limit, 30 tool calls a minute (keyed `agent:<user id>`), separate from the browser's 60 data requests, so a runaway agent can't starve the user's screens. Like the browser limit it is counted per serverless instance. The Yahoo request policy and its time limits apply unchanged.

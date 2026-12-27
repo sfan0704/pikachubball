@@ -11,7 +11,11 @@ import { createAppErrorHandler } from "../../server/http/composition-root";
 import { createYahooStandIn } from "../../server/dev/yahoo-standin";
 import { YahooApiClient } from "../../server/fantasy/yahoo/yahoo-api-client";
 import { refreshAccessToken } from "../../server/fantasy/yahoo/yahoo-auth";
-import { YahooFantasyDataSource } from "../../server/fantasy/fantasy-data-source";
+import {
+  YahooFantasyDataSource,
+  type FantasyDataSource,
+} from "../../server/fantasy/fantasy-data-source";
+import type { TeamTable } from "../../shared/domain";
 import { YahooLeagueResources } from "../../server/fantasy/league-resources";
 import { YahooDailyStatsSource } from "../../server/fantasy/yahoo-daily-stats-source";
 import { DailyStatsRequests } from "../../server/fantasy/yahoo/daily-stats-requests";
@@ -100,6 +104,22 @@ export interface AgentAppOptions {
   /** The stored Yahoo refresh token; "revoked" makes the stand-in refuse a refresh. */
   readonly refreshToken?: string;
   readonly logger?: Logger;
+  /** Rewrites every league and team name Yahoo returns, as a league mate could name them. */
+  readonly names?: (name: string) => string;
+}
+
+/** A league source whose league and team names pass through `names`. */
+function renamed(source: FantasyDataSource, names: (name: string) => string): FantasyDataSource {
+  const table = (data: TeamTable): TeamTable => ({
+    ...data,
+    teams: data.teams.map((team) => ({ ...team, teamName: names(team.teamName) })),
+  });
+  return {
+    listLeagues: async () =>
+      (await source.listLeagues()).map((league) => ({ ...league, name: names(league.name) })),
+    getSeason: async (leagueKey) => table(await source.getSeason(leagueKey)),
+    getWeek: async (leagueKey, week) => table(await source.getWeek(leagueKey, week)),
+  };
 }
 
 /** The app with agent tools over the stand-in, and the storage double behind it. */
@@ -136,8 +156,10 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
             refreshAccessToken(token, id, secret, uri, fetch, standIn.origin),
         }
       ),
-    createFantasyDataSource: (yahooClient) =>
-      new YahooFantasyDataSource(new YahooLeagueResources(yahooClient), clock),
+    createFantasyDataSource: (yahooClient) => {
+      const source = new YahooFantasyDataSource(new YahooLeagueResources(yahooClient), clock);
+      return options.names ? renamed(source, options.names) : source;
+    },
     createDailyStatsSource: ({ yahooClient, logger }) =>
       new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
   });
