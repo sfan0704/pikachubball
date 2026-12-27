@@ -61,6 +61,7 @@ function buildController(
       listLeagues: options.listLeagues ?? vi.fn().mockResolvedValue([LEAGUE]),
       getSeason: vi.fn(),
       getWeek: vi.fn(),
+      getLeagueRules: vi.fn(),
     }),
   });
   return { controller, createOwnerStorage };
