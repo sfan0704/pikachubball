@@ -138,14 +138,33 @@ describe("search_players", () => {
     expect(body.players.map((player) => player.playerKey)).toEqual(["466.p.1", "466.p.3"]);
   });
 
-  it("reads one Yahoo page and no totals when no NBA team can pass", async () => {
+  it("reads no Yahoo page and says why when no NBA team can pass", async () => {
     const { context, listPlayers, getPlayerStats } = contextWith(WEEK);
-    const body = (await searchPlayersTool.run(search({ minGamesLeft: 5 }), context)) as {
-      players: Json[];
-    };
-    expect(body.players).toEqual([]);
-    expect(listPlayers).toHaveBeenCalledTimes(1);
+    const body = (await searchPlayersTool.run(search({ minGamesLeft: 5 }), context)) as Json;
+    expect(body).toMatchObject({
+      players: [],
+      nextPage: null,
+      noneCanMatch: "No NBA team has 5 or more games left this scoring week",
+    });
+    expect(body).not.toHaveProperty("yahooPositions");
+    expect(listPlayers).not.toHaveBeenCalled();
     expect(getPlayerStats).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ nbaTeam: "NYK", playsTonight: true }, "NYK doesn't play tonight"],
+    [
+      { nbaTeam: "NYK", minGamesLeft: 2 },
+      "NYK doesn't have 2 or more games left this scoring week",
+    ],
+    [
+      { playsTonight: true, playsTomorrow: true, minGamesLeft: 1 },
+      "No NBA team plays tonight and tomorrow with 1 or more game left this scoring week",
+    ],
+  ])("names the filters no NBA team fits: %o", async (args, reason) => {
+    const { context } = contextWith(WEEK);
+    const body = (await searchPlayersTool.run(search(args), context)) as Json;
+    expect(body.noneCanMatch).toBe(reason);
   });
 
   it("can't filter on the schedule outside a scoring week", async () => {

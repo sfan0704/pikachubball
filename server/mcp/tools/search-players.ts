@@ -16,7 +16,12 @@ import {
   scheduleByTeam,
   type FilledPage,
   type LeagueCategory,
+  needsSchedule,
+  noTeamFits,
+  teamFits,
   type PageCursor,
+  type ScheduleDay,
+  type TeamFilter,
   type TeamSchedule,
 } from "../../../shared/domain";
 import {
@@ -85,24 +90,37 @@ function cursorOf(page: string | undefined): PageCursor {
   return { start, skip };
 }
 
-function needsSchedule({ minGamesLeft, playsTonight, playsTomorrow }: SearchInput): boolean {
-  return (minGamesLeft ?? 0) > 0 || playsTonight === true || playsTomorrow === true;
+/** The schedule and NBA team filters as the shared team rule takes them. */
+function teamFilterOf(search: SearchInput): TeamFilter {
+  const plays: ScheduleDay[] = [];
+  if (search.playsTonight === true) {
+    plays.push("tonight");
+  }
+  if (search.playsTomorrow === true) {
+    plays.push("tomorrow");
+  }
+  return { nbaTeam: search.nbaTeam ?? null, plays, minGamesLeft: search.minGamesLeft ?? 0 };
 }
 
-/** Whether an NBA team's players pass the filters Yahoo can't apply; a team the schedule misses fails any schedule filter. */
-function teamPasses(nbaTeam: string, schedule: TeamSchedule | undefined, search: SearchInput) {
-  if (search.nbaTeam !== undefined && nbaTeam !== search.nbaTeam) {
-    return false;
-  }
-  if (!needsSchedule(search)) {
-    return true;
-  }
-  return (
-    schedule !== undefined &&
-    schedule.gamesLeftThisWeek >= (search.minGamesLeft ?? 0) &&
-    (search.playsTonight !== true || schedule.tonight) &&
-    (search.playsTomorrow !== true || schedule.tomorrow)
-  );
+const DAY_WORDS: Readonly<Record<ScheduleDay, string>> = {
+  tonight: "tonight",
+  tomorrow: "tomorrow",
+  backToBack: "tonight and tomorrow",
+};
+
+/** One line on why no player can match, for example "No NBA team has 2 or more games left this scoring week". */
+function noneCanMatchReason({ nbaTeam, plays, minGamesLeft }: TeamFilter): string {
+  const anyTeam = nbaTeam === null;
+  const games =
+    minGamesLeft > 0
+      ? `${minGamesLeft} or more ${minGamesLeft === 1 ? "game" : "games"} left this scoring week`
+      : "";
+  const days = plays.map((day) => DAY_WORDS[day]).join(" and ");
+  const what =
+    days === ""
+      ? `${anyTeam ? "has" : "have"} ${games}`
+      : `${anyTeam ? "plays" : "play"} ${days}${games === "" ? "" : ` with ${games}`}`;
+  return `${anyTeam ? "No NBA team" : `${nbaTeam} doesn't`} ${what}`;
 }
 
 /** Each NBA team's games this scoring week, tonight and tomorrow; empty outside a scoring week. */
@@ -127,13 +145,12 @@ async function schedules(context: ToolContext, access: DailyStatsAccess, leagueK
 async function filledPage(
   access: DailyStatsAccess,
   search: SearchInput,
-  passes: (row: ListedPlayer) => boolean,
-  maxPages: number
+  passes: (row: ListedPlayer) => boolean
 ): Promise<{ page: FilledPage<ListedPlayer>; fetchedAt: string[] }> {
   const cursor = cursorOf(search.page);
   const pages: PlayerListResponse[] = [];
   for (;;) {
-    const result = fillPage(pages, cursor, passes, maxPages);
+    const result = fillPage(pages, cursor, passes, MAX_YAHOO_PAGES);
     if (result.kind === "filled") {
       return { page: result.page, fetchedAt: pages.map((page) => page.fetchedAt) };
     }
@@ -231,7 +248,12 @@ export const searchPlayersTool = defineTool({
     "they clear, or free agent), Yahoo-wide rostered % and its change this week, Yahoo rank, " +
     "per-game averages in the league's categories for the period, and NBA games left this " +
     "scoring week, tonight and tomorrow. Filters on NBA team, games left, tonight and " +
-    "tomorrow read up to 8 Yahoo pages to fill the page. Pass nextPage back as page for more. " +
+    "tomorrow read up to 8 Yahoo pages to fill the page. Pass nextPage back as page for more; " +
+    "nextPage is null when nothing more can match. When no NBA team's schedule fits the " +
+    "filters this scoring week, players is empty, nextPage is null and noneCanMatch says why. " +
+    "available means free agents and waiver players: owner.kind tells them apart, with the " +
+    "day a waiver player clears. Injured players are included: check injury (for example O " +
+    "for out) before suggesting a pickup. " +
     AGENT_RULES,
   input,
   async run(search, context) {
@@ -241,22 +263,31 @@ export const searchPlayersTool = defineTool({
       getLeagueScope(context.storage, context.leagues, checked.leagueKey, "current"),
       schedules(context, access, checked.leagueKey),
     ]);
-    if (needsSchedule(search) && byTeam.size === 0) {
+    const filter = teamFilterOf(search);
+    if (needsSchedule(filter) && byTeam.size === 0) {
       throw new ValidationError(
         "No scoring week is in progress, so games left, tonight and tomorrow can't be told"
       );
     }
-    const anyTeamFits = [...byTeam].some(([team, schedule]) => teamPasses(team, schedule, search));
-    const maxPages = needsSchedule(search) && !anyTeamFits ? 1 : MAX_YAHOO_PAGES;
+    const categories = table.settings.categories;
+    if (noTeamFits(byTeam, filter)) {
+      return withSource([table.fetchedAt, ...fetchedAt], {
+        leagueKey: checked.leagueKey,
+        period: search.period,
+        categories: categoriesOut(categories),
+        players: [],
+        nextPage: null,
+        noneCanMatch: noneCanMatchReason(filter),
+      });
+    }
     const passes = (row: ListedPlayer) =>
-      teamPasses(row.player.nbaTeam, byTeam.get(row.player.nbaTeam), search);
-    const filled = await filledPage(access, search, passes, maxPages);
+      teamFits(row.player.nbaTeam, byTeam.get(row.player.nbaTeam), filter);
+    const filled = await filledPage(access, search, passes);
     const keys = filled.page.rows.map((row) => row.player.playerKey);
     const stats =
       keys.length === 0
         ? null
         : await getPlayerStats(access, checked.leagueKey, search.period, keys);
-    const categories = table.settings.categories;
     return withSource(
       [table.fetchedAt, ...fetchedAt, ...filled.fetchedAt, ...(stats ? [stats.fetchedAt] : [])],
       {
