@@ -1,0 +1,102 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { describe, expect, it, vi } from "vitest";
+import { createSupabaseAgentGrants } from "../../../../server/http/auth/supabase-agent-grants";
+
+const CLIENT_ID = "9a8b7c6d-5e4f-4a2b-8c0d-9e8f7a6b5c4d";
+const ok = (data: unknown) => ({ data, error: null });
+const failed = (status: number) => ({ data: null, error: { status, message: "no" } });
+
+function grantsOver(oauth: Record<string, unknown>) {
+  return createSupabaseAgentGrants({ auth: { oauth } } as unknown as SupabaseClient);
+}
+
+describe("agent grants through Supabase's OAuth server", () => {
+  it("lists grants by agent name and when they were allowed", async () => {
+    const grants = grantsOver({
+      listGrants: vi.fn(async () =>
+        ok([
+          {
+            client: { id: CLIENT_ID, name: "Claude" },
+            scopes: ["email"],
+            granted_at: "2026-12-27T10:30:16Z",
+          },
+          { client: { id: CLIENT_ID, name: "  " }, scopes: [], granted_at: "2026-12-27T11:00:00Z" },
+        ])
+      ),
+    });
+    await expect(grants.list()).resolves.toEqual([
+      { clientId: CLIENT_ID, name: "Claude", allowedAt: "2026-12-27T10:30:16Z" },
+      { clientId: CLIENT_ID, name: "Unnamed agent", allowedAt: "2026-12-27T11:00:00Z" },
+    ]);
+  });
+
+  it("revokes by client id", async () => {
+    const revokeGrant = vi.fn(async () => ok({}));
+    await grantsOver({ revokeGrant }).revoke(CLIENT_ID);
+    expect(revokeGrant).toHaveBeenCalledWith({ clientId: CLIENT_ID });
+  });
+
+  it("describes a pending sign-in by agent name and redirect host", async () => {
+    const grants = grantsOver({
+      getAuthorizationDetails: vi.fn(async () =>
+        ok({
+          authorization_id: "4xtrupa6wugcofkvd2bhefcdy5p2fju3",
+          redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+          client: { id: CLIENT_ID, name: "Claude" },
+          user: { id: "u", email: "e" },
+          scope: "email",
+        })
+      ),
+    });
+    await expect(grants.details("4xtrupa6wugcofkvd2bhefcdy5p2fju3")).resolves.toEqual({
+      status: "pending",
+      agentName: "Claude",
+      redirectHost: "claude.ai",
+    });
+  });
+
+  it("sends the browser straight back when the agent was already allowed", async () => {
+    const grants = grantsOver({
+      getAuthorizationDetails: vi.fn(async () =>
+        ok({ redirect_url: "https://claude.ai/api/mcp/auth_callback?code=c" })
+      ),
+    });
+    await expect(grants.details("4xtrupa6wugcofkvd2bhefcdy5p2fju3")).resolves.toEqual({
+      status: "decided",
+      redirectUrl: "https://claude.ai/api/mcp/auth_callback?code=c",
+    });
+  });
+
+  it("approves or denies without Supabase redirecting the server", async () => {
+    const approveAuthorization = vi.fn(async () =>
+      ok({ redirect_url: "https://a.example/cb?code=c" })
+    );
+    const denyAuthorization = vi.fn(async () =>
+      ok({ redirect_url: "https://a.example/cb?error=e" })
+    );
+    const grants = grantsOver({ approveAuthorization, denyAuthorization });
+
+    await expect(grants.decide("id1234567", "approve")).resolves.toBe(
+      "https://a.example/cb?code=c"
+    );
+    await expect(grants.decide("id1234567", "deny")).resolves.toBe("https://a.example/cb?error=e");
+    expect(approveAuthorization).toHaveBeenCalledWith("id1234567", { skipBrowserRedirect: true });
+    expect(denyAuthorization).toHaveBeenCalledWith("id1234567", { skipBrowserRedirect: true });
+  });
+
+  it("turns an unknown or answered request into NOT_FOUND and anything else into a failure", async () => {
+    const grants = grantsOver({
+      getAuthorizationDetails: vi.fn(async () => failed(404)),
+      approveAuthorization: vi.fn(async () => failed(400)),
+      listGrants: vi.fn(async () => failed(500)),
+      revokeGrant: vi.fn(async () => ({ data: null, error: { message: "network" } })),
+    });
+    await expect(grants.details("x")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(grants.decide("x", "approve")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(grants.list()).rejects.toMatchObject({
+      code: "INTERNAL_ERROR",
+      message: "Supabase grant list failed (500)",
+    });
+    await expect(grants.revoke(CLIENT_ID)).rejects.toThrow("(unknown)");
+  });
+});

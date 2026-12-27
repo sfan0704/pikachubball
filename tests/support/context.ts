@@ -26,6 +26,7 @@ export function buildRequestContext(overrides: Partial<RequestContext> = {}): Re
     },
     storage: {} as OwnerScopedStorage,
     clock: fixedClock(),
+    agentClientId: null,
     yahooClient: async () => {
       throw new Error("yahooClient was not provided by this test");
     },

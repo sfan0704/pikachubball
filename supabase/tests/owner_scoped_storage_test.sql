@@ -107,6 +107,13 @@ select throws_ok(
   'owner B cannot rewrite its row to owner A''s Yahoo GUID'
 );
 
+-- A token rotation also needs the caller's live session (FAN-173).
+reset role;
+insert into auth.sessions (id, user_id, created_at, updated_at) values
+  ('6272f11e-36c0-4de9-a3fd-1f4d436b022c', 'd86688b2-0b07-4ddc-955b-655d600312ff', now(), now());
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"d86688b2-0b07-4ddc-955b-655d600312ff","session_id":"6272f11e-36c0-4de9-a3fd-1f4d436b022c"}', true);
+
 select ok(
   public.rotate_yahoo_tokens(1::bigint, 'v1.b.access2.tag', 'v1.b.refresh2.tag', 1800003600::bigint, 1::smallint),
   'current token version rotates atomically'

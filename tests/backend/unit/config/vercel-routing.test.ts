@@ -20,6 +20,7 @@ describe("deployed routing", () => {
     "/auth",
     "/leagues/466.l.1/teams/466.l.1.t.1/season",
     "/leagues/466.l.1/teams/466.l.1.t.1/week/2",
+    "/oauth/consent",
   ])("serves the single-page app when opening %s directly", (path) => {
     expect(destination(path)).toBe("/index.html");
   });
@@ -27,5 +28,10 @@ describe("deployed routing", () => {
   it("keeps API requests on Express and leaves static asset lookup to Vercel", () => {
     expect(destination("/api/leagues/466.l.1/season")).toBe("/api/index");
     expect(destination("/assets/missing.js")).toBeUndefined();
+  });
+
+  it("sends the agent connector and its sign-in metadata to Express", () => {
+    expect(destination("/mcp")).toBe("/api/index");
+    expect(destination("/.well-known/oauth-protected-resource/mcp")).toBe("/api/index");
   });
 });

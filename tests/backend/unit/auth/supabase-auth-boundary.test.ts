@@ -199,12 +199,31 @@ describe("Supabase Yahoo auth boundary", () => {
     await expect(readSignedClaims(signed)).resolves.toEqual({
       userId: USER_ID,
       email: "manager@example.test",
+      clientId: null,
     });
 
     const noEmail = fakeClient({
       getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: USER_ID } }, error: null }),
     });
-    await expect(readSignedClaims(noEmail)).resolves.toEqual({ userId: USER_ID, email: null });
+    await expect(readSignedClaims(noEmail)).resolves.toEqual({
+      userId: USER_ID,
+      email: null,
+      clientId: null,
+    });
+  });
+
+  it("checks a given bearer token and reads the agent's client id from it", async () => {
+    const getClaims = vi.fn().mockResolvedValue({
+      data: { claims: { sub: USER_ID, client_id: "9a8b7c6d-5e4f-4a2b-8c0d-9e8f7a6b5c4d" } },
+      error: null,
+    });
+
+    await expect(readSignedClaims(fakeClient({ getClaims }), "agent.jwt")).resolves.toEqual({
+      userId: USER_ID,
+      email: null,
+      clientId: "9a8b7c6d-5e4f-4a2b-8c0d-9e8f7a6b5c4d",
+    });
+    expect(getClaims).toHaveBeenCalledWith("agent.jwt");
   });
 
   it("starts only the custom Yahoo provider at the exact app callback, asking Yahoo to sign in again", async () => {
@@ -235,6 +254,37 @@ describe("Supabase Yahoo auth boundary", () => {
     for (const [header, value] of Object.entries(AUTH_NO_STORE_HEADERS)) {
       expect(response.headers[header.toLowerCase()]).toBe(value);
     }
+  });
+
+  it("returns to the agent consent page after sign-in, and only to it", async () => {
+    const signInWithOAuth = vi.fn().mockResolvedValue({
+      data: { url: "https://basketball-project.supabase.co/auth/v1/authorize" },
+      error: null,
+    });
+    const exchangeCodeForSession = vi
+      .fn()
+      .mockResolvedValue({ data: { session: yahooSession() }, error: null });
+    const { controller } = buildController(fakeClient({ signInWithOAuth, exchangeCodeForSession }));
+    const consent = "/oauth/consent?authorization_id=4xtrupa6wugcofkvd2bhefcdy5p2fju3";
+
+    const start = await request(serve("/start", controller.beginYahooLogin)).get(
+      `/start?next=${encodeURIComponent(consent)}`
+    );
+    const remembered = String(start.headers["set-cookie"]);
+    expect(remembered).toContain(`pikachubball-return=${encodeURIComponent(consent)}`);
+    expect(remembered).toContain("HttpOnly");
+
+    const callback = await request(serve("/callback", controller.completeYahooLogin))
+      .get("/callback?code=one-time-code")
+      .set("Cookie", `pikachubball-return=${encodeURIComponent(consent)}`);
+    expect(callback.status).toBe(303);
+    expect(callback.headers.location).toBe(consent);
+    expect(String(callback.headers["set-cookie"])).toContain("pikachubball-return=;");
+
+    const elsewhere = await request(serve("/callback", controller.completeYahooLogin))
+      .get("/callback?code=one-time-code")
+      .set("Cookie", "pikachubball-return=https%3A%2F%2Fevil.example");
+    expect(elsewhere.headers.location).toBe("/?yahoo_connected=true");
   });
 
   it("stores the session's Yahoo tokens once and never exposes them", async () => {

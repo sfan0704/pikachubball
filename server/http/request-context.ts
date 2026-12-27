@@ -23,6 +23,8 @@ export interface RequestContext extends RequestScope {
   readonly user: YahooSessionIdentity;
   readonly storage: OwnerScopedStorage;
   readonly clock: Clock;
+  /** The OAuth client of the agent making this request; null for the browser. */
+  readonly agentClientId: string | null;
   /** The request's one Yahoo client, created on first use so a request that never calls Yahoo never reads tokens. */
   yahooClient(): Promise<YahooApiClient>;
 }
@@ -59,6 +61,8 @@ export function createRequestContext(options: {
   storage: OwnerScopedStorage;
   clock: Clock;
   createYahooClient: YahooClientCreator;
+  /** Set only by the agent sign-in check. */
+  agentClientId?: string;
 }): RequestContext {
   const { scope, user, storage, clock, createYahooClient } = options;
   let client: Promise<YahooApiClient> | undefined;
@@ -67,6 +71,7 @@ export function createRequestContext(options: {
     user,
     storage,
     clock,
+    agentClientId: options.agentClientId ?? null,
     yahooClient: () => {
       client ??= createYahooClient(user.userId, storage, () => {
         scope.yahooCalls.count += 1;

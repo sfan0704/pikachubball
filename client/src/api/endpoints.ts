@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { meResponseSchema, preferencesSchema, type Preferences } from "@shared/api/account";
+import {
+  authorizationDecisionResponseSchema,
+  authorizationResponseSchema,
+  connectedAgentsResponseSchema,
+  disconnectAgentResponseSchema,
+  type AuthorizationDecision,
+} from "@shared/api/agents";
 import type { LeagueScope } from "@shared/api/league-scope";
 import { leaguesResponseSchema } from "@shared/api/leagues";
 import { teamTableSchema } from "@shared/api/team-table";
@@ -29,3 +36,29 @@ export const deleteAccount = () => apiRequest("/api/me", removalSchema, { method
 /** `POST /api/auth/logout` */
 export const signOut = () =>
   apiRequest("/api/auth/logout", signOutSchema, { method: "POST", body: {} });
+
+/** `GET /api/me/agents` */
+export const getAgents = (signal?: AbortSignal) =>
+  apiRequest("/api/me/agents", connectedAgentsResponseSchema, { signal });
+
+/** `DELETE /api/me/agents/:clientId` */
+export const disconnectAgent = (clientId: string) =>
+  apiRequest(`/api/me/agents/${encodeURIComponent(clientId)}`, disconnectAgentResponseSchema, {
+    method: "DELETE",
+  });
+
+/** `GET /api/oauth/authorizations/:id` */
+export const getAuthorization = (authorizationId: string, signal?: AbortSignal) =>
+  apiRequest(
+    `/api/oauth/authorizations/${encodeURIComponent(authorizationId)}`,
+    authorizationResponseSchema,
+    { signal }
+  );
+
+/** `POST /api/oauth/authorizations/:id` */
+export const decideAuthorization = (authorizationId: string, decision: AuthorizationDecision) =>
+  apiRequest(
+    `/api/oauth/authorizations/${encodeURIComponent(authorizationId)}`,
+    authorizationDecisionResponseSchema,
+    { method: "POST", body: { decision } }
+  );

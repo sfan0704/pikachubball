@@ -18,12 +18,22 @@ interface Row {
   encryption_key_version: number;
 }
 
-/** A one-row stand-in for the yahoo_connections table and the two RPCs that write it. */
+/** A one-row stand-in for the yahoo_connections table, the two RPCs that write it and the one that reads it. */
 function fakeDatabase() {
   const rows = new Map<string, Row>();
   const client = {
     rpc: vi.fn(async (name: string, args: Record<string, unknown>) => {
       const existing = rows.get(OWNER);
+      if (name === "load_request_access") {
+        const connection = existing && {
+          access_token_ciphertext: existing.access_token_ciphertext,
+          refresh_token_ciphertext: existing.refresh_token_ciphertext,
+          token_expires_at: existing.token_expires_at,
+          token_version: existing.token_version,
+        };
+        const access = { yahoo_guid: "guid", display_name: null, owns_league: null };
+        return { data: { active: true, ...access, connection: connection ?? null }, error: null };
+      }
       if (name === "upsert_yahoo_connection") {
         rows.set(OWNER, {
           owner_id: OWNER,
@@ -43,11 +53,6 @@ function fakeDatabase() {
         encryption_key_version: args.p_encryption_key_version as number,
       });
       return { data: true, error: null };
-    }),
-    from: () => ({
-      select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: rows.get(OWNER) ?? null, error: null }) }),
-      }),
     }),
   };
   return { rows, client: client as unknown as SupabaseClient };

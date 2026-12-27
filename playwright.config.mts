@@ -8,6 +8,8 @@ const { ports } = workspace();
 const PORT = ports.browser;
 const STANDIN_PORT = ports.browserStandIn;
 process.env.E2E_STANDIN_PORT = String(STANDIN_PORT);
+// The agent sign-in test (FAN-173) talks to the local stack's OAuth server as an agent would.
+process.env.E2E_SUPABASE_URL = `http://127.0.0.1:${ports.supabaseApi}`;
 process.env.E2E_FIXED_TIME = BROWSER_TEST_TIME;
 
 /**

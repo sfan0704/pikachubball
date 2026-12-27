@@ -18,11 +18,23 @@
       "destination": "/api/index"
     },
     {
+      "source": "/mcp",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "/api/index"
+    },
+    {
       "source": "/auth",
       "destination": "/index.html"
     },
     {
       "source": "/leagues/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oauth/consent",
       "destination": "/index.html"
     }
   ],

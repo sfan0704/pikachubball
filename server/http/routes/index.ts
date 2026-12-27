@@ -1,15 +1,19 @@
 import type { Express } from "express";
 import { createRequireAuth } from "../middleware/auth";
+import { createRequireAgentAuth } from "../middleware/agent-auth";
 import { createRateLimiters } from "../middleware/rate-limiter";
 import { createSupabaseAuthController } from "../controllers/supabase-auth-controller";
 import { createAccountController } from "../controllers/account-controller";
 import { createLeagueController } from "../controllers/league-controller";
 import { createDailyStatsController } from "../controllers/daily-stats-controller";
+import { createAgentsController } from "../controllers/agents-controller";
 import type { ServerDependencies } from "../dependencies";
+import { registerAgentRoutes } from "./agents";
 import { registerAuthRoutes } from "./auth";
 import { registerDailyStatsRoutes } from "./daily-stats";
 import { registerDevRoutes } from "./dev";
 import { registerLeagueRoutes } from "./leagues";
+import { registerMcpRoutes } from "./mcp";
 import { registerMeRoutes } from "./me";
 
 /** Register all application routes, building each controller from the dependencies. */
@@ -20,6 +24,7 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     auth: authLimiter,
     data: dataLimiter,
     leagueRefresh: leagueRefreshLimiter,
+    agentSettings: agentSettingsLimiter,
   } = createRateLimiters({
     skip: config.nodeEnv === "development" || config.localStack,
   });
@@ -40,6 +45,16 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
   registerMeRoutes(app, {
     requireAuth,
     controller: createAccountController(dependencies),
+  });
+  registerAgentRoutes(app, {
+    requireAuth,
+    agentSettingsLimiter,
+    controller: createAgentsController(dependencies),
+  });
+  registerMcpRoutes(app, {
+    appOrigin: config.auth.appOrigin,
+    supabaseUrl: config.auth.supabaseUrl,
+    requireAgentAuth: createRequireAgentAuth(dependencies),
   });
   registerDailyStatsRoutes(app, {
     requireAuth,

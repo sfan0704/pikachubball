@@ -1,11 +1,13 @@
 import type { Request, Response } from "express";
 import type { Provider, Session, SupabaseClient } from "@supabase/supabase-js";
+import { parse, serialize } from "cookie";
 import { asyncHandler } from "../middleware/error-handler";
 import { UnauthorizedError, ValidationError } from "../../../shared/api/errors";
 import type { HostedAuthConfig } from "../../config/config";
 import {
   applyAuthNoStore,
   clearAuthSessionCookies,
+  hardenCookieOptions,
   projectYahooIdentity,
   requireYahooProviderTokens,
   YAHOO_PROVIDER,
@@ -14,6 +16,11 @@ import type { ServerDependencies } from "../dependencies";
 import { createRequestContext, type RequestContext } from "../request-context";
 import { failureLogFields } from "../failure-log-fields";
 import { syncLeagues } from "../../services/leagues-service";
+import {
+  RETURN_PATH_COOKIE,
+  RETURN_PATH_MAX_AGE_SECONDS,
+  safeReturnPath,
+} from "../auth/return-path";
 
 // Yahoo access tokens last one hour; the Supabase session doesn't report the
 // provider token's own expiry.
@@ -87,6 +94,28 @@ async function connectYahoo(
   await syncLeaguesAfterSignIn(context, dependencies.createFantasyDataSource);
 }
 
+/** Remembers where sign-in returns to, or forgets it; only for the sign-in callback. */
+function setReturnPath(res: Response, path: string | null, secure: boolean): void {
+  res.append(
+    "Set-Cookie",
+    serialize(
+      RETURN_PATH_COOKIE,
+      path ?? "",
+      hardenCookieOptions({ maxAge: path ? RETURN_PATH_MAX_AGE_SECONDS : 0 }, secure)
+    )
+  );
+}
+
+/** Where the callback sends the browser: a remembered return path (then forgotten), or the app. */
+function takeReturnPath(req: Request, res: Response, secure: boolean): string {
+  const returnPath = safeReturnPath(parse(req.headers.cookie ?? "")[RETURN_PATH_COOKIE]);
+  if (returnPath === null) {
+    return "/?yahoo_connected=true";
+  }
+  setReturnPath(res, null, secure);
+  return returnPath;
+}
+
 export function createSupabaseAuthController(dependencies: AuthControllerDependencies) {
   return {
     beginYahooLogin: asyncHandler(async (req: Request, res: Response) => {
@@ -114,6 +143,8 @@ export function createSupabaseAuthController(dependencies: AuthControllerDepende
       if (redirect.protocol !== "https:" || redirect.origin !== config.supabaseUrl) {
         throw new ValidationError("Authentication redirect is invalid");
       }
+      // The agent consent page signs the user in and comes back to itself (FAN-173).
+      setReturnPath(res, safeReturnPath(req.query.next), config.secureCookies);
       res.redirect(302, redirect.toString());
     }),
 
@@ -137,7 +168,7 @@ export function createSupabaseAuthController(dependencies: AuthControllerDepende
         clearAuthSessionCookies(req, res, dependencies.auth);
         throw error;
       }
-      res.redirect(303, "/?yahoo_connected=true");
+      res.redirect(303, takeReturnPath(req, res, dependencies.auth.secureCookies));
     }),
 
     logout: asyncHandler(async (req: Request, res: Response) => {
