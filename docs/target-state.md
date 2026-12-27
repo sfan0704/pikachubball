@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2026-12-26.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2026-12-27.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -20,13 +20,14 @@ flowchart LR
 
 ### Product scope
 
-- Sign in with Yahoo and sign out; delete your data (the account and everything stored for it). The header has a theme switch icon and an Account icon; Account opens a small menu with Sign out and Delete my data (which asks first in a small dialog), the same at every width. Signing in is always with Yahoo, so there is no separate disconnect.
+- Sign in with Yahoo and sign out; delete your data (the account and everything stored for it). The header has a theme switch icon and an Account icon; Account opens a small menu with Agents, Sign out and Delete my data (which asks first in a small dialog), the same at every width. Signing in is always with Yahoo, so there is no separate disconnect.
 - Pick one of the user's Yahoo fantasy basketball leagues, grouped by season and labelled preseason, active or finished; return to the last one used. A compact header (the FAN-88 shell) always shows the league, which is also the league switcher, the period shown and how fresh the data is; Matchup, Players and League are tabs at the bottom on a phone and in the header's bar from 768 px (FAN-150, see [Responsive layout](#client)).
 - Daily stats (FAN-88 mockup): **Matchup** for Today, Yesterday and the Week with per-player cards, live game state and comparison with season averages; **Players** with owned, available and waiver lists, Season, Last 7 and Last 30 averages (Last 7 and Last 30 coloured against the season average), tonight, tomorrow and back-to-back filters, position, NBA team and games left in a Filters sheet, and a sort menu that reorders the page shown (FAN-128). Yahoo can't filter on NBA team, schedule or games left, so when they leave a page short the screen reads Yahoo's next pages of the same list and fills the page with up to 25 matches, reading at most 8 Yahoo pages (200 players) per page shown; Next 25 continues from the first match not yet shown (FAN-166); **League** for the season or a week, with a Standings | Categories bar (FAN-142): Standings ranks teams by the official record and shows W–L–T, all-play place, per-game place (FAN-171) and luck, each column sortable (`?sort=record|all-play|per-game|luck`); Categories is a rank grid over the league's own categories, a header sorting by that category and showing its totals. The URL holds the view, sort and picked category (`?view=`, `?sort=`, `?category=` after the period), so links and back keep them. Tapping a team opens a popover with its category ranks, roster, draft price and latest acquisition. League has no other view tabs (FAN-124): the grid's colours replace the old heatmap and comparison, the popover the old roster view, and Matchup the old head-to-head.
+- **Agents** (FAN-172): each user can connect their own AI agents to Pikachu's read-only [MCP server](#agent-connector) and manage them in the Account menu.
 - A "Fantasy data provided by Yahoo Fantasy" line on every screen.
 - Phone and desktop layouts, light and dark themes.
 
-Supported leagues are Yahoo head-to-head category leagues, with whatever categories and number of teams the league uses; the usual nine are FG%, FT%, 3PM, PTS, REB, AST, STL, BLK and TO. A category the app can't build itself still loads, marked unavailable where the app combines stats (see [Fantasy rules](#fantasy-rules)). Other scoring formats show an "unsupported scoring" message instead of guessed rankings. All Yahoo access is read-only. NBA schedules and game state are shown only as Yahoo returns them. Next 7 projected is out of scope until FAN-94 is decided; the design keeps a [slot for it](#daily-stats) that is off by default. Chat, AI assistance and draft tools are out of scope.
+Supported leagues are Yahoo head-to-head category leagues, with whatever categories and number of teams the league uses; the usual nine are FG%, FT%, 3PM, PTS, REB, AST, STL, BLK and TO. A category the app can't build itself still loads, marked unavailable where the app combines stats (see [Fantasy rules](#fantasy-rules)). Other scoring formats show an "unsupported scoring" message instead of guessed rankings. All Yahoo access is read-only. NBA schedules and game state are shown only as Yahoo returns them. Next 7 projected is out of scope until FAN-94 is decided; the design keeps a [slot for it](#daily-stats) that is off by default. Chat, AI assistance inside Pikachu and draft tools are out of scope; users bring their own agents through the [agent connector](#agent-connector).
 
 ### Principles
 
@@ -66,6 +67,7 @@ flowchart LR
 - **Admin credentials** exist only in GitHub environments, for migrations and scheduled jobs.
 - **Stored rows limit, Yahoo decides.** Users can write their own rows through Supabase's Data API, so a stored league only limits what the server will request; Yahoo decides what the user can actually read. For the same reason, no stored data is shared between users.
 - **Yahoo responses are untrusted input** and are validated before use.
+- **Agents are untrusted callers** like the browser. They reach only `/mcp`, with a bearer token that is bound to one user, read-only and refused everywhere else (see [Agent sign-in](#agent-sign-in)).
 - **Tokens** are encrypted with AES-256-GCM, bound to their owner and purpose, and refreshed with a version check so racing refreshes can't overwrite each other.
 - **Sessions** are HttpOnly, Secure, SameSite=Lax cookies. Every API response is private and uncacheable.
 - **Security headers** on every response: a strict Content Security Policy allowing only the app's own origin, HSTS, `X-Content-Type-Options: nosniff`, a same-origin referrer policy and no framing.
@@ -367,6 +369,9 @@ erDiagram
 | `yahoo_connections` | One per user: Yahoo identity (bound to the signed-in Supabase identity), encrypted tokens, expiry, token and key versions |
 | `user_leagues` | One per league the user belongs to: league key, the user's team key, season, name, status (preseason, active or finished), when it was last synced |
 | `user_preferences` | Selected league, team and display choices |
+| `agent_tokens` | Only if the personal-token fallback is built, one per token: its name, SHA-256 hash, created, last used and expiry |
+
+Agent OAuth grants and sessions are Supabase Auth's own records, not app tables.
 
 - Stats, standings, scoreboards and rosters are never stored on the server. No raw Yahoo payloads and no other managers' personal details are kept. The whole league is under 100 rows.
 - Deleting an account deletes every row the user owns.
@@ -456,6 +461,9 @@ flowchart LR
 | `GET /api/leagues/:key/teams/:team/transactions` | One team's successful adds, drops and trades |
 | `GET /api/leagues/:key/draft` | Draft results |
 | `GET /api/leagues/:key/weeks` | The season's scoring weeks |
+| `GET /api/oauth/authorizations/:id`, `POST /api/oauth/authorizations/:id` | The consent page's agent details and the user's Allow or Deny |
+| `GET /api/me/agents`, `DELETE /api/me/agents/:clientId` | The user's connected agents, and disconnecting one |
+| `POST /mcp`, `GET /.well-known/oauth-protected-resource/mcp` | The [agent connector](#agent-connector), for agents only |
 | `GET /api/health` | Deployment health |
 
 - **Contracts.** Each endpoint has one zod schema in `shared/api` for its input and its output, checked by the server and by the client's API module.
@@ -507,6 +515,114 @@ One set of codes in `shared/api`, turned into HTTP responses in one place on the
 | `RATE_LIMITED`, `YAHOO_RATE_LIMITED` | 429 | "Too many refreshes, try again in a minute" |
 | `YAHOO_UNAVAILABLE` | 503 | "Yahoo isn't responding" with a retry button; data already on screen stays |
 | `INTERNAL_ERROR` | 500 | A generic error with the request id |
+
+## Agent connector
+
+Each Pikachu user can connect their own AI agents (Claude, Meta Muse, ChatGPT or any other MCP client) to Pikachu and ask about their leagues (FAN-172; built in FAN-173 and FAN-174). Pikachu runs no AI of its own: the agent is the user's, and Pikachu is a read-only **MCP server** over the same services the screens use. Nothing about the server's shape changes: one Express function, no stored Yahoo data, no background jobs.
+
+**What the user does,** once per agent: add the server URL from Account → Agents as a custom connector, open the sign-in link the agent gives **in their own browser**, and tap Allow. Yahoo sign-in appears only if that browser isn't signed in to Pikachu. The agent never signs in to Yahoo, so nothing depends on a browser on the agent's own machine: Pikachu already holds and renews the user's Yahoo connection.
+
+```mermaid
+sequenceDiagram
+    participant A as User's agent
+    participant F as Pikachu /mcp
+    participant SA as Supabase Auth<br>OAuth 2.1 server
+    participant B as Browser
+    participant DB as Postgres
+    participant Y as Yahoo
+    A->>F: POST /mcp (no token)
+    F-->>A: 401, WWW-Authenticate: resource_metadata
+    A->>F: GET /.well-known/oauth-protected-resource/mcp
+    A->>SA: Authorization-server metadata, register client, authorize (PKCE)
+    SA-->>B: Redirect to Pikachu /oauth/consent
+    B->>F: Sign in with Yahoo if needed, then approve
+    SA-->>A: Authorization code, then access + refresh token
+    A->>F: POST /mcp tools/call, Bearer token
+    F->>DB: load_request_access (as the user)
+    F->>Y: The same calls the screens make
+    F-->>A: Tool result + fetch time
+```
+
+### Endpoint and transport
+
+- **URL:** `https://<app origin>/mcp`, served by the existing Express function (a Vercel rewrite sends `/mcp` and `/.well-known/oauth-protected-resource/mcp` to it). The Account menu shows this URL.
+- **Transport:** MCP Streamable HTTP, **stateless**: every `POST /mcp` is one JSON-RPC request answered with one JSON response, with no MCP session id, no server-sent stream and no state between requests, so any instance can serve any call. `GET` and `DELETE /mcp` return 405. Built with the official MCP TypeScript SDK; no other MCP framework.
+- **Capabilities:** tools only. No resources, prompts, sampling or elicitation.
+- **Requests:** bearer token in `Authorization` only; cookies on `/mcp` are ignored, so a browser session can never call a tool and cross-site request forgery doesn't apply. A request carrying an `Origin` header other than the app's own is refused (the MCP guard against DNS rebinding); agents' servers send none.
+- **Code:** `server/mcp` holds the MCP handler and one file per tool. It may import `server/services`, `shared/` and the request-context middleware, like `server/http` controllers; it never imports `server/fantasy` or `server/storage` directly.
+
+### Agent sign-in
+
+**Chosen: Supabase Auth's OAuth 2.1 server**, with Pikachu as the protected resource. It meets what the MCP authorization spec asks of a server:
+
+| MCP requirement | How Pikachu meets it |
+|---|---|
+| Protected-resource metadata (RFC 9728) and a `WWW-Authenticate` challenge on 401 | Pikachu serves `/.well-known/oauth-protected-resource/mcp`: `resource` is the `/mcp` URL, `authorization_servers` is the project's `…/auth/v1`, bearer in header only |
+| Authorization-server metadata (RFC 8414) | Supabase serves it at `/.well-known/oauth-authorization-server/auth/v1` |
+| Authorization code with PKCE (S256) | Supabase; the only grants are authorization code and refresh token |
+| Client registration | Supabase dynamic client registration, turned on (Claude and Muse register themselves) |
+| Consent by the user | Pikachu's `/oauth/consent` page (below) |
+| Token validation | The same local `getClaims` signature check as browser requests, plus the rules below |
+
+Why: users already have a Supabase account through Yahoo sign-in, so agents sign in as that user with **no new Yahoo app, keys or second account store**; tokens are Supabase JWTs whose `session_id` is a real `auth.sessions` row, so the existing per-request session check and access rules apply unchanged; refresh rotation, expiry (one hour) and revocation are Supabase's. Not chosen: our own OAuth server (the most security-sensitive code to own, for no gain) and a third-party broker such as Auth0 or Stytch (a new third party holding sign-ins, against principle 7).
+
+- **Consent page.** Supabase sends the user to `/oauth/consent?authorization_id=…` on the app origin (Supabase Auth's Site URL with `authorization_url_path = "/oauth/consent"`). If there is no browser session, the page starts Yahoo sign-in and returns to itself. It shows the agent's registered name and redirect host, says the agent will be able to **read** the user's leagues, teams, players and stats and nothing else, and offers Allow and Deny. The browser never sees a token: the page calls `GET /api/oauth/authorizations/:id` and `POST /api/oauth/authorizations/:id` (`{ decision: "approve" | "deny" }`, same-origin check as every write), and the server calls Supabase's `getAuthorizationDetails` and `approveAuthorization` or `denyAuthorization` as the signed-in user, returning the redirect.
+- **Agent tokens are told apart by `client_id`.** Supabase adds a `client_id` claim to every OAuth-issued token and none to browser sessions. `/mcp` accepts only tokens that have one; the browser routes refuse any token that has one, so a leaked agent token can't be put in a cookie to drive the app or call Delete my data.
+- **Read-only in the database too.** An OAuth token otherwise has a browser session's rights in Supabase's Data API. So every table policy and every database function except `load_request_access` and `rotate_yahoo_tokens` adds `(auth.jwt() ->> 'client_id') is null`. An agent token taken straight to the Data API reads and writes nothing, and the only write it can cause is Pikachu's own Yahoo token refresh. Access-rule tests in `supabase/tests` prove it for every table and function.
+- **Audience.** Supabase issues `aud: authenticated`, not an audience bound to `/mcp` (RFC 8707). That is accepted: this Supabase project is the only other service that takes these tokens, and the rule above leaves an agent token nothing there. FAN-173 checks whether Supabase honours the `resource` parameter and, if it does, `/mcp` also requires the audience.
+- **Lifetime.** A grant lasts until the user revokes it or deletes their data. Sign-out ends only the browser session (`scope: "local"`), so it doesn't disconnect agents.
+
+**Personal-token fallback, not built yet.** Built in its own ticket only if FAN-176 shows Muse doesn't work well with the sign-in link (see [Decisions](#decisions)):
+
+- Created in the Agents section with a name; `pkb_` followed by 32 random bytes in base64url, shown once and stored only as its SHA-256 hash in `agent_tokens` (owner, name, hash, created, last used, expires after 180 days).
+- The server holds no admin key, so it can't make a session for the token's owner. Instead two database functions keyed by the token hash, callable without a session, do exactly what the session path does: `load_agent_token_access(token_hash, league_key)` returns the owner and the same read-ahead as `load_request_access` (and stamps last used), and `rotate_agent_token_yahoo_tokens(token_hash, …)` saves a refresh with the same version check. A revoked, expired or unknown hash gets nothing back. Nothing else is reachable with a personal token.
+- Sent as `Authorization: Bearer pkb_…`; `/mcp` tells it from a JWT by the prefix.
+
+### Agents in the Account menu
+
+The Account menu gains **Agents**, above Sign out, opening a sheet on a phone and a dialog from `md` (the existing menu and dialog components):
+
+- **Connect:** the server URL with a copy button and three steps: add a custom connector in your agent with this URL, sign in with Yahoo when it opens Pikachu, choose Allow. Links to the connect runbook (FAN-176).
+- **Connected agents:** each OAuth grant with the agent's name and when it was allowed, from `GET /api/me/agents` (Supabase `getUserGrants`), and a **Disconnect** button (`DELETE /api/me/agents/:clientId`, Supabase `revokeGrant`). Disconnecting ends every session and refresh token for that agent, so its next call gets 401.
+- **Personal tokens** (only if the fallback is built): name, created, last used, expiry; **Create token** shows the token once with a copy button; **Revoke** makes its next call fail with 401.
+- **Delete my data** also ends every agent grant (deleting the Supabase user removes its sessions and grants) and every personal token (cascading deletes).
+
+### Isolation
+
+An agent sees exactly what its user's browser sees, checked the same way. Fantasy data is not secret among a league's managers, who see each other's teams on Yahoo anyway, so there is no second access layer for it; the care goes into what is private: agent tokens and stored Yahoo tokens.
+
+- Every tool that takes a `leagueKey` runs `load_request_access` (or `load_agent_token_access`) with it before any Yahoo call, exactly like a browser request: a league not in the user's stored leagues is `FORBIDDEN` without calling Yahoo. A team key must belong to that league. The user's own Yahoo token then decides what Yahoo returns.
+- Tools call the same services, `FantasyDataSource` and `DailyStatsSource` as the routes: no second Yahoo client, no stored or shared results between users.
+- No admin key, as everywhere on the server.
+
+### Tools
+
+Every tool is read-only (`readOnlyHint: true`) and validates its input with zod. Every result is JSON with `fetchedAt` (ISO time), `source` (`"Yahoo Fantasy"`) and the league's own categories by stat id and name; a missing value is `null` with a `reason` (`no-game`, `did-not-play`, `not-yet-played`, `unavailable`), never 0. The views are computed on the server with the same `shared/domain` functions the screens use, because an agent can't run them. Each description tells the agent the rules: games left count starting slots only, ratio categories are makes over attempts, ranks are competition ranks (ties share a rank), days are US Eastern.
+
+| Tool | Input | Output |
+|---|---|---|
+| `list_leagues` | none | The user's leagues: `leagueKey`, name, season, status (preseason, active, finished), the user's `teamKey` and team name, scoring categories |
+| `get_matchup` | `leagueKey`, optional `teamKey` (default the user's), `day`: `today`, `yesterday` or `week` | Both teams' names, counted category totals and who leads each, games played and left (week), and per player: slot, counted line, game state (scheduled with tip-off, live, final) |
+| `get_roster` | `leagueKey`, optional `teamKey`, optional `date` (default today) | Each player's `playerKey`, name, NBA team, positions, slot, starting or not, injury status (today only), that date's line and game state |
+| `search_players` | `leagueKey`, `status`: `available`, `waivers` or `owned`; optional `position`, `nbaTeam`, `search`, `minGamesLeft`, `playsTonight`, `playsTomorrow`, `period` (`season`, `last7`, `last30`), `sort` (a category stat id or `rank`), `page` | Up to 25 players with `playerKey`, name, NBA team, positions, owner, rostered % and trend, Yahoo rank, per-game averages for the period, games left this scoring week; `nextPage` when there are more. Same paging as the Players screen, at most 8 Yahoo pages per call |
+| `get_standings` | `leagueKey`, `scope`: `season`, `current` or a week number | Per team: official place and W–L–T, all-play record and place, per-game place, luck, category totals and ranks; skipped weeks marked as on the League screen |
+| `get_nba_schedule` | `leagueKey`, optional `from` and `to` (within yesterday to about 8 days ahead, US Eastern) | Each date's NBA games: teams, tip-off, state; and each NBA team's game count in the range |
+
+### Limits, errors and logs
+
+- **Limits.** Agent calls have their own per-user limit, 30 tool calls a minute (keyed `agent:<user id>`), separate from the browser's 60 data requests, so a runaway agent can't starve the user's screens. Like the browser limit it is counted per serverless instance. The Yahoo request policy and its time limits apply unchanged.
+- **Errors.** Protocol and sign-in failures are HTTP: an absent, expired, revoked or wrong-kind token is 401 with `WWW-Authenticate` (`error="invalid_token"`), so the agent signs in again. Everything else is a tool result with `isError: true` and the body `{ code, message, requestId }`, using the `shared/api` codes:
+
+| Code | The agent is told |
+|---|---|
+| `YAHOO_RECONNECT_REQUIRED` | "Pikachu's Yahoo sign-in for you has expired. Sign in again at <app origin>, then ask again." |
+| `FORBIDDEN` | That league or team isn't one of yours; call `list_leagues` |
+| `VALIDATION_ERROR` | Which input was wrong and what it accepts |
+| `RATE_LIMITED`, `YAHOO_RATE_LIMITED` | Too many calls; with `retryAfterSeconds` |
+| `YAHOO_UNAVAILABLE` | Yahoo isn't responding; try again shortly |
+| `INTERNAL_ERROR` | Something failed on Pikachu's side, with the request id |
+
+- **Logs.** One line per tool call (tool, `client_id` or personal-token id, user id, duration, Yahoo call count, result code) and one per Yahoo call, as for browser requests. Never tokens or Yahoo response bodies.
 
 ## Quality targets
 
@@ -595,6 +711,9 @@ flowchart LR
 | Release model | No hosted dev; every `main` commit that passes CI is migrated and deployed, with no approval (CAR-140) | A manual, approved release moving a `production` branch: an extra step, branch and deploy key whose only job was ordering migrate before deploy; or a hosted dev on `main`: a second copy of every secret and setting, and not isolated anyway, since dev and prod must share the one Fantasy Yahoo app |
 | Pausing and backups | Weekly keep-alive; recovery by design | Supabase Pro ($25/month) for backups and no pausing |
 | Supabase project slots | Basketball uses one free slot, leaving one for Card Benefits | A second basketball project for hosted dev |
+| Agent sign-in | Supabase Auth's OAuth 2.1 server with dynamic client registration; Pikachu hosts the consent page and is the protected resource (FAN-172) | Our own OAuth server: the riskiest code to own; Auth0, Stytch or another broker: a new third party holding sign-ins; personal tokens only: no standard sign-in for Claude or Muse |
+| Personal tokens | Designed as a fallback, built only if Muse doesn't work well with the sign-in link (owner, 2026-12-27) | Built now: a long-lived secret the user copies around, and a second credential path, when the sign-in link gives each agent short-lived tokens that renew themselves |
+| Agent tools | Server-side views from the same `shared/domain` functions, one tool per question an agent asks | Raw dataset tools: the agent would have to redo the fantasy maths, and get it wrong |
 | Error tracking | Vercel logs | Sentry's free tier, a new third party |
 | Repository visibility | Public, for free security scanning | Private |
 | Seeing a change working before merge | A review environment on the CI runner or worker: the build, a throwaway stack, synthetic users and the stand-in, with screenshots and traces as evidence | A public tunnel to it, which needs the loopback-only guard loosened; a hosted preview with its own Supabase project, which the two free project slots don't allow; previews wired to a hosted database, which spreads real tokens and the Yahoo secret |
@@ -606,4 +725,5 @@ flowchart LR
 - Card Benefits needs its Supabase projects back.
 - The app becomes commercial (Vercel Hobby is non-commercial only) or grows well past the invited group.
 - Background jobs become necessary.
+- Agent calls cause Yahoo rate-limit errors, or Supabase adds custom scopes or audience-bound tokens (then require them on `/mcp`).
 - Supabase or Yahoo change sign-in or Fantasy access terms.
