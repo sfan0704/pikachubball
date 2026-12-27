@@ -6,7 +6,7 @@ loadDotenv({ path: resolve(process.cwd(), ".env.local") });
 import { createApp } from "./http/app";
 import { createAppErrorHandler, createServerDependencies } from "./http/composition-root";
 import { loadConfig } from "./config/config";
-import { createDevServer } from "./config/dev-server";
+import { createDevServer, devAllowedHosts } from "./config/dev-server";
 import { setupVite, serveStatic } from "./config/vite";
 
 const config = loadConfig();
@@ -17,7 +17,7 @@ const server = createDevServer(app);
 
 async function main(): Promise<void> {
   if (app.get("env") === "development") {
-    await setupVite(app, server);
+    await setupVite(app, server, devAllowedHosts(config.listenHost));
   } else {
     serveStatic(app);
   }
@@ -26,8 +26,9 @@ async function main(): Promise<void> {
   app.use(createAppErrorHandler(dependencies));
 
   const port = config.port;
-  server.listen(port, "0.0.0.0", () => {
-    logger.info(`serving on port ${port}${process.env.DEV_HTTPS_CERT ? " (https)" : ""}`);
+  server.listen(port, config.listenHost, () => {
+    const https = process.env.DEV_HTTPS_CERT ? " (https)" : "";
+    logger.info(`serving on ${config.listenHost}:${port}${https}`);
   });
 }
 

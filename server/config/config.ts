@@ -20,6 +20,9 @@ export interface YahooAppConfig {
   readonly oauthBaseUrl: string;
 }
 
+/** The local server's default listen address: this computer only. */
+export const LOOPBACK_HOST = "127.0.0.1";
+
 export const YAHOO_API_BASE_URL = "https://fantasysports.yahooapis.com/fantasy/v2";
 export const YAHOO_OAUTH_BASE_URL = "https://api.login.yahoo.com";
 
@@ -27,6 +30,12 @@ export const YAHOO_OAUTH_BASE_URL = "https://api.login.yahoo.com";
 export interface AppConfig {
   readonly nodeEnv: "development" | "production" | "test";
   readonly port: number;
+  /**
+   * The address the local server (`npm run dev`, `npm start`) listens on.
+   * Loopback unless LISTEN_HOST opts in to another one, such as a LAN address
+   * for testing on a phone. Vercel never uses it.
+   */
+  readonly listenHost: string;
   readonly trustProxy: boolean;
   /** The deployed commit, sent on every response so an old browser tab can tell it is out of date. */
   readonly buildId: string;
@@ -69,6 +78,7 @@ const optionalTrimmed = z
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5000),
+  LISTEN_HOST: optionalTrimmed.transform((value) => value ?? LOOPBACK_HOST),
   // Set per deployment by the Deploy workflow (vercel deploy --env), so health shows the exact commit.
   DEPLOYED_COMMIT: optionalTrimmed,
   TRUST_PROXY: z
@@ -202,6 +212,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   return {
     nodeEnv: values.NODE_ENV,
     port: values.PORT,
+    listenHost: values.LISTEN_HOST,
     trustProxy: production || values.TRUST_PROXY,
     buildId: values.DEPLOYED_COMMIT ?? "development",
     auth: {

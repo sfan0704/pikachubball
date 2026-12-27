@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "child_process";
+import http from "http";
 import net from "net";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -38,7 +39,7 @@ function waitForListening(child: ChildProcess, timeoutMs: number): Promise<void>
     );
     const onData = (chunk: Buffer) => {
       output += chunk.toString();
-      if (output.includes("serving on port")) {
+      if (output.includes("serving on ")) {
         clearTimeout(timer);
         resolve();
       }
@@ -65,14 +66,26 @@ beforeAll(async () => {
       ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       SUPABASE_URL: "http://127.0.0.1:54321",
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_synthetic-test-key",
-      // Plain HTTP here, even if a developer's .env.local enables local HTTPS.
+      // Plain HTTP on the default address here, whatever a developer's .env.local sets.
       DEV_HTTPS_CERT: "",
       DEV_HTTPS_KEY: "",
+      LISTEN_HOST: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await waitForListening(server, 60_000);
 }, 70_000);
+
+/** The status of GET / sent with the given Host header. */
+function statusForHost(host: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const request = http.get(`${baseUrl}/`, { headers: { host } }, (response) => {
+      response.resume();
+      resolve(response.statusCode ?? 0);
+    });
+    request.once("error", reject);
+  });
+}
 
 afterAll(() => {
   server?.kill("SIGTERM");
@@ -101,5 +114,17 @@ describe("development server (CommonJS runtime)", () => {
 
     expect(response.status).toBe(401);
     expect(output).not.toMatch(/ERR_INVALID_ARG_TYPE/);
+  });
+
+  it("listens on this computer only by default", () => {
+    expect(output).toMatch(/serving on 127\.0\.0\.1:\d+/);
+  });
+
+  it("answers to this computer's names and refuses other host names", async () => {
+    const port = new URL(baseUrl).port;
+
+    expect(await statusForHost(`localhost:${port}`)).toBe(200);
+    expect(await statusForHost(`127.0.0.1:${port}`)).toBe(200);
+    expect(await statusForHost(`attacker.example:${port}`)).toBe(403);
   });
 });

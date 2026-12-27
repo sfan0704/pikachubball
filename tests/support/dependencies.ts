@@ -21,6 +21,7 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
     nodeEnv: "test",
     port: 5000,
+    listenHost: "127.0.0.1",
     trustProxy: false,
     buildId: "test-build",
     auth: {
