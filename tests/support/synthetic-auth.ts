@@ -135,6 +135,7 @@ export function syntheticAuth() {
         listLeagues: vi.fn().mockResolvedValue([]),
         getSeason: vi.fn(),
         getWeek: vi.fn(),
+        getLeagueRules: vi.fn(),
       }),
     };
     const controller = createSupabaseAuthController(dependencies);

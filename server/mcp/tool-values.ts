@@ -40,6 +40,13 @@ export function knownValue(value: number | null | undefined): AgentValue {
   return value === null || value === undefined ? { value: null, reason: "unavailable" } : { value };
 }
 
+/** A league setting as a tool returns it: Yahoo's value, or null with why when Yahoo sent none. */
+export function knownSetting<T extends string | number | boolean | object>(
+  value: T | null
+): { readonly value: T } | { readonly value: null; readonly reason: "unavailable" } {
+  return value === null ? { value: null, reason: "unavailable" } : { value };
+}
+
 /** One category of a player's line; a ratio also gives its two parts (makes and attempts). */
 export function entryValue(entry: CategoryEntry): AgentValue {
   if (entry.kind !== "value") {
