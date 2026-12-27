@@ -104,7 +104,7 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | `list_leagues` | Teams and leagues 2 + season table 1 per league not finished = **3** for one running league |
 | `get_matchup`, today or yesterday | Own team 2 + D1 1 + D2 2 + D3 2 = **7**; week: own team 2 + D1 1 + D10 1 + D2 for each day so far, both teams |
 | `get_roster` | Own team 2 (none when `teamKey` is given) + D1 1 + D2 1 + D3 1 = **5** |
-| `search_players` | D1 1 + D6 2 to 4 + D10 1 + D5 1 to 8 + D4 1 = **6 to 15**: **7** for the stand-in's first page |
+| `search_players` | D1 1 + D6 2 to 4 + D10 1 + D5 1 to 8 + D4 1 = **6 to 15**: **7** for the stand-in's first page; **4 to 6** (no D5 or D4) when no NBA team can fit the filters |
 | `get_standings`, season | Own team 2 + season table 1 + D1 for every week so far = **11** for the stand-in's week 8; a week: **3** |
 | `get_nba_schedule` | D6 **2 to 4** |
 

@@ -193,6 +193,40 @@ describe("search_players", () => {
     expect(values).toEqual([...values].sort((a, b) => b - a));
   });
 
+  it("stops with a reason and no player-list call when no NBA team can fit", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      playsTonight: true,
+      minGamesLeft: 6,
+    });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({
+      players: [],
+      nextPage: null,
+      noneCanMatch: "No NBA team plays tonight with 6 or more games left this scoring week",
+    });
+    expect(body).not.toHaveProperty("yahooPositions");
+    const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(playerList).toEqual([]);
+  });
+
+  it("still pages when some NBA team fits but no player on the pages read does", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      nbaTeam: "MIL",
+      minGamesLeft: 1,
+    });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ players: [], nextPage: "200:0" });
+    expect(body).not.toHaveProperty("noneCanMatch");
+    const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(playerList).toHaveLength(8);
+  });
+
   it("refuses a page cursor it didn't give", async () => {
     const { app } = buildAgentApp(standIn);
     const { isError, body } = await callTool(app, "search_players", {

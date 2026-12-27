@@ -98,6 +98,8 @@ export {
 } from "./matchup-week";
 export type { ScheduleContext, ScheduledGame, TeamSchedule, WeekDay } from "./nba-schedule";
 export { localDateOf, scheduleByTeam, teamSchedule } from "./nba-schedule";
+export type { ScheduleDay, TeamFilter } from "./schedule-filter";
+export { needsSchedule, noTeamFits, teamFits } from "./schedule-filter";
 export type { SeasonWeeks } from "./season-weeks";
 export { seasonWeekScopes } from "./season-weeks";
 export type {
