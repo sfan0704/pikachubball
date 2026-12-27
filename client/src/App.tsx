@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import LeaguePage from "@/pages/LeaguePage";
 import AuthPage from "@/pages/AuthPage";
+import ConsentPage from "@/pages/ConsentPage";
 import NotFound from "@/pages/NotFoundPage";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +52,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth">{user ? <Redirect to="/" /> : <AuthPage />}</Route>
+      <Route path="/oauth/consent">
+        <ConsentPage />
+      </Route>
       <Route path="/leagues/:leagueKey/teams/:teamKey/:screen">
         <ProtectedRoute component={LeaguePage} />
       </Route>

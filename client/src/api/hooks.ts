@@ -2,7 +2,17 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import type { MeResponse } from "@shared/api/account";
 import type { LeagueScope } from "@shared/api/league-scope";
 import { seasonWeekScopes, type SeasonWeeks, type TeamTable } from "@shared/domain";
-import { deleteAccount, getLeagueScope, getLeagues, getMe, savePreferences } from "./endpoints";
+import {
+  decideAuthorization,
+  deleteAccount,
+  disconnectAgent,
+  getAgents,
+  getAuthorization,
+  getLeagueScope,
+  getLeagues,
+  getMe,
+  savePreferences,
+} from "./endpoints";
 import { freshQuery } from "./fresh-query";
 import { useFreshness, type Freshness } from "./freshness";
 import { queryKeys } from "./query-keys";
@@ -126,6 +136,43 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: deleteAccount,
     onSuccess: () => queryClient.clear(),
+  });
+}
+
+/** The agents the user allowed; read only while the Agents dialog is open. */
+export function useAgents(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.agents,
+    queryFn: ({ signal }) => getAgents(signal),
+    enabled,
+  });
+}
+
+/** Disconnects one agent, then reads the list again. */
+export function useDisconnectAgent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: disconnectAgent,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.agents }),
+  });
+}
+
+/** An agent sign-in waiting on the consent page; never retried or refetched, since answering it ends it. */
+export function useAuthorization(authorizationId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.authorization(authorizationId ?? ""),
+    queryFn: ({ signal }) => getAuthorization(authorizationId ?? "", signal),
+    enabled: authorizationId !== null,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Answers an agent sign-in; the caller sends the browser to the returned address. */
+export function useDecideAuthorization(authorizationId: string) {
+  return useMutation({
+    mutationFn: (decision: "approve" | "deny") => decideAuthorization(authorizationId, decision),
   });
 }
 

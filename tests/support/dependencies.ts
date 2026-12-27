@@ -74,6 +74,10 @@ export function buildTestDependencies(
     logger: silentLogger,
     clock: fixedClock(),
     createSupabaseClient: () => anonymousSupabaseClient,
+    createAgentSupabaseClient: () => anonymousSupabaseClient,
+    createAgentGrants: () => {
+      throw new Error("createAgentGrants was not provided by this test");
+    },
     createOwnerStorage: () => {
       throw new Error("createOwnerStorage was not provided by this test");
     },

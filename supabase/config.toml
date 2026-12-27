@@ -15,3 +15,11 @@ schema_paths = []
 [db.seed]
 enabled = false
 sql_paths = []
+
+# Supabase Auth's OAuth 2.1 server, so agents sign in as their user (FAN-173).
+# Mirrors production: consent on the app's own /oauth/consent page, and agents
+# such as Claude register themselves.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true

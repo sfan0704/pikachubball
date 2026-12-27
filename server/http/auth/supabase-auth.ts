@@ -1,5 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
+import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { parse, serialize } from "cookie";
 import type { Request, Response } from "express";
 import type { HostedAuthConfig } from "../../config/config";
@@ -138,21 +138,43 @@ export function requireYahooProviderTokens(session: Session): {
 export interface SignedClaims {
   userId: string;
   email: string | null;
+  /**
+   * The OAuth client an agent token was issued to. Supabase's OAuth server adds
+   * it to every token it issues; browser sessions have none (FAN-173).
+   */
+  clientId: string | null;
 }
 
 /**
- * Checks the access token's signature and returns its subject. It does not
+ * Checks the access token's signature and returns its subject: the given
+ * bearer token, or the client's own session when none is given. It does not
  * prove the session is still live: the caller must also run the storage's
  * `openRequest`, which rejects a session ended by logout (CAR-132).
  */
-export async function readSignedClaims(client: SupabaseClient): Promise<SignedClaims> {
-  const { data, error } = await client.auth.getClaims();
+export async function readSignedClaims(
+  client: SupabaseClient,
+  accessToken?: string
+): Promise<SignedClaims> {
+  const { data, error } = await client.auth.getClaims(accessToken);
   if (error || !data?.claims?.sub) {
     throw new Error("Supabase session claims are invalid");
   }
   const { sub, email } = data.claims;
+  const clientId: unknown = data.claims.client_id;
   return {
     userId: requiredString(sub, "Supabase subject"),
     email: typeof email === "string" && email.length > 0 ? email : null,
+    clientId: typeof clientId === "string" && clientId.length > 0 ? clientId : null,
   };
+}
+
+/** A Supabase client acting as an agent token's user: no cookies, no stored session. */
+export function createSupabaseBearerClient(
+  accessToken: string,
+  config: HostedAuthConfig
+): SupabaseClient {
+  return createClient(config.supabaseUrl, config.supabasePublishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
 }

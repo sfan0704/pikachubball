@@ -60,9 +60,9 @@ export function DeleteDataDialog({
       >
         <DialogTitle className="text-base font-semibold">Delete your data?</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          This removes Pikachu Basketball's access to your Yahoo account, deletes your leagues and
-          saved choices, and signs you out. You can sign in with Yahoo again any time to start
-          fresh.
+          This removes Pikachu Basketball's access to your Yahoo account, disconnects any agents you
+          connected, deletes your leagues and saved choices, and signs you out. You can sign in with
+          Yahoo again any time to start fresh.
         </DialogDescription>
         {message && (
           <p role="status" className="text-sm">

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createSupabaseRequestClient } from "./auth/supabase-auth";
+import { createSupabaseBearerClient, createSupabaseRequestClient } from "./auth/supabase-auth";
+import { createSupabaseAgentGrants } from "./auth/supabase-agent-grants";
 import type { AppConfig } from "../config/config";
 import type { ServerDependencies } from "./dependencies";
 import { createErrorHandler } from "./middleware/error-handler";
@@ -83,6 +84,9 @@ export function createServerDependencies(
     ...dailyStatsWiring(config, clock),
     createSupabaseClient: (req: Request, res: Response): SupabaseClient =>
       createSupabaseRequestClient(req, res, config.auth),
+    createAgentSupabaseClient: (accessToken) =>
+      createSupabaseBearerClient(accessToken, config.auth),
+    createAgentGrants: createSupabaseAgentGrants,
     createOwnerStorage: (client, ownerId) => createSupabaseOwnerStorage(client, ownerId, cipher),
     revokeYahooGrant: (refreshToken) =>
       revokeYahooToken(

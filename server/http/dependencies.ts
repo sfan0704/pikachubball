@@ -10,6 +10,7 @@ import type { YahooClientProvider } from "./request-context";
 import type { DailyStatsSource } from "../fantasy/daily-stats-source";
 import type { ProjectionSource } from "../fantasy/projection-source";
 import type { Features } from "../../shared/api/account";
+import type { AgentGrants } from "./auth/supabase-agent-grants";
 
 /**
  * Everything the composition root builds and hands to routes, middleware and
@@ -22,6 +23,10 @@ export interface ServerDependencies {
   readonly clock: Clock;
   /** A Supabase client acting as the request's user. */
   createSupabaseClient(req: Request, res: Response): SupabaseClient;
+  /** A Supabase client acting as an agent token's user, from the token alone. */
+  createAgentSupabaseClient(accessToken: string): SupabaseClient;
+  /** The agent grants of the user a browser client is signed in as. */
+  createAgentGrants(client: SupabaseClient): AgentGrants;
   /** Owner-scoped storage for one signed-in user. */
   createOwnerStorage(client: SupabaseClient, ownerId: string): OwnerScopedStorage;
   /** A Yahoo API client for one user, reading tokens from their storage; `onRequest` runs for each HTTP attempt. */

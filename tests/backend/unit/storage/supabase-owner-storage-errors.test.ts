@@ -141,15 +141,22 @@ describe("openRequest failures", () => {
   });
 
   it("does not read ahead a league when no league was opened", async () => {
-    const { client, fromCalls } = fakeClient({
-      rpc: async () => ({ data: accessPayload({ owns_league: true }), error: null }),
-      table: () => ({ data: [], error: null }),
+    const { client, rpcCalls } = fakeClient({
+      rpc: async (_fn, params) => ({
+        data: accessPayload({
+          owns_league: (params as { p_league_key: string | null }).p_league_key ? false : null,
+        }),
+        error: null,
+      }),
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
     await storage.openRequest(null);
 
     await expect(storage.ownsLeague(LEAGUE)).resolves.toBe(false);
-    expect(fromCalls).toContain("user_leagues");
+    expect(rpcCalls).toEqual([
+      ["load_request_access", { p_league_key: null }],
+      ["load_request_access", { p_league_key: LEAGUE }],
+    ]);
   });
 });
 
@@ -221,9 +228,11 @@ describe("saveYahooToken guards", () => {
 });
 
 describe("getYahooToken from the database", () => {
-  it("decrypts the stored row and converts a string expiry", async () => {
-    const { client } = fakeClient({
-      table: () => ({ data: connectionRow({ token_expires_at: "1800000000" }), error: null }),
+  const { owner_id: _owner, ...connection } = connectionRow();
+
+  it("decrypts the caller's tokens from the access check", async () => {
+    const { client, fromCalls } = fakeClient({
+      rpc: async () => ({ data: accessPayload({ connection }), error: null }),
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
 
@@ -234,11 +243,12 @@ describe("getYahooToken from the database", () => {
       expiresAt: 1_800_000_000,
       version: 1,
     });
+    expect(fromCalls).toEqual([]);
   });
 
-  it("reports no token when no row is stored", async () => {
+  it("reports no token when none is stored", async () => {
     const { client } = fakeClient({
-      table: () => ({ data: null, error: null }),
+      rpc: async () => ({ data: accessPayload({ connection: null }), error: null }),
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
 
@@ -247,22 +257,23 @@ describe("getYahooToken from the database", () => {
 
   it("reports a read error", async () => {
     const { client } = fakeClient({
-      table: () => ({ data: null, error: { code: "PGRST001", message: "boom" } }),
+      rpc: async () => ({ data: null, error: { code: "PGRST001", message: "boom" } }),
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
 
     await expect(storage.getYahooToken(OWNER_A)).rejects.toThrow(
-      "Supabase connection read failed (PGRST001)"
+      "Supabase request access read failed (PGRST001)"
     );
   });
 
-  it("rejects a row owned by someone else", async () => {
+  it("reads no tokens and no league for a session that has ended", async () => {
     const { client } = fakeClient({
-      table: () => ({ data: connectionRow({ owner_id: OWNER_B }), error: null }),
+      rpc: async () => ({ data: { active: false }, error: null }),
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
 
-    await expect(storage.getYahooToken(OWNER_A)).rejects.toThrow(/foreign user id/);
+    await expect(storage.getYahooToken(OWNER_A)).resolves.toBeUndefined();
+    await expect(storage.ownsLeague(LEAGUE)).resolves.toBe(false);
   });
 });
 
@@ -491,7 +502,7 @@ describe("deleteAccount", () => {
 describe("createSupabaseOwnerStorage", () => {
   it("builds storage bound to the given owner", async () => {
     const { client } = fakeClient({
-      table: () => ({ data: null, error: null }),
+      rpc: async () => ({ data: accessPayload({ connection: null }), error: null }),
     });
     const storage = createSupabaseOwnerStorage(client, OWNER_A, cipher);
 

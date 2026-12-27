@@ -11,6 +11,8 @@ const playerList = (players: readonly string[]) => [...players].sort().join(",")
 /** One key per kind of server data, mirroring the API paths, so invalidating a prefix covers what hangs under it. */
 export const queryKeys = {
   me: ["me"] as const,
+  agents: ["me", "agents"] as const,
+  authorization: (authorizationId: string) => ["oauth", "authorizations", authorizationId] as const,
   leagues: ["leagues"] as const,
   leagueScopes: (leagueKey: string) => [...league(leagueKey), "scope"] as const,
   leagueScope: (leagueKey: string, scope: LeagueScope) =>
