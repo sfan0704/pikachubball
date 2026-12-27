@@ -50,7 +50,8 @@ export const AGENT_RULES =
   "Rules: values are keyed by the league's own category stat ids (see each result's categories). " +
   "A missing value is null with a reason (no-game, did-not-play, not-yet-played, unavailable), never 0. " +
   "Games left count starting-slot games only; bench and IL games never count. " +
-  "Ratio categories (FG%, FT%, A/T) are total numerator over total denominator, never an average of ratios. " +
+  "Ratio categories (those with a ratio in categories, such as FG%, FT%, 3PT% and A/T) are total " +
+  "numerator over total denominator, never an average of ratios. " +
   "Ranks are competition ranks: ties share a rank and the next rank is skipped (1, 1, 3). " +
   "Days are US Eastern dates. " +
   "Every result carries source and fetchedAt, the time of the oldest Yahoo read in it. " +
