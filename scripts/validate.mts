@@ -117,7 +117,7 @@ function missing(prerequisite: Prerequisite): string | undefined {
   // A locally installed Chrome (PW_CHANNEL=chrome) stands in for Playwright's Chromium.
   if (process.env.PW_CHANNEL) return undefined;
   try {
-    const { chromium } = createRequire(import.meta.url)("playwright") as {
+    const { chromium } = createRequire(import.meta.url)("@playwright/test") as {
       chromium: { executablePath(): string };
     };
     return existsSync(chromium.executablePath())
