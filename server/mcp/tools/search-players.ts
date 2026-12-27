@@ -1,0 +1,272 @@
+import { z } from "zod";
+import {
+  playerListQuerySchema,
+  statPeriodSchema,
+  type PlayerListResponse,
+  type PlayerStatsResponse,
+} from "../../../shared/api/daily-stats";
+import { leagueKeySchema, nbaTeamSchema } from "../../../shared/api/daily-stats-values";
+import { ValidationError } from "../../../shared/api/errors";
+import {
+  FIRST_PAGE,
+  fillPage,
+  MAX_YAHOO_PAGES,
+  PLAYER_PAGE_SIZE,
+  perGameAverages,
+  scheduleByTeam,
+  type FilledPage,
+  type LeagueCategory,
+  type PageCursor,
+  type TeamSchedule,
+} from "../../../shared/domain";
+import {
+  getPlayerStats,
+  getSchedule,
+  getWeeks,
+  listPlayers,
+  type DailyStatsAccess,
+} from "../../services/daily-stats-service";
+import { getLeagueScope } from "../../services/league-scope-service";
+import { requireAgentLeague } from "../agent-access";
+import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import { categoriesOut, categoryValues, withSource } from "../tool-values";
+
+type ListedPlayer = PlayerListResponse["players"][number];
+
+const input = {
+  leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
+  status: z
+    .enum(["available", "waivers", "owned"])
+    .default("available")
+    .describe("available: free agents and waivers; waivers: only waivers; owned: on a team"),
+  position: playerListQuerySchema.shape.position.describe(
+    "An eligible position: PG, SG, G, SF, PF, F or C"
+  ),
+  nbaTeam: nbaTeamSchema.optional().describe("An NBA team abbreviation, for example PHI"),
+  search: playerListQuerySchema.shape.search.describe("Part of a player's name"),
+  minGamesLeft: z
+    .number()
+    .int()
+    .min(0)
+    .max(7)
+    .optional()
+    .describe("At least this many NBA games left this scoring week"),
+  playsTonight: z
+    .boolean()
+    .optional()
+    .describe("Only players whose NBA team plays today (US Eastern)"),
+  playsTomorrow: z.boolean().optional().describe("Only players whose NBA team plays tomorrow"),
+  period: statPeriodSchema
+    .default("season")
+    .describe("Which per-game averages: season, last7 or last30 (both end yesterday)"),
+  sort: z
+    .union([z.literal("rank"), z.string().regex(/^\d+$/, "must be rank or a category stat id")])
+    .default("rank")
+    .describe(
+      "rank (Yahoo's rank this season) or a category stat id, which reorders the page by that average"
+    ),
+  page: z
+    .string()
+    .regex(/^\d+:\d+$/, "must be a nextPage value from an earlier call")
+    .optional()
+    .describe("nextPage from the previous call, for the next 25"),
+};
+
+type SearchInput = z.infer<z.ZodObject<typeof input>>;
+
+function cursorOf(page: string | undefined): PageCursor {
+  if (page === undefined) {
+    return FIRST_PAGE;
+  }
+  const [start, skip] = page.split(":").map(Number);
+  if (start % PLAYER_PAGE_SIZE !== 0) {
+    throw new ValidationError("page must be a nextPage value from an earlier call");
+  }
+  return { start, skip };
+}
+
+function needsSchedule({ minGamesLeft, playsTonight, playsTomorrow }: SearchInput): boolean {
+  return (minGamesLeft ?? 0) > 0 || playsTonight === true || playsTomorrow === true;
+}
+
+/** Whether an NBA team's players pass the filters Yahoo can't apply; a team the schedule misses fails any schedule filter. */
+function teamPasses(nbaTeam: string, schedule: TeamSchedule | undefined, search: SearchInput) {
+  if (search.nbaTeam !== undefined && nbaTeam !== search.nbaTeam) {
+    return false;
+  }
+  if (!needsSchedule(search)) {
+    return true;
+  }
+  return (
+    schedule !== undefined &&
+    schedule.gamesLeftThisWeek >= (search.minGamesLeft ?? 0) &&
+    (search.playsTonight !== true || schedule.tonight) &&
+    (search.playsTomorrow !== true || schedule.tomorrow)
+  );
+}
+
+/** Each NBA team's games this scoring week, tonight and tomorrow; empty outside a scoring week. */
+async function schedules(context: ToolContext, access: DailyStatsAccess, leagueKey: string) {
+  const [schedule, weeks] = await Promise.all([
+    getSchedule(access, leagueKey),
+    getWeeks(access, leagueKey),
+  ]);
+  const today = context.today();
+  const week = weeks.weeks.find(({ start, end }) => start <= today && today <= end);
+  const byTeam: ReadonlyMap<string, TeamSchedule> = week
+    ? scheduleByTeam(schedule.teams, {
+        now: context.clock.now(),
+        timeZone: "America/New_York",
+        week,
+      })
+    : new Map();
+  return { byTeam, fetchedAt: [schedule.fetchedAt, weeks.fetchedAt] };
+}
+
+/** Reads Yahoo's pages from the cursor until the filled page is known, at most 8 pages. */
+async function filledPage(
+  access: DailyStatsAccess,
+  search: SearchInput,
+  passes: (row: ListedPlayer) => boolean,
+  maxPages: number
+): Promise<{ page: FilledPage<ListedPlayer>; fetchedAt: string[] }> {
+  const cursor = cursorOf(search.page);
+  const pages: PlayerListResponse[] = [];
+  for (;;) {
+    const result = fillPage(pages, cursor, passes, maxPages);
+    if (result.kind === "filled") {
+      return { page: result.page, fetchedAt: pages.map((page) => page.fetchedAt) };
+    }
+    const more = await Promise.all(
+      Array.from({ length: result.pages - pages.length }, (_, index) =>
+        listPlayers(access, search.leagueKey, {
+          status: search.status,
+          position: search.position,
+          search: search.search,
+          sort: "actualRank",
+          start: cursor.start + (pages.length + index) * PLAYER_PAGE_SIZE,
+        })
+      )
+    );
+    pages.push(...more);
+  }
+}
+
+/** The page reordered by one category's average, best first; unknown averages go last. */
+function sortedBy<T extends { averages: Readonly<Record<string, number | null>> }>(
+  rows: readonly T[],
+  category: LeagueCategory | undefined
+): T[] {
+  if (category === undefined) {
+    return [...rows];
+  }
+  const value = (row: T) => row.averages[category.statId] ?? null;
+  const better = category.direction === "higher" ? -1 : 1;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const [x, y] = [value(a.row), value(b.row)];
+      if (x === null || y === null) {
+        return (x === null ? 1 : 0) - (y === null ? 1 : 0) || a.index - b.index;
+      }
+      return better * (x - y) || a.index - b.index;
+    })
+    .map(({ row }) => row);
+}
+
+function ownerOf(ownership: ListedPlayer["ownership"]) {
+  return ownership.kind === "team"
+    ? { kind: "team", teamKey: ownership.teamKey, teamName: ownership.teamName }
+    : ownership;
+}
+
+/** The page's rows with their period averages and schedule, in the order asked for. */
+function rowsOut(
+  page: FilledPage<ListedPlayer>,
+  stats: PlayerStatsResponse | null,
+  byTeam: ReadonlyMap<string, TeamSchedule>,
+  { categories, sort }: { categories: readonly LeagueCategory[]; sort: string }
+) {
+  const rows = page.rows.map(({ player, ownership, rostered, rank }) => {
+    const totals = stats?.players.find((entry) => entry.playerKey === player.playerKey);
+    const schedule = byTeam.get(player.nbaTeam);
+    return {
+      playerKey: player.playerKey,
+      name: player.name,
+      nbaTeam: player.nbaTeam,
+      positions: player.positions,
+      injury: player.injuryToday,
+      owner: ownerOf(ownership),
+      rostered: {
+        percent: rostered.percent,
+        underOnePercent: rostered.percent === null,
+        change: rostered.change,
+      },
+      yahooRank: rank,
+      gamesPlayed: totals?.gamesPlayed ?? null,
+      averages: totals ? perGameAverages(totals, categories) : {},
+      schedule: schedule
+        ? {
+            gamesLeftThisWeek: schedule.gamesLeftThisWeek,
+            gamesThisWeek: schedule.gamesThisWeek,
+            playsTonight: schedule.tonight,
+            playsTomorrow: schedule.tomorrow,
+          }
+        : null,
+    };
+  });
+  return sortedBy(
+    rows,
+    categories.find((category) => category.statId === sort)
+  ).map((row) => ({ ...row, averages: categoryValues(row.averages, categories) }));
+}
+
+/** `search_players`: one page of the league's player pool, filtered and with per-game averages. */
+export const searchPlayersTool = defineTool({
+  name: "search_players",
+  title: "Search the league's players",
+  description:
+    "Up to 25 players of the league's pool in Yahoo's rank order, as the Players screen pages " +
+    "them: playerKey, name, NBA team, positions, injury, owner (a team, waivers with the day " +
+    "they clear, or free agent), Yahoo-wide rostered % and its change this week, Yahoo rank, " +
+    "per-game averages in the league's categories for the period, and NBA games left this " +
+    "scoring week, tonight and tomorrow. Filters on NBA team, games left, tonight and " +
+    "tomorrow read up to 8 Yahoo pages to fill the page. Pass nextPage back as page for more. " +
+    AGENT_RULES,
+  input,
+  async run(search, context) {
+    const checked = await requireAgentLeague(context, search.leagueKey);
+    const access = context.dailyStats();
+    const [table, { byTeam, fetchedAt }] = await Promise.all([
+      getLeagueScope(context.storage, context.leagues, checked.leagueKey, "current"),
+      schedules(context, access, checked.leagueKey),
+    ]);
+    if (needsSchedule(search) && byTeam.size === 0) {
+      throw new ValidationError(
+        "No scoring week is in progress, so games left, tonight and tomorrow can't be told"
+      );
+    }
+    const anyTeamFits = [...byTeam].some(([team, schedule]) => teamPasses(team, schedule, search));
+    const maxPages = needsSchedule(search) && !anyTeamFits ? 1 : MAX_YAHOO_PAGES;
+    const passes = (row: ListedPlayer) =>
+      teamPasses(row.player.nbaTeam, byTeam.get(row.player.nbaTeam), search);
+    const filled = await filledPage(access, search, passes, maxPages);
+    const keys = filled.page.rows.map((row) => row.player.playerKey);
+    const stats =
+      keys.length === 0
+        ? null
+        : await getPlayerStats(access, checked.leagueKey, search.period, keys);
+    const categories = table.settings.categories;
+    return withSource(
+      [table.fetchedAt, ...fetchedAt, ...filled.fetchedAt, ...(stats ? [stats.fetchedAt] : [])],
+      {
+        leagueKey: checked.leagueKey,
+        period: search.period,
+        categories: categoriesOut(categories),
+        yahooPositions: { first: filled.page.first, last: filled.page.last },
+        players: rowsOut(filled.page, stats, byTeam, { categories, sort: search.sort }),
+        nextPage: filled.page.next ? `${filled.page.next.start}:${filled.page.next.skip}` : null,
+      }
+    );
+  },
+});

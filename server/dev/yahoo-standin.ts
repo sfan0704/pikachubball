@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { DailyStatsRecordings } from "./yahoo-standin-daily-stats";
+import { userBody } from "./yahoo-standin-user";
 import { leagueFixtures, STAND_IN_LEAGUES, type LeagueFixtures } from "./yahoo-standin-leagues";
 
 /** How the stand-in answers Fantasy API requests. */
@@ -147,7 +148,9 @@ class StandIn {
       return send(res, failure[0], failure[1], failure[2]);
     }
     const body =
-      recorded(path, this.fixtures) ?? this.dailyStats.body(path.replace(/^\/fantasy\/v2/, ""));
+      recorded(path, this.fixtures) ??
+      userBody(path, req.headers.authorization) ??
+      this.dailyStats.body(path.replace(/^\/fantasy\/v2/, ""));
     send(res, body ? 200 : 404, body ?? { error: "not recorded", path });
   }
 

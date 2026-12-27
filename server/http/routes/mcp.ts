@@ -2,13 +2,15 @@ import type { Express, NextFunction, Request, RequestHandler, Response } from "e
 import { ForbiddenError } from "../../../shared/api/errors";
 import { AUTH_NO_STORE_HEADERS } from "../auth/supabase-auth";
 import { asyncHandler } from "../middleware/error-handler";
-import { handleMcpRequest } from "../../mcp/mcp-endpoint";
+import type { AgentToolDependencies } from "../../mcp/agent-tool";
+import { createMcpHandler } from "../../mcp/mcp-endpoint";
 
 /** What the agent connector's routes need. */
 export interface McpRouteDependencies {
   readonly appOrigin: string;
   readonly supabaseUrl: string;
   readonly requireAgentAuth: RequestHandler;
+  readonly tools: AgentToolDependencies;
 }
 
 /** The protected-resource metadata (RFC 9728) agents read to find where to sign in. */
@@ -42,7 +44,7 @@ function refuseForeignOrigin(appOrigin: string): RequestHandler {
  */
 export function registerMcpRoutes(
   app: Express,
-  { appOrigin, supabaseUrl, requireAgentAuth }: McpRouteDependencies
+  { appOrigin, supabaseUrl, requireAgentAuth, tools }: McpRouteDependencies
 ): void {
   const metadata = protectedResourceMetadata(appOrigin, supabaseUrl);
   // Public and holds no secret; agents that run in a browser (MCP Inspector) read it cross-site.
@@ -58,7 +60,7 @@ export function registerMcpRoutes(
     "/mcp",
     refuseForeignOrigin(appOrigin),
     requireAgentAuth,
-    asyncHandler(handleMcpRequest)
+    asyncHandler(createMcpHandler(tools))
   );
   // Stateless: no server-sent stream to open and no session to end.
   app.all("/mcp", (_req, res) => {

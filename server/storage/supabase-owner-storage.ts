@@ -294,11 +294,17 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     }
   }
 
+  /**
+   * Answered from the last check of the same league in this request, so an
+   * agent tool that reads many weeks of one league checks it once.
+   */
   async ownsLeague(leagueKey: string): Promise<boolean> {
     if (this.readAhead.league?.leagueKey === leagueKey) {
       return this.readAhead.league.owned;
     }
-    return (await this.loadAccess(leagueKey))?.owns_league === true;
+    const owned = (await this.loadAccess(leagueKey))?.owns_league === true;
+    this.readAhead.league = { leagueKey, owned };
+    return owned;
   }
 }
 

@@ -32,4 +32,5 @@ done
 curl -sf "$BASE/api/health" >/dev/null || { echo "The stack did not start; see $LOG" >&2; exit 1; }
 
 LOAD_BASE_URL="$BASE" LOAD_STANDIN_URL="http://127.0.0.1:$WORKSPACE_LOAD_STANDIN_PORT" \
+  LOAD_SUPABASE_URL="http://127.0.0.1:$WORKSPACE_SUPABASE_API_PORT" \
   npx tsx scripts/load-test.ts

@@ -7,17 +7,23 @@
 // (docs/reference/daily-stats-retrieval.md).
 import { SEED_LEAGUE_KEY, seedUsers, type SeedUser } from "../server/dev/seed-users";
 import { seasonWeekScopes } from "../shared/domain/season-weeks";
+import { LoadAgent } from "./load-agents";
 
 // scripts/load-test.sh passes this workspace's ports (scripts/workspace.mts).
 const BASE = process.env.LOAD_BASE_URL ?? "";
 const STANDIN = process.env.LOAD_STANDIN_URL ?? "";
+const SUPABASE = process.env.LOAD_SUPABASE_URL ?? "";
 const USERS = 14;
 const TARGET_MS = 2000;
 // A browser opens at most 6 connections to one host over HTTP/1.1, as the local
 // app serves, so each user has at most 6 requests in flight, as many as Matchup Week asks for.
 const CONNECTIONS_PER_USER = 6;
 
-if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE) || !/^http:\/\/127\.0\.0\.1:/.test(STANDIN)) {
+if (
+  !/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE) ||
+  !/^http:\/\/127\.0\.0\.1:/.test(STANDIN) ||
+  !/^http:\/\/127\.0\.0\.1:/.test(SUPABASE)
+) {
   throw new Error("The load test only runs against a local app and the local Yahoo stand-in");
 }
 
@@ -70,6 +76,12 @@ class Session {
       this.inFlight -= 1;
       this.waiting.shift()?.();
     }
+  }
+
+  /** Any request to the app as the signed-in user, outside the connection count. */
+  send(path: string, init: RequestInit): Promise<Response> {
+    const cookie = [...this.cookies].map(([n, v]) => `${n}=${v}`).join("; ");
+    return fetch(`${BASE}${path}`, { ...init, headers: { ...init.headers, Cookie: cookie } });
   }
 
   get teamKey(): string {
@@ -308,6 +320,55 @@ async function dailyStatsPhases(sessions: Session[]): Promise<PhaseResult[]> {
   ];
 }
 
+/**
+ * Each manager's agent asking what an agent asks first: the leagues, this
+ * week's matchup today, the season standings and the free agents. Every tool
+ * looks up the user's own team from Yahoo (2 calls), since agent tokens can't
+ * read the stored leagues.
+ */
+async function agentPhases(sessions: Session[]): Promise<PhaseResult[]> {
+  const agents = new Map<Session, LoadAgent>();
+  for (const session of sessions) {
+    agents.set(session, await LoadAgent.connect(BASE, SUPABASE, session));
+  }
+  const agent = (session: Session) => {
+    const found = agents.get(session);
+    if (found === undefined) {
+      throw new Error("Every session connects an agent first");
+    }
+    return found;
+  };
+  const n = sessions.length;
+  const leagueKey = SEED_LEAGUE_KEY;
+  const [AGENT_MATCHUP, AGENT_SEASON, AGENT_PLAYERS] = [7, 11, 7];
+  return [
+    await phase("agent list_leagues (3)", sessions, 3 * n, false, (s) =>
+      agent(s).call("list_leagues", {})
+    ),
+    await phase(
+      `agent get_matchup today (${AGENT_MATCHUP})`,
+      sessions,
+      AGENT_MATCHUP * n,
+      false,
+      (s) => agent(s).call("get_matchup", { leagueKey })
+    ),
+    await phase(
+      `agent get_standings season (${AGENT_SEASON})`,
+      sessions,
+      AGENT_SEASON * n,
+      false,
+      (s) => agent(s).call("get_standings", { leagueKey })
+    ),
+    await phase(
+      `agent search_players (${AGENT_PLAYERS})`,
+      sessions,
+      AGENT_PLAYERS * n,
+      false,
+      (s) => agent(s).call("search_players", { leagueKey })
+    ),
+  ];
+}
+
 async function main(): Promise<void> {
   await fetch(`${STANDIN}/__scenario`, {
     method: "POST",
@@ -339,6 +400,7 @@ async function main(): Promise<void> {
 
   results.push(...(await dailyStatsPhases(sessions)));
   results.push(...(await playersPhases(sessions)));
+  results.push(...(await agentPhases(sessions)));
 
   let failed = false;
   console.log(`${USERS} users at once; target ${TARGET_MS} ms per league view\n`);

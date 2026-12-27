@@ -15,19 +15,19 @@ import { registerDevRoutes } from "./dev";
 import { registerLeagueRoutes } from "./leagues";
 import { registerMcpRoutes } from "./mcp";
 import { registerMeRoutes } from "./me";
+import { AgentCallLimit } from "../../mcp/agent-call-limit";
 
 /** Register all application routes, building each controller from the dependencies. */
 export function registerRoutes(app: Express, dependencies: ServerDependencies): void {
   const { config, createSupabaseClient } = dependencies;
   const requireAuth = createRequireAuth(dependencies);
+  const skipLimits = config.nodeEnv === "development" || config.localStack;
   const {
     auth: authLimiter,
     data: dataLimiter,
     leagueRefresh: leagueRefreshLimiter,
     agentSettings: agentSettingsLimiter,
-  } = createRateLimiters({
-    skip: config.nodeEnv === "development" || config.localStack,
-  });
+  } = createRateLimiters({ skip: skipLimits });
 
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok", service: "pikachubball", commit: config.buildId });
@@ -55,6 +55,15 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     appOrigin: config.auth.appOrigin,
     supabaseUrl: config.auth.supabaseUrl,
     requireAgentAuth: createRequireAgentAuth(dependencies),
+    tools: {
+      appOrigin: config.auth.appOrigin,
+      callLimit: new AgentCallLimit(
+        () => dependencies.clock.now(),
+        skipLimits ? Number.POSITIVE_INFINITY : undefined
+      ),
+      createFantasyDataSource: dependencies.createFantasyDataSource,
+      createDailyStatsSource: dependencies.createDailyStatsSource,
+    },
   });
   registerDailyStatsRoutes(app, {
     requireAuth,
