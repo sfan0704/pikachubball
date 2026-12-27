@@ -10,7 +10,10 @@ import { jsonResponse } from "../../support/fetch";
 
 const ID = "4xtrupa6wugcofkvd2bhefcdy5p2fju3";
 const auth = vi.hoisted(() => ({
-  state: { user: { id: "u1" } as { id: string } | null, isLoading: false },
+  state: {
+    user: { id: "u1", displayName: "Howard" } as { id: string; displayName: string | null } | null,
+    isLoading: false,
+  },
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth.state }));
 
@@ -41,7 +44,7 @@ function serve(details: unknown, status = 200) {
 const PENDING = { status: "pending", agentName: "Claude", redirectHost: "claude.ai" };
 
 beforeEach(() => {
-  auth.state = { user: { id: "u1" }, isLoading: false };
+  auth.state = { user: { id: "u1", displayName: "Howard" }, isLoading: false };
   assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
 });
 
@@ -60,6 +63,25 @@ describe("ConsentPage", () => {
     ).toBeVisible();
     expect(screen.getByText(/nothing else/)).toHaveTextContent("can't change anything");
     expect(screen.getByText("claude.ai")).toBeVisible();
+  });
+
+  it("says whose page it is and which Yahoo account is signed in", async () => {
+    serve(PENDING);
+    open();
+
+    expect(await screen.findByText(/Signed in with Yahoo as/)).toHaveTextContent(
+      "Signed in with Yahoo as Howard."
+    );
+    expect(screen.getByText("Pikachu Basketball")).toBeVisible();
+  });
+
+  it("leaves the account line out when Yahoo gave no name", async () => {
+    auth.state = { user: { id: "u1", displayName: null }, isLoading: false };
+    serve(PENDING);
+    open();
+
+    await screen.findByRole("button", { name: "Allow" });
+    expect(screen.queryByText(/Signed in with Yahoo as/)).toBeNull();
   });
 
   it.each([

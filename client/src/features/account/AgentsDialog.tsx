@@ -1,16 +1,10 @@
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
 import type { ConnectedAgent } from "@shared/api/agents";
 import { useAgents, useDisconnectAgent } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeError } from "@/features/league/error-screens";
-
-/** The address agents connect to: this app's own `/mcp`. */
-function serverUrl(): string {
-  return `${window.location.origin}/mcp`;
-}
+import { ConnectAgent } from "./ConnectAgent";
 
 /** "Dec 27, 2026", in the US Eastern days the rest of the app uses. */
 function allowedOn(iso: string): string {
@@ -20,57 +14,6 @@ function allowedOn(iso: string): string {
     year: "numeric",
     timeZone: "America/New_York",
   });
-}
-
-/** The server URL with a copy button, and the three steps to connect an agent. */
-function ConnectSteps() {
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
-  const url = serverUrl();
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied("yes");
-    } catch {
-      setCopied("failed");
-    }
-  };
-  return (
-    <section aria-labelledby="agents-connect" className="space-y-2">
-      <h3 id="agents-connect" className="text-sm font-semibold">
-        Connect an agent
-      </h3>
-      <div className="flex items-center gap-2">
-        <code
-          className="min-w-0 flex-1 truncate rounded-lg border bg-muted px-3 py-2 text-sm"
-          data-testid="agents-server-url"
-        >
-          {url}
-        </code>
-        <Button
-          variant="outline"
-          className="h-11 shrink-0"
-          aria-label="Copy server URL"
-          onClick={() => void copy()}
-        >
-          {copied === "yes" ? (
-            <Check className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Copy className="h-4 w-4" aria-hidden="true" />
-          )}
-          Copy
-        </Button>
-      </div>
-      <p role="status" className="text-xs text-muted-foreground">
-        {copied === "yes" && "Copied."}
-        {copied === "failed" && "Couldn't copy. Select the address and copy it yourself."}
-      </p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm">
-        <li>In your agent, add a custom connector with this URL.</li>
-        <li>When it opens Pikachu, sign in with Yahoo if asked.</li>
-        <li>Choose Allow.</li>
-      </ol>
-    </section>
-  );
 }
 
 /** One connected agent, with its Disconnect button. */
@@ -89,7 +32,7 @@ function AgentRow({ agent }: { agent: ConnectedAgent }) {
       </div>
       <Button
         variant="outline"
-        className="h-11 shrink-0"
+        className="h-11 shrink-0 border-destructive/40 text-destructive"
         aria-label={`Disconnect ${agent.name}`}
         disabled={disconnect.isPending}
         onClick={() => disconnect.mutate(agent.clientId)}
@@ -158,6 +101,11 @@ export function AgentsDialog({
       <DialogContent
         data-testid="agents-dialog"
         className="gap-4"
+        // Focus the window, not its scrolling body, whose focus ring would outline the whole window.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();
@@ -170,7 +118,7 @@ export function AgentsDialog({
             Agents can only read; they can&apos;t change anything.
           </DialogDescription>
         </div>
-        <ConnectSteps />
+        <ConnectAgent />
         <ConnectedAgents open={open} />
       </DialogContent>
     </Dialog>

@@ -138,6 +138,18 @@ describe("grants are each user's own", () => {
 });
 
 describe("ending an agent's access", () => {
+  it("Disconnect leaves the user's other agent working (FAN-180)", async () => {
+    const other = await signInAgent(ownerA.client, "Second agent of A");
+    const { error } = await ownerA.client.auth.oauth.revokeGrant({ clientId: other.clientId });
+    expect(error).toBeNull();
+
+    await expect(agentStorage(ownerA, other.accessToken).openRequest(null)).rejects.toThrow(
+      /no longer active/
+    );
+    expect((await refreshAgent(other)).status).toBe(400);
+    await expect(agentStorage(ownerA, agentA.accessToken).openRequest(null)).resolves.toBeDefined();
+  });
+
   it("Disconnect fails the agent's next request and its refresh", async () => {
     const { error } = await ownerB.client.auth.oauth.revokeGrant({ clientId: agentB.clientId });
     expect(error).toBeNull();
