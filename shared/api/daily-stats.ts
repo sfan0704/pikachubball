@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { daysBetween } from "../domain/nba-date";
+import { PLAYER_PAGE_SIZE } from "../domain/page-fill";
 import {
   dailyPlayerSchema,
   dateSchema,
@@ -84,8 +85,7 @@ export const playerStatsRequestSchema = z
     path: ["players"],
   });
 
-/** Yahoo lists 25 players a page. */
-export const PLAYER_PAGE_SIZE = 25;
+export { PLAYER_PAGE_SIZE };
 
 /** The query of `GET /api/leagues/:key/players`. */
 export const playerListQuerySchema = z.object({

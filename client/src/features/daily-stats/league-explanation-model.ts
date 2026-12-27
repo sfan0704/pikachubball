@@ -1,5 +1,6 @@
 import {
   luckSteps,
+  officialRecords,
   resultsPlayed,
   winPercentage,
   winPercentageRanks,
@@ -12,13 +13,7 @@ import {
 } from "@shared/domain";
 import { categoryLabel, UNAVAILABLE } from "@/features/league/categories";
 import { teamCells } from "./league-board-model";
-import {
-  luckText,
-  officialRecords,
-  ordinal,
-  recordText,
-  skippedThisWeek,
-} from "./league-standings-model";
+import { luckText, ordinal, recordText, skippedThisWeek } from "./league-standings-model";
 
 /** One box of the team sheet's strip: Standing, All-play, Per game, Luck, or This week when it was skipped. */
 export interface SummaryItem {
