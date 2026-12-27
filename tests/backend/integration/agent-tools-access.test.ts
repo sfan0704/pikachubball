@@ -30,6 +30,7 @@ const LEAGUE_TOOLS: [string, Record<string, unknown>][] = [
   ["search_players", { leagueKey: OTHER_LEAGUE }],
   ["get_standings", { leagueKey: OTHER_LEAGUE }],
   ["get_nba_schedule", { leagueKey: OTHER_LEAGUE }],
+  ["get_draft_results", { leagueKey: OTHER_LEAGUE }],
 ];
 
 describe("isolation", () => {

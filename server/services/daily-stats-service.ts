@@ -81,6 +81,11 @@ export function getDraft(access: DailyStatsAccess, key: string) {
   return readInLeague(access, key, (source) => source.getDraft(key));
 }
 
+/** Each listed player's name, read in calls of 25. */
+export function getPlayerNames(access: DailyStatsAccess, key: string, players: readonly string[]) {
+  return readInLeague(access, key, (source) => source.getPlayerNames(key, players));
+}
+
 /** D10: the season's scoring weeks. */
 export function getWeeks(access: DailyStatsAccess, key: string) {
   return readInLeague(access, key, (source) => source.getWeeks(key));
