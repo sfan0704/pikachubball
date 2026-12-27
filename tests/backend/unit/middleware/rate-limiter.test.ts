@@ -3,6 +3,7 @@ import express from "express";
 import request from "supertest";
 import {
   createRateLimiters,
+  AGENT_SETTINGS_REQUESTS_PER_MINUTE,
   DATA_REQUESTS_PER_MINUTE,
   LEAGUE_REFRESHES_PER_MINUTE,
 } from "../../../../server/http/middleware/rate-limiter";
@@ -49,7 +50,7 @@ describe("createRateLimiters", () => {
 
 describe("per-user limiters", () => {
   /** An app where the `x-user` header stands in for the signed-in user. */
-  function userApp(limits: { data?: number; leagueRefresh?: number }) {
+  function userApp(limits: { data?: number; leagueRefresh?: number; agentSettings?: number }) {
     const app = express();
     app.use(createRequestScope(buildTestDependencies()));
     app.use((req, _res, next) => {
@@ -62,6 +63,7 @@ describe("per-user limiters", () => {
     const limiters = createRateLimiters({ skip: false, limits });
     app.get("/data", limiters.data, (_req, res) => res.json({ ok: true }));
     app.get("/refresh", limiters.leagueRefresh, (_req, res) => res.json({ ok: true }));
+    app.get("/agents", limiters.agentSettings, (_req, res) => res.json({ ok: true }));
     app.use(createErrorHandler({ logger: silentLogger, exposeErrorDetails: false }));
     return app;
   }
@@ -112,9 +114,23 @@ describe("per-user limiters", () => {
     await request(app).get("/refresh").set("x-user", "alice").expect(200);
   });
 
-  it("applies the documented defaults: 60 data requests and 1 refresh a minute", () => {
+  it("limits agent settings requests per user, apart from data requests", async () => {
+    const app = userApp({ agentSettings: 2, data: 1 });
+    await request(app).get("/data").set("x-user", "alice").expect(200);
+    await request(app).get("/agents").set("x-user", "alice").expect(200);
+    await request(app).get("/agents").set("x-user", "alice").expect(200);
+
+    const limited = await request(app).get("/agents").set("x-user", "alice");
+
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ code: "RATE_LIMITED" });
+    await request(app).get("/agents").set("x-user", "bob").expect(200);
+  });
+
+  it("applies the documented defaults: 60 data requests, 1 refresh and 30 agent settings requests a minute", () => {
     expect(DATA_REQUESTS_PER_MINUTE).toBe(60);
     expect(LEAGUE_REFRESHES_PER_MINUTE).toBe(1);
+    expect(AGENT_SETTINGS_REQUESTS_PER_MINUTE).toBe(30);
   });
 
   it("applies no limit when skipped", async () => {

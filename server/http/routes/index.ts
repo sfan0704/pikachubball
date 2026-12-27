@@ -24,6 +24,7 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     auth: authLimiter,
     data: dataLimiter,
     leagueRefresh: leagueRefreshLimiter,
+    agentSettings: agentSettingsLimiter,
   } = createRateLimiters({
     skip: config.nodeEnv === "development" || config.localStack,
   });
@@ -45,7 +46,11 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     requireAuth,
     controller: createAccountController(dependencies),
   });
-  registerAgentRoutes(app, { requireAuth, controller: createAgentsController(dependencies) });
+  registerAgentRoutes(app, {
+    requireAuth,
+    agentSettingsLimiter,
+    controller: createAgentsController(dependencies),
+  });
   registerMcpRoutes(app, {
     appOrigin: config.auth.appOrigin,
     supabaseUrl: config.auth.supabaseUrl,

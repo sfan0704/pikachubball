@@ -58,6 +58,19 @@ describe("GET /api/me/agents", () => {
     expect((await request(app).get("/api/me/agents")).status).toBe(401);
     expect(grants.list).not.toHaveBeenCalled();
   });
+
+  it("answers past 30 requests a minute with RATE_LIMITED, before calling Supabase", async () => {
+    const { app, grants } = buildApp();
+    for (let i = 0; i < 30; i += 1) {
+      await request(app).get("/api/me/agents").expect(200);
+    }
+
+    const limited = await request(app).get("/api/me/agents");
+
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ code: "RATE_LIMITED" });
+    expect(grants.list).toHaveBeenCalledTimes(30);
+  });
 });
 
 describe("DELETE /api/me/agents/:clientId", () => {

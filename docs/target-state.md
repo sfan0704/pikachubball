@@ -468,7 +468,7 @@ flowchart LR
 
 - **Contracts.** Each endpoint has one zod schema in `shared/api` for its input and its output, checked by the server and by the client's API module.
 - **Surface.** Only these endpoints exist.
-- **Limits.** Each user may make 60 data requests a minute and refresh their league list from Yahoo once a minute; beyond that the API returns `RATE_LIMITED` with `Retry-After`.
+- **Limits.** Each user may make 60 data requests a minute, refresh their league list from Yahoo once a minute, and make 30 consent and Agents-list requests a minute (each calls Supabase Auth); beyond that the API returns `RATE_LIMITED` with `Retry-After`.
 - **Logs.** Structured JSON with a request id on every line, including each request's Yahoo call count, duration and rate-limit errors. Logs never contain tokens or Yahoo response bodies.
 
 ### HTTP conventions

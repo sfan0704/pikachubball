@@ -7,13 +7,19 @@ import { getRequestContext } from "../request-context";
 export const DATA_REQUESTS_PER_MINUTE = 60;
 /** League-list refreshes from Yahoo a user may trigger per minute. */
 export const LEAGUE_REFRESHES_PER_MINUTE = 1;
+/** Per-user agent sign-in and Agents-list requests a minute; each one calls Supabase Auth. */
+export const AGENT_SETTINGS_REQUESTS_PER_MINUTE = 30;
 
 /** Options the composition root chooses from configuration. */
 export interface RateLimiterOptions {
   /** Skip all limits (local development, where they only get in the way). */
   readonly skip: boolean;
   /** Overrides the per-minute limits; tests use small ones. */
-  readonly limits?: { readonly data?: number; readonly leagueRefresh?: number };
+  readonly limits?: {
+    readonly data?: number;
+    readonly leagueRefresh?: number;
+    readonly agentSettings?: number;
+  };
 }
 
 /** Passes a RATE_LIMITED error to the error handler, which sets Retry-After. */
@@ -70,6 +76,12 @@ export function createRateLimiters({ skip, limits }: RateLimiterOptions) {
       limits?.leagueRefresh ?? LEAGUE_REFRESHES_PER_MINUTE,
       skip,
       "Leagues were just refreshed, please try again in a minute"
+    ),
+    /** Per-user limit on the consent page's and the Agents list's calls to Supabase Auth. */
+    agentSettings: perUserPerMinute(
+      limits?.agentSettings ?? AGENT_SETTINGS_REQUESTS_PER_MINUTE,
+      skip,
+      "Too many requests, please try again in a minute"
     ),
   };
 }
