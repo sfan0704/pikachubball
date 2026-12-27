@@ -26,7 +26,7 @@ On claude.ai or the Claude apps:
 
 1. **Settings → Connectors → Add custom connector.** Name it `Pikachu Basketball` and paste the server address. Leave the advanced settings (OAuth client ID and secret) empty: Claude registers itself.
 2. Choose **Connect**. Claude opens Pikachu's consent page in your browser. Sign in with Yahoo if asked, check that it names Claude, and choose **Allow**.
-3. Back in Claude, the connector shows Pikachu's six tools: `list_leagues`, `get_matchup`, `get_roster`, `search_players`, `get_standings`, `get_nba_schedule`.
+3. Back in Claude, the connector shows Pikachu's tools, `list_leagues` first; the full list is in the [Tools section of the target state](../target-state.md#tools).
 
 On a Team or Enterprise plan, only an owner can add a custom connector; a member asks the owner to add it, then connects it themselves.
 
