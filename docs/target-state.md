@@ -468,7 +468,7 @@ flowchart LR
 
 - **Contracts.** Each endpoint has one zod schema in `shared/api` for its input and its output, checked by the server and by the client's API module.
 - **Surface.** Only these endpoints exist.
-- **Limits.** Each user may make 60 data requests a minute, refresh their league list from Yahoo once a minute, and make 30 consent and Agents-list requests a minute (each calls Supabase Auth); beyond that the API returns `RATE_LIMITED` with `Retry-After`.
+- **Limits.** Each user may make 60 data requests a minute, refresh their league list from Yahoo once a minute, and make 30 consent and Agents-list requests a minute (each calls Supabase Auth); beyond that the API returns `RATE_LIMITED` with `Retry-After`. These are counted per serverless instance. In front of them, one Vercel firewall rule allows each client IP 300 requests a minute to `/api/*` and `/mcp`, counted across all instances, and answers `429` beyond that; it is the only limit on `/mcp` before sign-in ([firewall runbook](runbooks/firewall.md)).
 - **Logs.** Structured JSON with a request id on every line, including each request's Yahoo call count, duration and rate-limit errors. Logs never contain tokens or Yahoo response bodies.
 
 ### HTTP conventions
@@ -714,8 +714,8 @@ flowchart LR
 - **Observability.** Vercel keeps the function logs. Each request's line carries its request id, route, status, duration and Yahoo call count, and a failed request's line adds its error code and, for a Yahoo response that fails validation, the failing schema paths (never values), so a user's error message can be traced to its log line and its cause. Yahoo rate-limit errors and slow requests are the signals reviewed for the revisit triggers.
 - **Key rotation.** Each stored token records its encryption key version. Rotating sets a new `ENCRYPTION_KEY` and moves the old one to `ENCRYPTION_KEY_PREVIOUS`; new writes use the new key, tokens are re-encrypted at their next refresh, and the previous key is removed once no row uses it.
 - **Notifications.** Failed checks, deploys, smoke checks and config checks notify the owner through GitHub. There is no paging.
-- **Runbooks** in `docs/runbooks/` cover: releases, the production reset, Yahoo secret exposure, encryption key rotation, restore and rollback, Yahoo sign-in provider setup, the season rollover check, agent sign-in, and connecting an agent.
-- **Settings that live in dashboards** (the Yahoo sign-in provider, Yahoo redirect URIs, Vercel variables) are changed with repo scripts where possible and always verified by the config checks.
+- **Runbooks** in `docs/runbooks/` cover: releases, the production reset, Yahoo secret exposure, encryption key rotation, restore and rollback, Yahoo sign-in provider setup, the season rollover check, agent sign-in, connecting an agent, and the firewall request limit.
+- **Settings that live in dashboards** (the Yahoo sign-in provider, Yahoo redirect URIs, Vercel variables, the Vercel firewall rule) are changed with repo scripts where possible and always verified by the config checks.
 - **Yahoo registration** is one app, `PikachuBball`, whose redirect URIs are exactly the Supabase callbacks in use. An inventory of app IDs, redirect URIs and scopes is kept in the repo and rechecked each season.
 - **Recovery.** Supabase Free has no backups; the app is designed so none are needed. Lost Yahoo tokens mean the user signs in again; lost league lists are fetched again from Yahoo; lost preferences mean choosing the league again. A weekly schema dump is kept as a CI artifact, and a written runbook covers restore and rollback.
 
