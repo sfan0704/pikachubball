@@ -17,6 +17,7 @@ import {
 } from "../../server/fantasy/fantasy-data-source";
 import type { TeamTable } from "../../shared/domain";
 import { YahooLeagueResources } from "../../server/fantasy/league-resources";
+import { HttpBasketballMonsterSource } from "../../server/fantasy/basketball-monster/http-basketball-monster-source";
 import { YahooDailyStatsSource } from "../../server/fantasy/yahoo-daily-stats-source";
 import { DailyStatsRequests } from "../../server/fantasy/yahoo/daily-stats-requests";
 import type {
@@ -106,6 +107,29 @@ export interface AgentAppOptions {
   readonly logger?: Logger;
   /** Rewrites every league and team name Yahoo returns, as a league mate could name them. */
   readonly names?: (name: string) => string;
+  /** Turns on the Basketball Monster tools for `ownerUserId` (user-1 by default), reading the file through `fetch`. */
+  readonly projections?: { readonly fetch: typeof fetch; readonly ownerUserId?: string };
+}
+
+/** The test projections link; the key is made up. */
+export const PROJECTIONS_LINK = new URL(
+  "https://basketballmonster.com/dailyprojections.aspx?exportcsv=made-up-test-key"
+);
+
+function projectionsWiring(options: AgentAppOptions, clock: ReturnType<typeof fixedClock>) {
+  const projections = options.projections;
+  if (projections === undefined) {
+    return null;
+  }
+  return {
+    ownerUserId: projections.ownerUserId ?? "user-1",
+    source: new HttpBasketballMonsterSource({
+      link: PROJECTIONS_LINK,
+      fetch: projections.fetch,
+      logger: options.logger ?? silentLogger,
+      clock,
+    }),
+  };
 }
 
 /** A league source whose league and team names pass through `names`. */
@@ -169,6 +193,7 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
     },
     createDailyStatsSource: ({ yahooClient, logger }) =>
       new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
+    basketballMonster: projectionsWiring(options, clock),
   });
   const app = createApp(dependencies);
   app.use(createAppErrorHandler(dependencies));

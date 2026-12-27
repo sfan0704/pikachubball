@@ -10,6 +10,7 @@ import type { YahooClientProvider } from "./request-context";
 import type { DailyStatsSource } from "../fantasy/daily-stats-source";
 import type { ProjectionSource } from "../fantasy/projection-source";
 import type { Features } from "../../shared/api/account";
+import type { BasketballMonsterSource } from "../fantasy/basketball-monster/basketball-monster-source";
 import type { AgentGrants } from "./auth/supabase-agent-grants";
 
 /**
@@ -41,6 +42,11 @@ export interface ServerDependencies {
     ((request: { yahooClient: YahooClientProvider; logger: Logger }) => DailyStatsSource) | null;
   /** Where projections come from; null until FAN-94 picks a source. */
   readonly projectionSource: ProjectionSource | null;
+  /** The owner's Basketball Monster projections for their agents; null when not configured. */
+  readonly basketballMonster: {
+    readonly ownerUserId: string;
+    readonly source: BasketballMonsterSource;
+  } | null;
   /** Which screens the server has wired, reported by `GET /api/me`. */
   readonly features: Features;
   /** Revokes a Yahoo refresh token at Yahoo; true when Yahoo confirmed it, and never throws. */

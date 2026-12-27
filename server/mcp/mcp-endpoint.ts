@@ -12,6 +12,8 @@ import { getStandingsTool } from "./tools/get-standings";
 import { getTransactionsTool } from "./tools/get-transactions";
 import { listLeaguesTool } from "./tools/list-leagues";
 import { searchPlayersTool } from "./tools/search-players";
+import { getProjectedMatchupTool } from "./tools/get-projected-matchup";
+import { getProjectionsTool } from "./tools/get-projections";
 
 /** How Pikachu introduces itself to agents. */
 const SERVER_INFO = { name: "pikachu-basketball", version: "1.0.0" } as const;
@@ -30,6 +32,26 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
 ];
 
 /**
+ * The Basketball Monster tools, only for the configured owner's agents. For
+ * anyone else they aren't listed, so calling one is an unknown tool.
+ */
+export function projectionToolsFor(
+  request: Pick<RequestContext, "user" | "agentClientId">,
+  dependencies: AgentToolDependencies
+): AgentTool[] {
+  const projections = dependencies.projections;
+  if (
+    projections === null ||
+    request.agentClientId === null ||
+    request.user.userId !== projections.ownerUserId
+  ) {
+    return [];
+  }
+  const access = { ...projections, userId: request.user.userId };
+  return [getProjectionsTool(access), getProjectedMatchupTool(access)];
+}
+
+/**
  * The MCP server for one agent request: tools only, all read-only, acting as
  * the request's user. A new one per request, because the endpoint is
  * stateless (any instance can answer any call).
@@ -39,7 +61,7 @@ export function createMcpServer(
   dependencies: AgentToolDependencies
 ): McpServer {
   const server = new McpServer(SERVER_INFO, { capabilities: { tools: {} } });
-  for (const tool of AGENT_TOOLS) {
+  for (const tool of [...AGENT_TOOLS, ...projectionToolsFor(request, dependencies)]) {
     server.registerTool(
       tool.name,
       {
