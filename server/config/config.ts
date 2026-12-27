@@ -70,8 +70,14 @@ export interface AppConfig {
    * Null means the real clock.
    */
   readonly localFixedTime: number | null;
-  /** Off (null) unless both Basketball Monster variables are set. */
+  /** Off (null) unless both Basketball Monster variables are set and valid. */
   readonly basketballMonster: BasketballMonsterConfig | null;
+  /**
+   * Why Basketball Monster is off although a variable is set (one alone, or a
+   * bad link or owner), for one startup warning; null when off by choice or on.
+   * Never holds the link.
+   */
+  readonly basketballMonsterProblem: string | null;
 }
 
 const hexKey = z
@@ -108,7 +114,7 @@ const environmentSchema = z.object({
   YAHOO_OAUTH_BASE_URL: optionalTrimmed,
   YAHOO_CLIENT_ID: optionalTrimmed,
   YAHOO_CLIENT_SECRET: optionalTrimmed,
-  BBM_OWNER_USER_ID: z.uuid().optional(),
+  BBM_OWNER_USER_ID: optionalTrimmed,
   // Never echoed: a bad link is reported without its value.
   BBM_PROJECTIONS_URL: optionalTrimmed,
   YAHOO_PROVIDER_REDIRECT_URI: z
@@ -191,51 +197,60 @@ function checkKeys(values: z.infer<typeof environmentSchema>, production: boolea
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * The link must be exactly the daily projections page with one `exportcsv`
+ * Whether the link is exactly the daily projections page with one `exportcsv`
  * value, so a mistyped variable can never send the server elsewhere.
  */
-function parseProjectionsLink(value: string): URL {
-  const problem = new Error(
-    `Invalid configuration: BBM_PROJECTIONS_URL must be ${BASKETBALL_MONSTER_PROJECTIONS_PAGE} with one exportcsv value`
-  );
+function projectionsLinkOf(value: string): URL | null {
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw problem;
-  }
-  const keys = [...url.searchParams.keys()];
-  const exportCsv = url.searchParams.get("exportcsv") ?? "";
-  if (
-    `${url.origin}${url.pathname}` !== BASKETBALL_MONSTER_PROJECTIONS_PAGE ||
-    url.username !== "" ||
-    url.password !== "" ||
-    url.hash !== "" ||
-    keys.length !== 1 ||
-    keys[0] !== "exportcsv" ||
-    exportCsv.trim() === ""
-  ) {
-    throw problem;
-  }
-  return url;
-}
-
-/** Basketball Monster is on with both variables and off with neither; one alone refuses to start. */
-function basketballMonster(
-  values: z.infer<typeof environmentSchema>
-): BasketballMonsterConfig | null {
-  const owner = values.BBM_OWNER_USER_ID;
-  const link = values.BBM_PROJECTIONS_URL;
-  if (owner === undefined && link === null) {
     return null;
   }
-  if (owner === undefined || link === null) {
-    throw new Error(
-      "Invalid configuration: BBM_OWNER_USER_ID and BBM_PROJECTIONS_URL must be set together"
-    );
+  const keys = [...url.searchParams.keys()];
+  const valid =
+    `${url.origin}${url.pathname}` === BASKETBALL_MONSTER_PROJECTIONS_PAGE &&
+    url.username === "" &&
+    url.password === "" &&
+    url.hash === "" &&
+    keys.length === 1 &&
+    keys[0] === "exportcsv" &&
+    (url.searchParams.get("exportcsv") ?? "").trim() !== "";
+  return valid ? url : null;
+}
+
+/**
+ * Basketball Monster is on with both variables valid. A half-finished or bad
+ * setup leaves only it off, with the reason for a startup warning, so setting
+ * the variables one at a time can never stop the app from starting.
+ */
+function basketballMonster(values: z.infer<typeof environmentSchema>): {
+  config: BasketballMonsterConfig | null;
+  problem: string | null;
+} {
+  const owner = values.BBM_OWNER_USER_ID;
+  const link = values.BBM_PROJECTIONS_URL;
+  if (owner === null && link === null) {
+    return { config: null, problem: null };
   }
-  return { ownerUserId: owner, projectionsLink: parseProjectionsLink(link) };
+  if (owner === null || link === null) {
+    const missing = owner === null ? "BBM_OWNER_USER_ID" : "BBM_PROJECTIONS_URL";
+    return { config: null, problem: `${missing} isn't set` };
+  }
+  if (!UUID.test(owner)) {
+    return { config: null, problem: "BBM_OWNER_USER_ID isn't a user id" };
+  }
+  const projectionsLink = projectionsLinkOf(link);
+  if (projectionsLink === null) {
+    return {
+      config: null,
+      problem: `BBM_PROJECTIONS_URL isn't ${BASKETBALL_MONSTER_PROJECTIONS_PAGE} with one exportcsv value`,
+    };
+  }
+  return { config: { ownerUserId: owner, projectionsLink }, problem: null };
 }
 
 /** Local mode's daily-stats source: the fixture unless the load test asks for the stand-in. */
@@ -265,6 +280,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   const production = values.NODE_ENV === "production";
   checkKeys(values, production);
   const publishableKey = values.SUPABASE_PUBLISHABLE_KEY;
+  const projections = basketballMonster(values);
 
   return {
     nodeEnv: values.NODE_ENV,
@@ -298,6 +314,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     localStack: values.LOCAL_STACK,
     localDailyStats: localDailyStats(values),
     localFixedTime: localFixedTime(values),
-    basketballMonster: basketballMonster(values),
+    basketballMonster: projections.config,
+    basketballMonsterProblem: projections.problem,
   };
 }

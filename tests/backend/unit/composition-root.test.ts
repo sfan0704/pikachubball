@@ -18,6 +18,28 @@ describe("createServerDependencies", () => {
     expect(typeof dependencies.createYahooClient).toBe("function");
   });
 
+  it("wires the owner's Basketball Monster source when it is configured", () => {
+    const link = new URL("https://basketballmonster.com/dailyprojections.aspx?exportcsv=made-up");
+    const dependencies = createServerDependencies(
+      buildTestConfig({ basketballMonster: { ownerUserId: "owner-1", projectionsLink: link } })
+    );
+    expect(dependencies.basketballMonster?.ownerUserId).toBe("owner-1");
+    expect(typeof dependencies.basketballMonster?.source.getDailyProjections).toBe("function");
+  });
+
+  it("starts with the Basketball Monster tools off and warns when their setup is half done", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const dependencies = createServerDependencies(
+      buildTestConfig({ basketballMonsterProblem: "BBM_PROJECTIONS_URL isn't set" })
+    );
+    expect(dependencies.basketballMonster).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain(
+      "Basketball Monster tools are off: BBM_PROJECTIONS_URL isn't set"
+    );
+    warn.mockRestore();
+  });
+
   it("reads the real clock unless local mode fixes the time", () => {
     const fixed = Date.parse("2026-11-11T20:00:00.000Z");
 

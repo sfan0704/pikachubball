@@ -43,6 +43,7 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     localDailyStats: null,
     localFixedTime: null,
     basketballMonster: null,
+    basketballMonsterProblem: null,
     ...overrides,
   };
 }

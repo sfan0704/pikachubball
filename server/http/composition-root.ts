@@ -66,6 +66,11 @@ function dailyStatsWiring(config: AppConfig, clock: Clock) {
 /** The owner's projections source when Basketball Monster is configured. */
 function basketballMonsterWiring(config: AppConfig, clock: Clock, logger: Logger) {
   const settings = config.basketballMonster;
+  if (config.basketballMonsterProblem !== null) {
+    logger.warn(
+      `Basketball Monster tools are off: ${config.basketballMonsterProblem}. Set both BBM_OWNER_USER_ID and BBM_PROJECTIONS_URL to turn them on.`
+    );
+  }
   if (settings === null) {
     return null;
   }

@@ -14,22 +14,28 @@ function environment(overrides: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 describe("Basketball Monster configuration", () => {
-  it("is off with neither variable", () => {
-    expect(loadConfig(environment({})).basketballMonster).toBeNull();
+  it("is off, with no problem, with neither variable", () => {
+    const config = loadConfig(environment({}));
+    expect(config.basketballMonster).toBeNull();
+    expect(config.basketballMonsterProblem).toBeNull();
   });
 
   it("is on with both", () => {
     const config = loadConfig(environment({ BBM_OWNER_USER_ID: OWNER, BBM_PROJECTIONS_URL: LINK }));
     expect(config.basketballMonster?.ownerUserId).toBe(OWNER);
     expect(config.basketballMonster?.projectionsLink.href).toBe(LINK);
+    expect(config.basketballMonsterProblem).toBeNull();
   });
 
-  it.each([{ BBM_OWNER_USER_ID: OWNER }, { BBM_PROJECTIONS_URL: LINK }])(
-    "refuses to start with one alone: %o",
-    (overrides) => {
-      expect(() => loadConfig(environment(overrides))).toThrow("must be set together");
-    }
-  );
+  it.each([
+    [{ BBM_OWNER_USER_ID: OWNER }, "BBM_PROJECTIONS_URL isn't set"],
+    [{ BBM_PROJECTIONS_URL: LINK }, "BBM_OWNER_USER_ID isn't set"],
+    [{ BBM_OWNER_USER_ID: "howard", BBM_PROJECTIONS_URL: LINK }, "isn't a user id"],
+  ])("starts with the tools off for %o, saying why", (overrides, problem) => {
+    const config = loadConfig(environment(overrides));
+    expect(config.basketballMonster).toBeNull();
+    expect(config.basketballMonsterProblem).toContain(problem);
+  });
 
   it.each([
     "http://basketballmonster.com/dailyprojections.aspx?exportcsv=made-up-key",
@@ -43,20 +49,10 @@ describe("Basketball Monster configuration", () => {
     "https://user:pw@basketballmonster.com/dailyprojections.aspx?exportcsv=made-up-key",
     "https://basketballmonster.com/dailyprojections.aspx?exportcsv=made-up-key#top",
     "not a url made-up-key",
-  ])("refuses %s without echoing it", (link) => {
-    let message = "";
-    try {
-      loadConfig(environment({ BBM_OWNER_USER_ID: OWNER, BBM_PROJECTIONS_URL: link }));
-    } catch (error) {
-      message = (error as Error).message;
-    }
-    expect(message).toContain("BBM_PROJECTIONS_URL must be");
-    expect(message).not.toContain("made-up-key");
-  });
-
-  it("refuses an owner that isn't a user id", () => {
-    expect(() =>
-      loadConfig(environment({ BBM_OWNER_USER_ID: "howard", BBM_PROJECTIONS_URL: LINK }))
-    ).toThrow("BBM_OWNER_USER_ID");
+  ])("turns the tools off for %s without echoing it", (link) => {
+    const config = loadConfig(environment({ BBM_OWNER_USER_ID: OWNER, BBM_PROJECTIONS_URL: link }));
+    expect(config.basketballMonster).toBeNull();
+    expect(config.basketballMonsterProblem).toContain("BBM_PROJECTIONS_URL isn't");
+    expect(config.basketballMonsterProblem).not.toContain("made-up-key");
   });
 });
