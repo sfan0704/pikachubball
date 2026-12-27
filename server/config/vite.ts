@@ -8,11 +8,12 @@ import { nanoid } from "nanoid";
 
 const viteLogger = createLogger();
 
-export async function setupVite(app: Express, server: Server) {
+/** Serves the client through Vite's dev middleware, answering only to `allowedHosts`. */
+export async function setupVite(app: Express, server: Server, allowedHosts: string[]) {
   const serverOptions = {
     middlewareMode: true,
     hmr: { server },
-    allowedHosts: true as const,
+    allowedHosts,
   };
 
   const vite = await createViteServer({
