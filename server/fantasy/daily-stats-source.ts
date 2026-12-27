@@ -68,6 +68,11 @@ export type Draft = Dataset<DraftResponse>;
 /** D10: the season's scoring weeks. */
 export type Weeks = Dataset<WeeksResponse>;
 
+/** Each listed player's name, in the order asked. */
+export interface PlayerNames {
+  readonly players: readonly { readonly playerKey: string; readonly name: string }[];
+}
+
 /**
  * The only way the app reads daily stats: one method per dataset in the
  * retrieval plan, each returning validated domain data. Callers have already
@@ -87,5 +92,6 @@ export interface DailyStatsSource {
   getTransactions(leagueKey: string, teamKey: string): Promise<Transactions>;
   getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage>;
   getDraft(leagueKey: string): Promise<Draft>;
+  getPlayerNames(leagueKey: string, playerKeys: readonly string[]): Promise<PlayerNames>;
   getWeeks(leagueKey: string): Promise<Weeks>;
 }

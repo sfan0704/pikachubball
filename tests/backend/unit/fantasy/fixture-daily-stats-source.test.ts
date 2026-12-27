@@ -192,6 +192,19 @@ describe("the fixture daily-stats source", () => {
     expect(appearance(players[0].line)).toBe("didNotPlay");
   });
 
+  it("names every drafted player, and no player it doesn't have", async () => {
+    const draft = await source.getDraft(LEAGUE);
+    const keys = draft.picks.slice(0, 3).map((pick) => pick.playerKey);
+
+    const { players } = await source.getPlayerNames(LEAGUE, keys);
+
+    expect(players.map((player) => player.playerKey)).toEqual(keys);
+    expect(players.every((player) => player.name.length > 0)).toBe(true);
+    await expect(source.getPlayerNames(LEAGUE, ["466.p.1"])).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
   it("drafts eleven snake rounds and puts today in week 5", async () => {
     const draft = await source.getDraft(LEAGUE);
     const { weeks } = await source.getWeeks(LEAGUE);

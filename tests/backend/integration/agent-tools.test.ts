@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the eight read-only tools, each telling the agent the rules", async () => {
+  it("lists the nine read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -44,6 +44,7 @@ describe("tools/list", () => {
       "get_standings",
       "get_nba_schedule",
       "get_league_rules",
+      "get_draft_results",
       "get_transactions",
     ]);
     for (const tool of tools) {
@@ -51,6 +52,7 @@ describe("tools/list", () => {
       expect(tool.description).toContain("Games left count starting-slot games only");
       expect(tool.description).toContain("numerator over total denominator");
       expect(tool.description).toContain("competition ranks");
+      expect(tool.description).toContain("source and fetchedAt");
     }
   });
 });
@@ -266,6 +268,49 @@ describe("search_players", () => {
     expect(playerList).toHaveLength(8);
   });
 
+  it("keeps only free agents, filling the page from Yahoo's next page", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      freeAgentsOnly: true,
+    });
+
+    expect(isError).toBe(false);
+    const players = list(body.players);
+    expect(players).toHaveLength(25);
+    expect(players.every((player) => (player.owner as Json).kind === "freeAgent")).toBe(true);
+    // The recorded page has 24 free agents and one waiver player, so the 25th comes from page 2.
+    expect(body).toMatchObject({ yahooPositions: { first: 1, last: 26 }, nextPage: "25:1" });
+    const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(playerList).toHaveLength(2);
+  });
+
+  it("keeps only healthy players, reading Yahoo's pages until the page is full", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      healthyOnly: true,
+    });
+
+    expect(isError).toBe(false);
+    const players = list(body.players);
+    expect(players).toHaveLength(25);
+    expect(players.every((player) => player.injury === null)).toBe(true);
+    const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(playerList.length).toBeGreaterThan(1);
+  });
+
+  it("refuses freeAgentsOnly unless the status is available", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      status: "waivers",
+      freeAgentsOnly: true,
+    });
+    expect(isError).toBe(true);
+    expect(body.code).toBe("VALIDATION_ERROR");
+  });
+
   it("refuses a page cursor it didn't give", async () => {
     const { app } = buildAgentApp(standIn);
     const { isError, body } = await callTool(app, "search_players", {
@@ -361,6 +406,35 @@ describe("get_nba_schedule", () => {
     });
     expect(isError).toBe(true);
     expect(body.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("get_draft_results", () => {
+  it("gives the 182 auction picks with names and prices in 10 Yahoo calls", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_draft_results", {
+      leagueKey: AGENT_LEAGUE,
+    });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ leagueKey: AGENT_LEAGUE, status: "drafted", isAuction: true });
+    const picks = list(body.picks);
+    expect(picks).toHaveLength(182);
+    expect(picks[0]).toMatchObject({
+      pick: 1,
+      round: 1,
+      teamKey: expect.stringMatching(/^466\.l\.100000\.t\.\d+$/),
+      teamName: expect.any(String),
+      playerKey: expect.stringMatching(/^466\.p\.\d+$/),
+      playerName: expect.any(String),
+      price: expect.any(Number),
+    });
+    // The draft, the standings for team names, and 8 name calls of up to 25 players.
+    const paths = await standIn.requests();
+    expect(paths.filter((path) => path.endsWith("/draftresults"))).toHaveLength(1);
+    expect(paths.filter((path) => path.includes("out=settings,standings"))).toHaveLength(1);
+    expect(paths.filter((path) => /\/players;player_keys=[^;]+$/.test(path))).toHaveLength(8);
+    expect(paths).toHaveLength(10);
   });
 });
 

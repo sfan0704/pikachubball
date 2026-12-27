@@ -1,14 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import {
-  accessibilityViolations,
-  boxOf,
-  expect,
-  openAccount,
-  signIn,
-  test,
-  useTheme,
-} from "./support";
+import { accessibilityViolations, expect, openAccount, signIn, test, useTheme } from "./support";
 
 // FAN-173: an agent's sign-in reaches the consent page, the user allows it, and
 // it then shows in Account → Agents until the user disconnects it.
@@ -153,10 +145,21 @@ test("the setup prompt is copied whole, with this app's address", async ({
 
   // The window takes focus itself, so no focus ring outlines it on opening.
   await expect(dialog).toBeFocused();
-  const box = await boxOf(dialog.getByRole("group", { name: "Setup prompt" }));
-  const icon = await boxOf(dialog.getByRole("button", { name: "Copy prompt" }));
-  expect(icon.y - box.y).toBeLessThan(6);
-  expect(box.x + box.width - (icon.x + icon.width)).toBeLessThan(6);
+  // Both boxes are read in one go: the window may still be sliding in, and two
+  // separate reads would catch it at two different places.
+  const gap = await dialog.evaluate((element) => {
+    const rect = (label: string) => {
+      const found = element.querySelector(`[aria-label="${label}"]`);
+      if (found === null) {
+        throw new Error(`${label} is not in the window`);
+      }
+      return found.getBoundingClientRect();
+    };
+    const [box, icon] = [rect("Setup prompt"), rect("Copy prompt")];
+    return { top: icon.top - box.top, right: box.right - icon.right };
+  });
+  expect(gap.top).toBeLessThan(6);
+  expect(gap.right).toBeLessThan(6);
   await dialog.getByRole("button", { name: "Copy prompt" }).click();
 
   await expect(dialog.getByText("Copied.")).toBeVisible();

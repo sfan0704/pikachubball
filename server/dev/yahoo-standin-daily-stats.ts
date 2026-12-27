@@ -108,7 +108,24 @@ export class DailyStatsRecordings {
 
   /** Yahoo's body for a daily-stats path, or null when the path isn't one of them. */
   body(path: string): Json | null {
-    return this.playerPages(path) ?? this.teamAndGameBodies(path);
+    return this.playerPages(path) ?? this.playerNames(path) ?? this.teamAndGameBodies(path);
+  }
+
+  /** Players by key without stats: the game-log recording's players with only their properties. */
+  private playerNames(path: string): Json | null {
+    const names = /^\/league\/((\d+)\.l\.\d+)\/players;player_keys=([^;/]+)$/.exec(path);
+    if (!names) {
+      return null;
+    }
+    const body = this.gameLogs(names[1], names[2], names[3].split(","));
+    const league = (body.fantasy_content as Json).league as Json[];
+    const players = league[1].players as Record<string, { player: unknown[] } | number>;
+    for (const entry of Object.values(players)) {
+      if (typeof entry === "object") {
+        entry.player = entry.player.slice(0, 1);
+      }
+    }
+    return body;
   }
 
   /** D5 and D6: a page of the league's player list, or of its rostered players' game logs. */
