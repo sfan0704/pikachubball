@@ -11,11 +11,9 @@ import {
   weekPlayers,
   weekValue,
   type LeagueCategory,
-  type PlayerDay,
   type TeamRow,
   type TeamTable,
 } from "../../../shared/domain";
-import type { TeamDayResponse } from "../../../shared/api/daily-stats";
 import {
   getTeamDay,
   getTeamDays,
@@ -27,7 +25,7 @@ import { findOwnTeamKey } from "../../services/leagues-service";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
 import { categoriesOut, categoryValues, knownValue, withSource } from "../tool-values";
-import { gamesOn, rosterKeys, rosterOn } from "./team-day-players";
+import { gamesOn, playerDays, rosterKeys, rosterOn } from "./team-day-players";
 
 /** A team's side of the matchup: its week totals from Yahoo and its games played and left. */
 function teamSide(team: TeamRow, categories: readonly LeagueCategory[]) {
@@ -67,19 +65,6 @@ function weekScore(table: TeamTable, mine: TeamRow, theirs: TeamRow) {
 function leaderOf(result: "win" | "loss" | "tie" | "unavailable") {
   const LEADERS = { win: "mine", loss: "theirs", tie: "tied", unavailable: "unknown" } as const;
   return LEADERS[result];
-}
-
-/** The players' days of one team, as the counting rules take them. */
-function playerDays(days: readonly Omit<TeamDayResponse, "fetchedAt">[]): PlayerDay[] {
-  return days.flatMap((day) =>
-    day.players.map(({ player, slot, isStartingSlot, line }) => ({
-      playerKey: player.playerKey,
-      date: day.date,
-      slot,
-      isStartingSlot,
-      line,
-    }))
-  );
 }
 
 /** Both rosters on one date, with each team's counted totals for that date. */

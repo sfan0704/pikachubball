@@ -28,6 +28,7 @@ const dependencies = {
   callLimit: new AgentCallLimit(() => 0),
   createFantasyDataSource: () => ({}) as never,
   createDailyStatsSource: null,
+  projections: null,
 };
 
 async function failureOf(run: () => Promise<object>, input: unknown = {}) {

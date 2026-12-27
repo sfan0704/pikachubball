@@ -1,0 +1,136 @@
+import { z } from "zod";
+import {
+  leagueKeySchema,
+  playerKeySchema,
+  teamKeySchema,
+} from "../../../shared/api/daily-stats-values";
+import { ValidationError } from "../../../shared/api/errors";
+import { getLeagueScope } from "../../services/league-scope-service";
+import { findOwnTeamKey } from "../../services/leagues-service";
+import { projectPlayers } from "../../services/projections-service";
+import { requireAgentLeague } from "../agent-access";
+import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import {
+  matchOut,
+  NO_PER_GAME_SOURCE,
+  playsToday,
+  PROJECTION_SOURCE,
+  takeProjectionCall,
+  tonightOut,
+} from "../projection-values";
+import { categoriesOut, withSource } from "../tool-values";
+import type { ProjectionToolAccess } from "./projection-access";
+import { listedPlayersToday, rosterToday } from "./projection-players";
+
+/** The most players one call may list. */
+export const MAX_PROJECTED_PLAYERS = 25;
+
+/** What every projection tool description says about where the numbers come from. */
+export const PROJECTION_RULES =
+  "Projections are Basketball Monster's daily file, read when you call: it covers only today's " +
+  "games (US Eastern), has no date of its own, and is the user's personal subscription, so " +
+  "never share it. Players are matched to Yahoo by name and NBA team; an unmatched player " +
+  "comes back flagged with up to 3 candidate rows, never dropped. Ratio categories are " +
+  "projected makes over projected attempts; a category the file doesn't project (3PT% has no " +
+  "attempts column) is null with category-not-projected. Rest of week is null with " +
+  "no-per-game-source: Basketball Monster gives no per-game line beyond today, so never " +
+  "multiply today's line by games left. ";
+
+async function askedPlayers(
+  input: { teamKey?: string; playerKeys?: string[] },
+  context: ToolContext,
+  leagueKey: string
+) {
+  const access = context.dailyStats();
+  const today = context.today();
+  if (input.playerKeys !== undefined) {
+    return {
+      teamKey: null,
+      ...(await listedPlayersToday(access, leagueKey, input.playerKeys, today)),
+    };
+  }
+  const teamKey = input.teamKey ?? (await findOwnTeamKey(context.leagues, leagueKey));
+  return { teamKey, ...(await rosterToday(access, leagueKey, teamKey, today)) };
+}
+
+/** The input `get_projections` takes. */
+interface ProjectionsInput {
+  readonly leagueKey: string;
+  readonly teamKey?: string;
+  readonly playerKeys?: string[];
+  readonly period: "tonight" | "restOfWeek";
+}
+
+async function projections(
+  input: ProjectionsInput,
+  context: ToolContext,
+  access: ProjectionToolAccess
+) {
+  if (input.teamKey !== undefined && input.playerKeys !== undefined) {
+    throw new ValidationError("Give teamKey or playerKeys, not both");
+  }
+  const checked = await requireAgentLeague(context, input.leagueKey, input.teamKey);
+  takeProjectionCall(access.callLimit, access.userId);
+  const leagueKey = checked.leagueKey;
+  const [table, asked] = await Promise.all([
+    getLeagueScope(context.storage, context.leagues, leagueKey, "current"),
+    askedPlayers(input, context, leagueKey),
+  ]);
+  const projected = await projectPlayers(access.source, asked.players);
+  const categories = table.settings.categories;
+  return withSource([table.fetchedAt, ...asked.fetchedAt, projected.fetchedAt], {
+    source: PROJECTION_SOURCE,
+    projectionsFetchedAt: projected.fetchedAt,
+    leagueKey,
+    teamKey: asked.teamKey,
+    date: context.today(),
+    period: input.period,
+    categories: categoriesOut(categories),
+    players: projected.players.map((entry, index) => {
+      const { slot, starting } = asked.players[index] ?? {};
+      const game = asked.games.get(entry.player.playerKey);
+      return {
+        ...entry.player,
+        ...(slot === undefined ? {} : { slot, starting }),
+        match: matchOut(entry, playsToday(entry, game)),
+        tonight: tonightOut(entry, game, categories),
+        ...(input.period === "restOfWeek" ? { restOfWeek: NO_PER_GAME_SOURCE } : {}),
+      };
+    }),
+  });
+}
+
+/** `get_projections`: Basketball Monster's projections tonight for a roster or listed players. */
+export function getProjectionsTool(access: ProjectionToolAccess) {
+  return defineTool({
+    name: "get_projections",
+    title: "Get Basketball Monster projections",
+    description:
+      "The user's Basketball Monster projections for today's games, for a team's roster today " +
+      "(teamKey, the user's own when left out) or up to 25 listed playerKeys (not both). Per " +
+      "player: playerKey, name, NBA team, slot and starting (roster only), how they were matched " +
+      "(matched, override, or unmatched with candidates; null when they have no game), and " +
+      "tonight: plays (projected minutes over 0), minutes, opponent, Basketball Monster's injury " +
+      "status, the Yahoo game, and a projected value in each league category; or null with " +
+      "no-game-tonight, not-in-basketball-monster or unmatched. With period restOfWeek, also " +
+      "restOfWeek (see below). " +
+      PROJECTION_RULES +
+      AGENT_RULES,
+    input: {
+      leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
+      teamKey: teamKeySchema
+        .optional()
+        .describe(
+          "A team of that league; the user's own when neither this nor playerKeys is given"
+        ),
+      playerKeys: z
+        .array(playerKeySchema)
+        .min(1)
+        .max(MAX_PROJECTED_PLAYERS)
+        .optional()
+        .describe("Up to 25 Yahoo player keys, for example from search_players"),
+      period: z.enum(["tonight", "restOfWeek"]).default("tonight"),
+    },
+    run: (input, context) => projections(input, context, access),
+  });
+}

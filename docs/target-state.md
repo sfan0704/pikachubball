@@ -115,6 +115,7 @@ One zod schema parses all configuration once at startup in the composition root;
 | `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET` | The `PikachuBball` app, for token refresh | The secret is |
 | `YAHOO_PROVIDER_REDIRECT_URI` | The Supabase callback registered with Yahoo | No |
 | `NODE_ENV`, `TRUST_PROXY` | Runtime mode and proxy handling | No |
+| `BBM_OWNER_USER_ID`, `BBM_PROJECTIONS_URL` | The one Pikachu user whose agents get the Basketball Monster tools, and their Daily Projections CSV link (see [Agent connector: Basketball Monster](#agent-connector-basketball-monster)). Both valid turn the tools on; anything less leaves them off with a startup warning; production only | The link is: a Vercel production Sensitive variable the owner sets in Vercel, never in GitHub, the repo, preview or local env |
 
 ### Environments
 
@@ -649,9 +650,28 @@ What stays the agent's, and its owner's, responsibility:
 | `VALIDATION_ERROR` | Which input was wrong and what it accepts |
 | `RATE_LIMITED`, `YAHOO_RATE_LIMITED` | Too many calls; with `retryAfterSeconds` |
 | `YAHOO_UNAVAILABLE` | Yahoo isn't responding; try again shortly |
+| `PROJECTIONS_LINK_REJECTED` | Basketball Monster refused the link (redirect, refusal or an HTML page); have the user copy the Daily Projections CSV link again; don't retry |
+| `PROJECTIONS_UNAVAILABLE` | Basketball Monster isn't responding (network, time limit, 5xx); try again in a few minutes |
+| `PROJECTIONS_FORMAT_CHANGED` | The file no longer looks as recorded, naming the column; Pikachu needs an update; don't retry |
 | `INTERNAL_ERROR` | Something failed on Pikachu's side, with the request id |
 
 - **Logs.** One line per tool call (tool, `client_id` or personal-token id, user id, duration, Yahoo call count, result code) and one per Yahoo call, as for browser requests. Never tokens or Yahoo response bodies.
+
+### Agent connector: Basketball Monster
+
+The owner's own Basketball Monster (BBM) projections, next to their Yahoo data, for their agents only (FAN-190 design, built in FAN-175). Personal use of the owner's subscription: the owner chose not to ask BBM for permission and accepts that BBM's terms restrict automated extraction.
+
+- **Off unless configured.** `BBM_OWNER_USER_ID` and `BBM_PROJECTIONS_URL`, both valid, turn the tools on. One alone, an owner that isn't a user id, or a link other than `https://basketballmonster.com/dailyprojections.aspx` with exactly one `exportcsv` value leaves only the tools off, with one startup warning that says which (never the link), so setting the variables one at a time never stops the app. The screens never use BBM: `GET /api/me` still reports projections off.
+- **Only the owner.** `get_projections` and `get_projected_matchup` are registered on `/mcp` only when the caller is `BBM_OWNER_USER_ID` with an agent token (`client_id`), in `projectionToolsFor` (`server/mcp/mcp-endpoint.ts`). For anyone else they aren't listed and a call is an unknown tool, before any Yahoo or BBM read.
+- **Module.** `server/fantasy/basketball-monster/` behind `BasketballMonsterSource`, the only code that holds the link: the CSV reader, the daily-file parser (columns by name from the header, BBM's misses plus makes as Yahoo's attempts, team codes in Yahoo's spelling), the HTTP source and player matching. Tools reach it through `server/services/projections-service.ts`. The source reads and parses the file and returns it; a scheduled job could use it as it is.
+- **Reading the file.** One fetch per tool call, no redirects followed (a redirect is a rejected link), a 10 s limit, a 5 MB cap, an HTML answer is a rejected link, and every column read must be present and numeric (never read as 0). The tools keep nothing between calls. At most 10 projection tool calls a minute for the owner, on top of the 30 tool calls. One log line per read (`basketball monster read`: host, status, bytes, rows, duration, code), never the link or rows.
+- **The daily file only.** BBM's file covers today's games (one opponent per team, only teams playing), with no date of its own; the owner's account page offers no rest-of-season download (2026-12-27). So rest of week is `null` with `no-per-game-source`, and tools say never to multiply today's line by games left.
+- **Matching** only the players asked about, read from Yahoo (today's roster, or up to 25 `playerKeys` via names and game logs). BBM's `id` isn't a Yahoo id, so: a committed override list (`name-overrides.ts`, Yahoo player id → BBM name), else the same normalized name on the same NBA team, else a name only one row has (a trade). Name rules (accents, case, punctuation, hyphens, Jr/Sr/II–V) and team spellings are pure functions in `shared/domain/player-names.ts`. An unmatched player comes back flagged with up to 3 candidate rows (same name, else same family name, the player's team first), never dropped.
+
+| Tool | Input | Output |
+|---|---|---|
+| `get_projections` | `leagueKey`; `teamKey` (default the user's) or `playerKeys` (≤ 25, not both); `period` `tonight` or `restOfWeek` | `source` `Yahoo Fantasy + Basketball Monster`, `projectionsFetchedAt`, the league's categories, and per player: key, name, NBA team, slot and starting (roster only), `match` (`matched`, `override` with BBM's name, or `unmatched` with candidates; null with no game), `tonight` (plays = projected minutes over 0, minutes, opponent, BBM's injury status, the Yahoo game, a value per category; a ratio as projected makes over attempts) or null with `no-game-tonight`, `not-in-basketball-monster` or `unmatched`; with `restOfWeek`, `restOfWeek` null with `no-per-game-source`. A category BBM doesn't project (3PT%: no attempts column) is null with `category-not-projected` |
+| `get_projected_matchup` | `leagueKey`, optional `teamKey` | For both teams, per category: `countedSoFar` (starting-slot stats this week, today included, as `get_matchup` week counts them), `projectedTonight` (starting-slot players today whose game hasn't started; a live game counts from Yahoo only), `expectedAfterTonight`, `expectedFinal` (the same on the week's last day, else null with `no-per-game-source`), ratios with numerator and denominator; the players still to play who couldn't be projected; each category's expected leader after tonight and the expected score (`compareCategories`, `addTotals` and `projectedTotals` in `shared/domain`) |
 
 ## Quality targets
 
