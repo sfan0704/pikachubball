@@ -16,7 +16,8 @@ export const getRosterTool = defineTool({
     "slot, whether the slot is a starting one (counts for the team), injury status (today " +
     "only), that date's stat line in the league's categories and their NBA game (opponent, " +
     "scheduled with tip-off, live, or final). teamKey defaults to the user's own team and date " +
-    "to today. " +
+    "to today; date can be any past date of the season, for that day's lineup and lines. " +
+    "Injury status is today's only, so it is left out on other dates. " +
     AGENT_RULES,
   input: {
     leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
