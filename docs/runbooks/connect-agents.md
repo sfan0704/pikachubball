@@ -22,7 +22,7 @@ On a Team or Enterprise plan, only an owner can add a custom connector; a member
 
 ## Meta Muse
 
-Meta publishes no MCP guide for Muse; these steps follow third-party guides and are confirmed against Howard's Muse in FAN-176.
+Meta publishes no MCP guide for Muse; these steps follow third-party guides. Howard's Muse connected this way on 2026-12-27 (FAN-176).
 
 1. Add a custom connector: **Settings → Connectors → Add custom connector**, or ask Muse in chat to "create a custom connector for a remote MCP server" with name `Pikachu Basketball`, transport Streamable HTTP, the server URL, and auth OAuth.
 2. Muse gives you a sign-in link. Open it **in your own browser** (copy it if Muse opens it inside its own virtual machine). Sign in with Yahoo if asked and choose **Allow**.
@@ -57,4 +57,4 @@ Account → Agents → **Disconnect** next to the agent. Its next call gets 401 
 | A tool answers `RATE_LIMITED` | More than 30 tool calls in a minute | Wait a minute. |
 | The agent asks you to connect again | You disconnected it, deleted your data, or its refresh failed | Connect it again; if it happens without a reason, note when and tell the owner. |
 
-**A 400 in the logs on each connect is expected.** Claude (and any client on MCP revision 2026-07-28) first sends a stateless request with `MCP-Protocol-Version: 2026-07-28`. Pikachu's SDK speaks revisions up to 2025-11-25, so it answers 400 `Unsupported protocol version`, and the spec has the client fall back to `initialize` on a 400 without a modern error body. The next requests (`initialize` 200, `notifications/initialized` 202, `tools/list` 200) succeed. A client that only speaks older revisions starts with `initialize` and never sees the 400.
+**A 400 in the logs on each connect is expected.** Claude (and any client on MCP revision 2026-07-28) first sends a stateless request with `MCP-Protocol-Version: 2026-07-28`. Pikachu's SDK speaks revisions up to 2025-11-25, so it answers 400 `Unsupported protocol version`, and the spec has the client fall back to `initialize` on a 400 without a modern error body. The next requests (`initialize` 200, `notifications/initialized` 202, `tools/list` 200) succeed. A client that only speaks older revisions starts with `initialize` and never sees the 400. Muse is one: it sends `initialize`, `notifications/initialized` and the tool call afresh for every tool call (three requests each, all 200 or 202), which the stateless endpoint is built for.
