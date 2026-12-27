@@ -24,6 +24,13 @@ export type {
   Scope,
   TeamTable,
 } from "./team-table";
+export type {
+  LeagueRules,
+  RosterSlot,
+  RosterSlotKind,
+  TeamMoves,
+  WaiverRules,
+} from "./league-rules";
 export {
   percentage,
   competitionRanks,

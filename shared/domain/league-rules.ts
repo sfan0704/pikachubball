@@ -1,0 +1,55 @@
+import type { LeagueCategory } from "./team-table";
+
+/** What a roster slot is for: it counts for the team, sits on the bench, or holds an injured or not-active player. */
+export type RosterSlotKind = "starting" | "bench" | "injured" | "not-active";
+
+/** One kind of roster slot, in the league's own order. */
+export interface RosterSlot {
+  /** Yahoo's slot name, for example "PG", "G", "Util", "BN" or "IL". */
+  readonly position: string;
+  readonly count: number;
+  /** Null when Yahoo marks the slot non-starting and the app doesn't know the slot. */
+  readonly kind: RosterSlotKind | null;
+  /** The player positions (PG, SG, SF, PF, C) that can fill it; null when the app doesn't know the slot. */
+  readonly fits: readonly string[] | null;
+}
+
+/** How the league's waivers work, as Yahoo's settings say. */
+export interface WaiverRules {
+  /** Yahoo's waiver type code, for example "R" or "FR"; null when Yahoo sent none. */
+  readonly type: string | null;
+  /** How many days a dropped player stays on waivers; null when Yahoo sent none. */
+  readonly days: number | null;
+  /** Whether the league uses a free-agent budget (FAAB); null when Yahoo sent none. */
+  readonly usesFaab: boolean | null;
+}
+
+/** One team's moves: adds this scoring week and this season, trades, waiver priority and budget left. */
+export interface TeamMoves {
+  readonly teamKey: string;
+  readonly teamName: string;
+  /** Adds in the scoring week Yahoo counts them for; null when Yahoo didn't send a weekly count. */
+  readonly addsThisWeek: { readonly week: number; readonly used: number } | null;
+  readonly addsThisSeason: number | null;
+  readonly tradesThisSeason: number | null;
+  readonly waiverPriority: number | null;
+  /** FAAB left; null in a league without FAAB or when Yahoo sent none. */
+  readonly faabLeft: number | null;
+}
+
+/** A league's rules and every team's moves. Keeper rules are not here: they stay with the user's agent. */
+export interface LeagueRules {
+  readonly leagueKey: string;
+  readonly categories: readonly LeagueCategory[];
+  readonly rosterSlots: readonly RosterSlot[];
+  readonly seasonAddCap: number | null;
+  readonly weeklyAddCap: number | null;
+  readonly waivers: WaiverRules;
+  /** The last day trades are allowed (YYYY-MM-DD); null when Yahoo sent none. */
+  readonly tradeDeadline: string | null;
+  readonly playoffStartWeek: number | null;
+  readonly playoffTeams: number | null;
+  readonly draftType: "auction" | "snake" | null;
+  readonly teams: readonly TeamMoves[];
+  readonly fetchedAt: string;
+}
