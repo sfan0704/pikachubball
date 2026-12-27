@@ -13,9 +13,23 @@ export function registerAgentRoutes(
   app: Express,
   { requireAuth, agentSettingsLimiter, controller }: AgentRouteDependencies
 ): void {
-  const guard = [requireAuth, agentSettingsLimiter];
-  app.get("/api/me/agents", guard, controller.listAgents);
-  app.delete("/api/me/agents/:clientId", guard, controller.disconnectAgent);
-  app.get("/api/oauth/authorizations/:id", guard, controller.getAuthorization);
-  app.post("/api/oauth/authorizations/:id", guard, controller.decideAuthorization);
+  app.get("/api/me/agents", requireAuth, agentSettingsLimiter, controller.listAgents);
+  app.delete(
+    "/api/me/agents/:clientId",
+    requireAuth,
+    agentSettingsLimiter,
+    controller.disconnectAgent
+  );
+  app.get(
+    "/api/oauth/authorizations/:id",
+    requireAuth,
+    agentSettingsLimiter,
+    controller.getAuthorization
+  );
+  app.post(
+    "/api/oauth/authorizations/:id",
+    requireAuth,
+    agentSettingsLimiter,
+    controller.decideAuthorization
+  );
 }
