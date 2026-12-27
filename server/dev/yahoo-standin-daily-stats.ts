@@ -194,11 +194,11 @@ export class DailyStatsRecordings {
       );
     }
     const moves =
-      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=add,drop,trade(?:;team_key=(\1\.t\.\d+))?(?:;count=(\d+))?$/.exec(
+      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=(add,drop,trade|add,drop|trade)(?:;team_key=(\1\.t\.\d+))?(?:;count=(\d+))?$/.exec(
         path
       );
     if (moves) {
-      return this.moves(moves[1], moves[2], moves[3], moves[4]);
+      return this.moves(moves[1], moves[2], moves[3].split(","), moves[4], moves[5]);
     }
     const draft = /^\/league\/((\d+)\.l\.\d+)\/draftresults$/.exec(path);
     return draft ? this.inLeague("draft", draft[1], draft[2], {}) : null;
@@ -206,11 +206,14 @@ export class DailyStatsRecordings {
 
   /**
    * D7: the recorded whole-league feed, or the recorded team's feed moved to
-   * the team asked for, cut to the newest `count` moves as Yahoo's count does.
+   * the team asked for, kept to the asked types (an add/drop counts under add
+   * and drop, as Yahoo files it) and cut to the newest `count` moves as
+   * Yahoo's count does.
    */
   private moves(
     leagueKey: string,
     game: string,
+    types: readonly string[],
     teamKey: string | undefined,
     count: string | undefined
   ): Json {
@@ -218,15 +221,15 @@ export class DailyStatsRecordings {
       teamKey === undefined
         ? this.inLeague("leagueTransactions", leagueKey, game, {})
         : this.inLeague("transactions", leagueKey, game, { "478.l.14822.t.10": teamKey });
-    if (count === undefined) {
-      return body;
-    }
     const league = (body.fantasy_content as Json).league as Json[];
     const recorded = league[1].transactions as Json;
-    const kept = Array.from(
-      { length: Math.min(Number(count), Number(recorded.count)) },
-      (_, i) => recorded[String(i)]
+    const entries = Array.from({ length: Number(recorded.count) }, (_, i) => recorded[String(i)]);
+    const ofTypes = entries.filter((entry) =>
+      (entry as { transaction: [{ type: string }] }).transaction[0].type
+        .split("/")
+        .some((type) => types.includes(type))
     );
+    const kept = count === undefined ? ofTypes : ofTypes.slice(0, Number(count));
     league[1] = { transactions: collection(kept) };
     return body;
   }

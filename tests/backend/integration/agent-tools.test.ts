@@ -355,7 +355,11 @@ describe("get_league_rules", () => {
       source: "Yahoo Fantasy",
       leagueKey: AGENT_LEAGUE,
       addCaps: { season: { value: expect.any(Number) }, weekly: { value: expect.any(Number) } },
-      waivers: { usesFaab: { value: expect.any(Boolean) } },
+      waivers: {
+        yahooCode: { value: "FR" },
+        yahooCodeMeaning: expect.stringContaining("Not documented by Yahoo"),
+        usesFaab: { value: expect.any(Boolean) },
+      },
       draftType: { value: expect.stringMatching(/^(auction|snake)$/) },
     });
     expect(list(body.categories).map((category) => category.name)).toContain("FG%");
@@ -513,6 +517,48 @@ describe("get_transactions", () => {
     expect(recentMoves).toHaveLength(11);
     expect(recentMoves.every((move) => move.date >= "2026-11-05")).toBe(true);
     expect(recent.body.nextPage).toBeNull();
+  });
+
+  it("finds the league's trades in one Yahoo call that asks for trades only", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      types: ["trade"],
+    });
+
+    expect(isError).toBe(false);
+    // The recording's 4 successful trades; its vetoed trade is left out.
+    const moves = transactionsOf(body);
+    expect(moves.map((move) => move.type)).toEqual(["trade", "trade", "trade", "trade"]);
+    expect(body.nextPage).toBeNull();
+    const paths = (await standIn.requests()).filter((path) => path.includes("/transactions"));
+    expect(paths).toEqual([`/fantasy/v2/league/${AGENT_LEAGUE}/transactions;types=trade;count=25`]);
+  });
+
+  it("asks Yahoo for adds and drops together, so an add/drop counts as an add", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { body } = await callTool(app, "get_transactions", {
+      leagueKey: AGENT_LEAGUE,
+      types: ["add"],
+    });
+
+    const moves = transactionsOf(body);
+    expect(moves.some((move) => move.type === "add/drop")).toBe(true);
+    expect(moves.every((move) => move.players.some((p) => p.move === "add"))).toBe(true);
+    const paths = (await standIn.requests()).filter((path) => path.includes("/transactions"));
+    expect(paths).toEqual([
+      `/fantasy/v2/league/${AGENT_LEAGUE}/transactions;types=add,drop;count=25`,
+    ]);
+  });
+
+  it("asks Yahoo for every kind of move when trades come with adds or drops", async () => {
+    const { app } = buildAgentApp(standIn);
+    await callTool(app, "get_transactions", { leagueKey: AGENT_LEAGUE, types: ["drop", "trade"] });
+
+    const paths = (await standIn.requests()).filter((path) => path.includes("/transactions"));
+    expect(paths).toEqual([
+      `/fantasy/v2/league/${AGENT_LEAGUE}/transactions;types=add,drop,trade;count=25`,
+    ]);
   });
 
   it("refuses a team of another league and a page it didn't give", async () => {

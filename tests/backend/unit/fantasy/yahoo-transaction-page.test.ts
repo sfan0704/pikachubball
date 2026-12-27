@@ -26,7 +26,7 @@ describe("YahooDailyStatsSource transaction pages (D7)", () => {
   it("reads the newest 25 of the whole league with player and team names", async () => {
     const { yahoo, source } = sourceOver({ [leaguePath(25)]: WHOLE_LEAGUE });
 
-    const page = await source.getTransactionPage(LEAGUE, { teamKey: null, start: 0 });
+    const page = await source.getTransactionPage(LEAGUE, { teamKey: null, types: "all", start: 0 });
 
     expect(yahoo.calls).toEqual([leaguePath(25)]);
     expect(page.start).toBe(0);
@@ -58,7 +58,11 @@ describe("YahooDailyStatsSource transaction pages (D7)", () => {
     // The recording holds all 144 moves, as a feed that ignores the count would send.
     const { source } = sourceOver({ [leaguePath(150)]: WHOLE_LEAGUE });
 
-    const page = await source.getTransactionPage(LEAGUE, { teamKey: null, start: 125 });
+    const page = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "all",
+      start: 125,
+    });
 
     // The last 19 rows, one of them a vetoed trade.
     expect(page.transactions).toHaveLength(18);
@@ -70,7 +74,11 @@ describe("YahooDailyStatsSource transaction pages (D7)", () => {
       [teamPath(TRADING_TEAM, 25)]: "daily-stats/d7-transactions-trading-team",
     });
 
-    const page = await source.getTransactionPage(LEAGUE, { teamKey: TRADING_TEAM, start: 0 });
+    const page = await source.getTransactionPage(LEAGUE, {
+      teamKey: TRADING_TEAM,
+      types: "all",
+      start: 0,
+    });
 
     expect(yahoo.calls).toEqual([teamPath(TRADING_TEAM, 25)]);
     // 18 recorded rows, one of them a vetoed trade; fewer than 25, so no older page.
@@ -84,12 +92,26 @@ describe("YahooDailyStatsSource transaction pages (D7)", () => {
     });
   });
 
+  it.each([
+    ["trades", "trade"],
+    ["addsAndDrops", "add,drop"],
+  ] as const)("asks Yahoo's feed of %s for types=%s", async (types, yahooTypes) => {
+    const path = `/league/${LEAGUE}/transactions;types=${yahooTypes};count=25`;
+    // The recording holds every kind of move, as a feed that ignored the filter would.
+    const { yahoo, source } = sourceOver({ [path]: WHOLE_LEAGUE });
+
+    const page = await source.getTransactionPage(LEAGUE, { teamKey: null, types, start: 0 });
+
+    expect(yahoo.calls).toEqual([path]);
+    expect(page.transactions).toHaveLength(25);
+  });
+
   it.each([[7], [-25]])("refuses a page starting at %s without calling Yahoo", async (start) => {
     const { yahoo, source } = sourceOver({});
 
-    await expect(source.getTransactionPage(LEAGUE, { teamKey: null, start })).rejects.toMatchObject(
-      { code: "VALIDATION_ERROR" }
-    );
+    await expect(
+      source.getTransactionPage(LEAGUE, { teamKey: null, types: "all", start })
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(yahoo.calls).toEqual([]);
   });
 
@@ -97,7 +119,7 @@ describe("YahooDailyStatsSource transaction pages (D7)", () => {
     const { yahoo, source } = sourceOver({});
 
     await expect(
-      source.getTransactionPage(LEAGUE, { teamKey: "478.l.1.t.1", start: 0 })
+      source.getTransactionPage(LEAGUE, { teamKey: "478.l.1.t.1", types: "all", start: 0 })
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(yahoo.calls).toEqual([]);
   });
@@ -136,7 +158,7 @@ describe("YahooDailyStatsSource transaction pages (D7)", () => {
     const { source } = sourceOver({ [leaguePath(25)]: body });
 
     await expect(
-      source.getTransactionPage(LEAGUE, { teamKey: null, start: 0 })
+      source.getTransactionPage(LEAGUE, { teamKey: null, types: "all", start: 0 })
     ).rejects.toMatchObject({ code: "YAHOO_UNAVAILABLE" });
   });
 });

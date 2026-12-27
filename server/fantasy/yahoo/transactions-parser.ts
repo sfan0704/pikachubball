@@ -8,7 +8,7 @@ import type {
 } from "../daily-stats-source";
 
 /*
- * D7: `/league/{L}/transactions;types=add,drop,trade[;team_key={T}]`. Yahoo
+ * D7: `/league/{L}/transactions;types=…[;team_key={T}]`. Yahoo
  * writes a player's `transaction_data` as a list for adds and trades but as one
  * object for drops (FAN-96), keeps vetoed trades in the feed, and lists the
  * moves newest first.

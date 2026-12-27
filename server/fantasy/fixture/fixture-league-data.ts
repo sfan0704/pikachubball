@@ -175,6 +175,9 @@ export function leagueMoves(
       : [Number(query.teamKey.split(".t.")[1])];
   const moves = teams
     .flatMap((team) => teamMoves(league, team, today).transactions)
+    .filter(
+      (move) => query.types === "all" || (move.kind === "trade") === (query.types === "trades")
+    )
     .sort(
       (a, b) =>
         Date.parse(b.at) - Date.parse(a.at) || a.transactionKey.localeCompare(b.transactionKey)

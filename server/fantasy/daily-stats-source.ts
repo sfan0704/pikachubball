@@ -43,10 +43,18 @@ export interface NamedTransaction extends Omit<Transactions["transactions"][numb
   }[];
 }
 
-/** Which D7 page to read: the whole league's feed or one team's, from a position. */
+/**
+ * Which kinds of move a D7 page holds: every add, drop, add/drop and trade;
+ * only adds, drops and add/drops; or only trades.
+ */
+export type TransactionTypes = "all" | "addsAndDrops" | "trades";
+
+/** Which D7 page to read: the whole league's feed or one team's, of some kinds of move, from a position. */
 export interface TransactionQuery {
   /** One team's moves; null for the whole league. */
   readonly teamKey: string | null;
+  /** Pages of different types count from different feeds, so a position belongs to its types. */
+  readonly types: TransactionTypes;
   /** How many of the newest moves come before the page (a multiple of the page size). */
   readonly start: number;
 }

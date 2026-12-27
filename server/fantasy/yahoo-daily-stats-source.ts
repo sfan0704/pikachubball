@@ -11,6 +11,7 @@ import type {
   TeamDay,
   TransactionPage,
   TransactionQuery,
+  TransactionTypes,
   Transactions,
   Weeks,
 } from "./daily-stats-source";
@@ -26,6 +27,18 @@ import { readSchedule } from "./yahoo/schedule-reader";
 import { checkDate, checkLeagueKey, checkPlayerKeys, checkTeamKey } from "./yahoo/daily-stats-keys";
 import { parseTeamDay } from "./yahoo/team-day-parser";
 import { parseWeeks } from "./yahoo/weeks-parser";
+
+/*
+ * Yahoo's transaction-type filter for each kind of page. Recorded feeds show
+ * `types=add,drop` keeps add/drops and leaves out trades and commissioner
+ * moves; `add` alone is never sent, since no recording shows where Yahoo files
+ * an add/drop under it.
+ */
+const YAHOO_TRANSACTION_TYPES: Readonly<Record<TransactionTypes, string>> = {
+  all: "add,drop,trade",
+  addsAndDrops: "add,drop",
+  trades: "trade",
+};
 
 /**
  * The daily-stats source that reads Yahoo live through one request's calls.
@@ -108,7 +121,8 @@ export class YahooDailyStatsSource implements DailyStatsSource {
     const team =
       query.teamKey === null ? "" : `;team_key=${checkTeamKey(leagueKey, query.teamKey)}`;
     const count = query.start + TRANSACTION_PAGE_SIZE;
-    const path = `/league/${leagueKey}/transactions;types=add,drop,trade${team};count=${count}`;
+    const types = YAHOO_TRANSACTION_TYPES[query.types];
+    const path = `/league/${leagueKey}/transactions;types=${types}${team};count=${count}`;
     return parseTransactionPage(await this.requests.get("transactions", path), {
       teamKey: query.teamKey,
       start: query.start,

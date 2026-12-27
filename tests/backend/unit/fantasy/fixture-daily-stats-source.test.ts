@@ -83,9 +83,17 @@ describe("the fixture daily-stats source", () => {
   });
 
   it("pages every team's moves, newest first, with player and team names", async () => {
-    const first = await source.getTransactionPage(LEAGUE, { teamKey: null, start: 0 });
-    const second = await source.getTransactionPage(LEAGUE, { teamKey: null, start: 25 });
-    const own = await source.getTransactionPage(LEAGUE, { teamKey: TEAM, start: 0 });
+    const first = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "all",
+      start: 0,
+    });
+    const second = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "all",
+      start: 25,
+    });
+    const own = await source.getTransactionPage(LEAGUE, { teamKey: TEAM, types: "all", start: 0 });
 
     expect(first.transactions).toHaveLength(25);
     expect(first.nextStart).toBe(25);
@@ -98,8 +106,28 @@ describe("the fixture daily-stats source", () => {
       to: { kind: "team", teamKey: TEAM, teamName: expect.stringMatching(/^Team \d+$/) },
     });
     await expect(
-      source.getTransactionPage(LEAGUE, { teamKey: `${LEAGUE}.t.99`, start: 0 })
+      source.getTransactionPage(LEAGUE, { teamKey: `${LEAGUE}.t.99`, types: "all", start: 0 })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("keeps a page to trades, or to adds and drops", async () => {
+    const all = await source.getTransactionPage(LEAGUE, { teamKey: null, types: "all", start: 0 });
+    const trades = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "trades",
+      start: 0,
+    });
+    const addsAndDrops = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "addsAndDrops",
+      start: 0,
+    });
+
+    // The fixture league makes no trades.
+    expect(trades).toMatchObject({ transactions: [], nextStart: null });
+    expect(addsAndDrops.transactions.length).toBeGreaterThan(0);
+    expect(addsAndDrops.transactions.some((move) => move.kind === "trade")).toBe(false);
+    expect(all.transactions.length).toBeGreaterThanOrEqual(addsAndDrops.transactions.length);
   });
 
   it("starts slot 11 in slot 9's spot on its team's first game of the week only", async () => {
