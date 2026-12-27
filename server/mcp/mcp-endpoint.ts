@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { getRequestContext, type RequestContext } from "../http/request-context";
 import { runTool, type AgentTool, type AgentToolDependencies } from "./agent-tool";
 import { getDraftResultsTool } from "./tools/get-draft-results";
+import { getLeagueRulesTool } from "./tools/get-league-rules";
 import { getMatchupTool } from "./tools/get-matchup";
 import { getNbaScheduleTool } from "./tools/get-nba-schedule";
 import { getRosterTool } from "./tools/get-roster";
@@ -22,6 +23,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   searchPlayersTool,
   getStandingsTool,
   getNbaScheduleTool,
+  getLeagueRulesTool,
   getDraftResultsTool,
 ];
 

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { TeamTable } from "../../../../shared/domain";
+import type { LeagueRules, TeamTable } from "../../../../shared/domain";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import type { DiscoveredLeague } from "../../../../server/fantasy/user-leagues";
+import { getLeagueRulesTool } from "../../../../server/mcp/tools/get-league-rules";
 import { getMatchupTool } from "../../../../server/mcp/tools/get-matchup";
 import { getStandingsTool } from "../../../../server/mcp/tools/get-standings";
 import { listLeaguesTool } from "../../../../server/mcp/tools/list-leagues";
@@ -25,6 +26,7 @@ function contextWith(options: {
   tables: Record<string, TeamTable>;
   leagues?: DiscoveredLeague[];
   source?: Partial<DailyStatsSource>;
+  rules?: LeagueRules;
 }): ToolContext {
   const clock = { now: () => Date.parse("2026-01-15T20:00:00.000Z") };
   const storage = {
@@ -44,6 +46,12 @@ function contextWith(options: {
       listLeagues: async () => options.leagues ?? [MINE],
       getSeason: async () => table("season"),
       getWeek: async (_key: string, week: number | "current") => table(String(week)),
+      getLeagueRules: async () => {
+        if (!options.rules) {
+          throw new Error("no league rules in this test");
+        }
+        return options.rules;
+      },
     },
     dailyStats: () => ({ storage, clock, source: (options.source ?? {}) as DailyStatsSource }),
     today: () => "2026-01-15",
@@ -169,5 +177,68 @@ describe("get_matchup", () => {
         contextWith({ tables: { current: buildTeamTable(ordinary) }, source: weeks })
       )
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("get_league_rules", () => {
+  const rules: LeagueRules = {
+    leagueKey: LEAGUE,
+    categories: buildLeagueSettings().categories,
+    rosterSlots: [
+      { position: "G", count: 1, kind: "starting", fits: ["PG", "SG"] },
+      { position: "X", count: 1, kind: null, fits: null },
+    ],
+    seasonAddCap: null,
+    weeklyAddCap: 4,
+    waivers: { type: "R", days: 2, usesFaab: false },
+    tradeDeadline: null,
+    playoffStartWeek: 19,
+    playoffTeams: 6,
+    draftType: "snake",
+    teams: [
+      {
+        teamKey: T(1),
+        teamName: "Team 1",
+        addsThisWeek: { week: 3, used: 5 },
+        addsThisSeason: 12,
+        tradesThisSeason: null,
+        waiverPriority: 2,
+        faabLeft: null,
+      },
+    ],
+    fetchedAt: "2026-01-15T19:00:00.000Z",
+  };
+
+  it("gives each cap's use and what is left, and says why a setting is missing", async () => {
+    const body = (await getLeagueRulesTool.run(
+      { leagueKey: LEAGUE },
+      contextWith({ tables: {}, rules })
+    )) as Json;
+
+    expect(body).toMatchObject({
+      fetchedAt: "2026-01-15T19:00:00.000Z",
+      addCaps: { season: { value: null, reason: "unavailable" }, weekly: { value: 4 } },
+      tradeDeadline: { value: null, reason: "unavailable" },
+      draftType: { value: "snake" },
+    });
+    expect(body.rosterSlots).toEqual([
+      { position: "G", count: 1, kind: "starting", fits: ["PG", "SG"] },
+      { position: "X", count: 1, kind: null, fits: null, reason: "unavailable" },
+    ]);
+    expect((body.teams as Json[])[0]).toEqual({
+      teamKey: T(1),
+      teamName: "Team 1",
+      addsThisWeek: { value: { week: 3, used: 5, cap: 4, left: 0 } },
+      addsThisSeason: { value: { used: 12, cap: null, left: null } },
+      tradesThisSeason: { value: null, reason: "unavailable" },
+      waiverPriority: { value: 2 },
+      faabLeft: { value: null, reason: "unavailable" },
+    });
+  });
+
+  it("checks the league before reading anything", async () => {
+    await expect(
+      getLeagueRulesTool.run({ leagueKey: "402.l.9" }, contextWith({ tables: {}, rules }))
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

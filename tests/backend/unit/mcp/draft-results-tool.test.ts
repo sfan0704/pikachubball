@@ -30,6 +30,9 @@ function contextWith(draft: Draft) {
       getWeek: async () => {
         throw new Error("no week tables in this test");
       },
+      getLeagueRules: async () => {
+        throw new Error("no league rules in this test");
+      },
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-01-15",

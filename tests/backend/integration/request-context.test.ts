@@ -62,6 +62,9 @@ function buildApp() {
       return table;
     },
     getWeek: async () => table,
+    getLeagueRules: async () => {
+      throw new Error("request-context tests never read league rules");
+    },
   });
 
   const dependencies = buildTestDependencies({
@@ -121,6 +124,9 @@ describe("the request context, end to end", () => {
           throw new YahooResponseError(["league.0.name: Required"]);
         },
         getWeek: async () => {
+          throw new YahooResponseError(["league.0.name: Required"]);
+        },
+        getLeagueRules: async () => {
           throw new YahooResponseError(["league.0.name: Required"]);
         },
       }),
