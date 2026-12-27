@@ -113,14 +113,15 @@ export const getStandingsTool = defineTool({
     "expects; positive is lucky), and each category's total and rank. A team that started " +
     "far fewer games than the league that week (under 70% of the median) has the week in " +
     "skippedWeeks and is left out of all-play, per-game and luck for it. The season reads " +
-    "every week so far, so it is slower. " +
+    "every week so far, so it is slower. A week number gives that past (or current) week " +
+    "alone: its official results, all-play, luck, and each category's total and rank. " +
     AGENT_RULES,
   input: {
     leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
     scope: z
       .union([z.enum(["season", "current"]), z.number().int().positive().max(52)])
       .default("season")
-      .describe("season, current, or a week number"),
+      .describe("season, current, or a week number for that week alone"),
   },
   async run(input, context) {
     const checked = await requireAgentLeague(context, input.leagueKey);

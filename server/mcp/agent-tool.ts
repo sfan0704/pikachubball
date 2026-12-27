@@ -51,7 +51,8 @@ export const AGENT_RULES =
   "Games left count starting-slot games only; bench and IL games never count. " +
   "Ratio categories (FG%, FT%, A/T) are total numerator over total denominator, never an average of ratios. " +
   "Ranks are competition ranks: ties share a rank and the next rank is skipped (1, 1, 3). " +
-  "Days are US Eastern dates.";
+  "Days are US Eastern dates. " +
+  "Every result carries source and fetchedAt, the time of the oldest Yahoo read in it.";
 
 function toolContext(request: RequestContext, dependencies: AgentToolDependencies): ToolContext {
   const { createDailyStatsSource } = dependencies;

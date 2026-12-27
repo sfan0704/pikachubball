@@ -49,6 +49,7 @@ describe("tools/list", () => {
       expect(tool.description).toContain("Games left count starting-slot games only");
       expect(tool.description).toContain("numerator over total denominator");
       expect(tool.description).toContain("competition ranks");
+      expect(tool.description).toContain("source and fetchedAt");
     }
   });
 });
@@ -225,6 +226,49 @@ describe("search_players", () => {
     expect(body).not.toHaveProperty("noneCanMatch");
     const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
     expect(playerList).toHaveLength(8);
+  });
+
+  it("keeps only free agents, filling the page from Yahoo's next page", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      freeAgentsOnly: true,
+    });
+
+    expect(isError).toBe(false);
+    const players = list(body.players);
+    expect(players).toHaveLength(25);
+    expect(players.every((player) => (player.owner as Json).kind === "freeAgent")).toBe(true);
+    // The recorded page has 24 free agents and one waiver player, so the 25th comes from page 2.
+    expect(body).toMatchObject({ yahooPositions: { first: 1, last: 26 }, nextPage: "25:1" });
+    const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(playerList).toHaveLength(2);
+  });
+
+  it("keeps only healthy players, reading Yahoo's pages until the page is full", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      healthyOnly: true,
+    });
+
+    expect(isError).toBe(false);
+    const players = list(body.players);
+    expect(players).toHaveLength(25);
+    expect(players.every((player) => player.injury === null)).toBe(true);
+    const playerList = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(playerList.length).toBeGreaterThan(1);
+  });
+
+  it("refuses freeAgentsOnly unless the status is available", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      status: "waivers",
+      freeAgentsOnly: true,
+    });
+    expect(isError).toBe(true);
+    expect(body.code).toBe("VALIDATION_ERROR");
   });
 
   it("refuses a page cursor it didn't give", async () => {

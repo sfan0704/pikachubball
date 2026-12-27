@@ -70,6 +70,14 @@ const input = {
     .describe(
       "rank (Yahoo's rank this season) or a category stat id, which reorders the page by that average"
     ),
+  freeAgentsOnly: z
+    .boolean()
+    .optional()
+    .describe("Only free agents, no waiver players; needs status available"),
+  healthyOnly: z
+    .boolean()
+    .optional()
+    .describe("Only players with no injury designation today (no GTD, DTD, Q, O, INJ or NA)"),
   page: z
     .string()
     .regex(/^\d+:\d+$/, "must be a nextPage value from an earlier call")
@@ -121,6 +129,18 @@ function noneCanMatchReason({ nbaTeam, plays, minGamesLeft }: TeamFilter): strin
       ? `${anyTeam ? "has" : "have"} ${games}`
       : `${anyTeam ? "plays" : "play"} ${days}${games === "" ? "" : ` with ${games}`}`;
   return `${anyTeam ? "No NBA team" : `${nbaTeam} doesn't`} ${what}`;
+}
+
+/** Whether a row passes the schedule, NBA team, free-agent and healthy filters. */
+function rowFilter(
+  search: SearchInput,
+  byTeam: ReadonlyMap<string, TeamSchedule>,
+  filter: TeamFilter
+): (row: ListedPlayer) => boolean {
+  return ({ player, ownership }) =>
+    teamFits(player.nbaTeam, byTeam.get(player.nbaTeam), filter) &&
+    (search.freeAgentsOnly !== true || ownership.kind === "freeAgent") &&
+    (search.healthyOnly !== true || player.injuryToday === null);
 }
 
 /** Each NBA team's games this scoring week, tonight and tomorrow; empty outside a scoring week. */
@@ -243,20 +263,29 @@ export const searchPlayersTool = defineTool({
   name: "search_players",
   title: "Search the league's players",
   description:
-    "Up to 25 players of the league's pool in Yahoo's rank order, as the Players screen pages " +
-    "them: playerKey, name, NBA team, positions, injury, owner (a team, waivers with the day " +
-    "they clear, or free agent), Yahoo-wide rostered % and its change this week, Yahoo rank, " +
-    "per-game averages in the league's categories for the period, and NBA games left this " +
-    "scoring week, tonight and tomorrow. Filters on NBA team, games left, tonight and " +
-    "tomorrow read up to 8 Yahoo pages to fill the page. Pass nextPage back as page for more; " +
-    "nextPage is null when nothing more can match. When no NBA team's schedule fits the " +
-    "filters this scoring week, players is empty, nextPage is null and noneCanMatch says why. " +
-    "available means free agents and waiver players: owner.kind tells them apart, with the " +
-    "day a waiver player clears. Injured players are included: check injury (for example O " +
-    "for out) before suggesting a pickup. " +
+    "Up to 25 players of the league's pool in Yahoo's rank order this season, as the Players " +
+    "screen pages them: playerKey, name, NBA team, positions, injury, owner (a team, waivers " +
+    "with the day they clear, or free agent), Yahoo-wide rostered % and its change this week, " +
+    "Yahoo rank, per-game averages in the league's categories for the period, and NBA games " +
+    "left this scoring week, tonight and tomorrow. period picks the averages: season, last7 " +
+    "or last30 (the last 7 or 30 days, both ending yesterday). sort by a category stat id " +
+    "reorders only the returned page by that average, not the whole pool; the pool is always " +
+    "in Yahoo's season rank order. Filters: status, position, NBA team, name, games left, " +
+    "tonight, tomorrow, freeAgentsOnly and healthyOnly. Filters other than status, position " +
+    "and name read up to 8 Yahoo pages to fill the page. Pass nextPage back as page for " +
+    "more; nextPage is null when nothing more can match. Yahoo gives no total result count, " +
+    "so there is none; yahooPositions says which of Yahoo's list positions the page covered. " +
+    "When no NBA team's schedule fits the filters this scoring week, players is empty, " +
+    "nextPage is null and noneCanMatch says why. available means free agents and waiver " +
+    "players: owner.kind tells them apart, with the day a waiver player clears; " +
+    "freeAgentsOnly drops waiver players. Injured players are included unless healthyOnly " +
+    "is true: otherwise check injury (for example O for out) before suggesting a pickup. " +
     AGENT_RULES,
   input,
   async run(search, context) {
+    if (search.freeAgentsOnly === true && search.status !== "available") {
+      throw new ValidationError("freeAgentsOnly needs status available");
+    }
     const checked = await requireAgentLeague(context, search.leagueKey);
     const access = context.dailyStats();
     const [table, { byTeam, fetchedAt }] = await Promise.all([
@@ -280,9 +309,7 @@ export const searchPlayersTool = defineTool({
         noneCanMatch: noneCanMatchReason(filter),
       });
     }
-    const passes = (row: ListedPlayer) =>
-      teamFits(row.player.nbaTeam, byTeam.get(row.player.nbaTeam), filter);
-    const filled = await filledPage(access, search, passes);
+    const filled = await filledPage(access, search, rowFilter(search, byTeam, filter));
     const keys = filled.page.rows.map((row) => row.player.playerKey);
     const stats =
       keys.length === 0
