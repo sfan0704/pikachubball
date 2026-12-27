@@ -706,6 +706,8 @@ flowchart LR
 
 **Secrets,** all in GitHub environments: the prod database password and a project-scoped Vercel token in `production`, and the `maintenance` role's password. No Supabase access token is needed. There is no scheduled drift check: every deploy checks first. Configuration capture can use a separate read-only, project-scoped `CONFIG_VERCEL_TOKEN` to read variable names and scopes with decryption disabled; it has no deployment authority and never enters the app runtime. Trusted connector-projected metadata works without it. The after-deploy config checks need no further credential.
 
+**Secrets stay away from installs and builds.** No *Deploy* job runs package install scripts (`npm_config_ignore_scripts` for the whole workflow), because its jobs hold production secrets. Each job holds only what it uses: migrating gets the database password, deploying gets the Vercel token (its build step gets neither), and only the configuration check, which builds nothing, gets both. A dependency that needs an install script to work is made to work without one. The *Scheduled* jobs install no packages.
+
 ## Operations
 
 - **Scheduled work runs in GitHub Actions:** the weekly keep-alive and the weekly schema dump. None of it calls Yahoo. The app does work only when a user makes a request.
