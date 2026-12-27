@@ -40,11 +40,13 @@ describe("text other people wrote, on its way to an agent", () => {
       scope: "current",
     });
     const matchup = await callTool(app, "get_matchup", { leagueKey: AGENT_LEAGUE });
+    const rules = await callTool(app, "get_league_rules", { leagueKey: AGENT_LEAGUE });
 
     const names = [
       ...rows(leagues.body.leagues).flatMap((league) => [league.name, league.teamName]),
       ...rows(standings.body.teams).map((team) => team.teamName),
       ...[matchup.body.team, matchup.body.opponent].map((team) => (team as Row).teamName),
+      ...rows(rules.body.teams).map((team) => team.teamName),
     ];
     expect(names.length).toBeGreaterThan(4);
     for (const name of names) {

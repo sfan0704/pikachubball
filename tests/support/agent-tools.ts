@@ -119,6 +119,13 @@ function renamed(source: FantasyDataSource, names: (name: string) => string): Fa
       (await source.listLeagues()).map((league) => ({ ...league, name: names(league.name) })),
     getSeason: async (leagueKey) => table(await source.getSeason(leagueKey)),
     getWeek: async (leagueKey, week) => table(await source.getWeek(leagueKey, week)),
+    getLeagueRules: async (leagueKey) => {
+      const rules = await source.getLeagueRules(leagueKey);
+      return {
+        ...rules,
+        teams: rules.teams.map((team) => ({ ...team, teamName: names(team.teamName) })),
+      };
+    },
   };
 }
 
