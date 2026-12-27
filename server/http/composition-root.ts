@@ -20,7 +20,16 @@ import { DailyStatsRequests } from "../fantasy/yahoo/daily-stats-requests";
 import type { YahooClientProvider } from "./request-context";
 import type { Logger } from "../utils/logger";
 import type { ProjectionSource } from "../fantasy/projection-source";
-import { HttpBasketballMonsterSource } from "../fantasy/basketball-monster/http-basketball-monster-source";
+import {
+  HttpBasketballMonsterSource,
+  readDailyFile,
+} from "../fantasy/basketball-monster/http-basketball-monster-source";
+import { ProjectionCollector } from "../services/projection-collector";
+import {
+  connectAsRecorder,
+  PostgresProjectionCheckRecorder,
+} from "../storage/projection-check-recorder";
+import { createWorkflowTokenCheck, githubActionsKeys } from "./auth/github-actions-token";
 import type { Features } from "../../shared/api/account";
 
 /** What the Yahoo daily-stats source gets from each request. */
@@ -85,6 +94,25 @@ function basketballMonsterWiring(config: AppConfig, clock: Clock, logger: Logger
   };
 }
 
+/** The scheduled projections check, when the owner's link and the recorder connection are both set. */
+function projectionCollectorWiring(config: AppConfig, clock: Clock, logger: Logger) {
+  const settings = config.basketballMonster;
+  const databaseUrl = config.projectionsRecorderDatabaseUrl;
+  if (config.projectionsRecorderProblem !== null) {
+    logger.warn(`Projections collector is off: ${config.projectionsRecorderProblem}.`);
+  }
+  if (settings === null || databaseUrl === null) {
+    return null;
+  }
+  return new ProjectionCollector({
+    ownerId: settings.ownerUserId,
+    readFile: () => readDailyFile({ link: settings.projectionsLink, fetch, logger, clock }),
+    recorder: new PostgresProjectionCheckRecorder(connectAsRecorder(databaseUrl)),
+    clock,
+    logger,
+  });
+}
+
 /**
  * The one place that turns configuration into concrete collaborators.
  * Everything below receives what it needs through these dependencies.
@@ -106,6 +134,8 @@ export function createServerDependencies(
     clock,
     ...dailyStatsWiring(config, clock),
     basketballMonster: basketballMonsterWiring(config, clock, logger),
+    projectionCollector: projectionCollectorWiring(config, clock, logger),
+    checkWorkflowToken: createWorkflowTokenCheck(githubActionsKeys(), config.auth.appOrigin, clock),
     createSupabaseClient: (req: Request, res: Response): SupabaseClient =>
       createSupabaseRequestClient(req, res, config.auth),
     createAgentSupabaseClient: (accessToken) =>

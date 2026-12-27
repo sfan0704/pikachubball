@@ -87,6 +87,13 @@ export interface AppConfig {
    * Never holds the link.
    */
   readonly basketballMonsterProblem: string | null;
+  /**
+   * The scheduled projections check (FAN-191): the `projections_recorder`
+   * database connection. Null leaves it off; it needs Basketball Monster on.
+   */
+  readonly projectionsRecorderDatabaseUrl: string | null;
+  /** Why the recorder connection was set but left off; logged once at startup, never with its value. */
+  readonly projectionsRecorderProblem: string | null;
 }
 
 const hexKey = z
@@ -127,6 +134,8 @@ const environmentSchema = z.object({
   BBM_OWNER_USER_ID: optionalTrimmed,
   // Never echoed: a bad link is reported without its value.
   BBM_PROJECTIONS_URL: optionalTrimmed,
+  // Never echoed either: it holds the recorder role's password.
+  PROJECTIONS_RECORDER_DATABASE_URL: optionalTrimmed,
   YAHOO_PROVIDER_REDIRECT_URI: z
     .string()
     .url()
@@ -263,6 +272,45 @@ function basketballMonster(values: z.infer<typeof environmentSchema>): {
   return { config: { ownerUserId: owner, projectionsLink }, problem: null };
 }
 
+/**
+ * The recorder's connection: Postgres over TLS as the `projections_recorder`
+ * role, and only alongside Basketball Monster. A bad value leaves the
+ * collector off with a reason, named without the value (it holds a password),
+ * so a half-finished setup never stops the app.
+ */
+function projectionsRecorder(
+  values: z.infer<typeof environmentSchema>
+): Pick<AppConfig, "projectionsRecorderDatabaseUrl" | "projectionsRecorderProblem"> {
+  const value = values.PROJECTIONS_RECORDER_DATABASE_URL;
+  const off = (problem: string | null) => ({
+    projectionsRecorderDatabaseUrl: null,
+    projectionsRecorderProblem: problem,
+  });
+  if (value === null) {
+    return off(null);
+  }
+  if (values.BBM_PROJECTIONS_URL === null) {
+    return off("PROJECTIONS_RECORDER_DATABASE_URL needs BBM_PROJECTIONS_URL");
+  }
+  const problem =
+    "PROJECTIONS_RECORDER_DATABASE_URL must be a postgresql:// URL for the projections_recorder role with sslmode=require";
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return off(problem);
+  }
+  const role = decodeURIComponent(url.username).split(".")[0];
+  const valid =
+    url.protocol === "postgresql:" &&
+    role === "projections_recorder" &&
+    url.password !== "" &&
+    url.searchParams.get("sslmode") === "require";
+  return valid
+    ? { projectionsRecorderDatabaseUrl: value, projectionsRecorderProblem: null }
+    : off(problem);
+}
+
 /** Local mode's daily-stats source: the fixture unless the load test asks for the stand-in. */
 function localDailyStats(values: z.infer<typeof environmentSchema>): AppConfig["localDailyStats"] {
   if (!values.LOCAL_STACK) {
@@ -327,5 +375,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     localFixedTime: localFixedTime(values),
     basketballMonster: projections.config,
     basketballMonsterProblem: projections.problem,
+    ...projectionsRecorder(values),
   };
 }
