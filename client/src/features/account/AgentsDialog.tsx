@@ -101,6 +101,11 @@ export function AgentsDialog({
       <DialogContent
         data-testid="agents-dialog"
         className="gap-4"
+        // Focus the window, not its scrolling body, whose focus ring would outline the whole window.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();

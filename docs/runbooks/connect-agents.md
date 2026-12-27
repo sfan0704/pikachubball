@@ -6,7 +6,7 @@ Use this to connect your own AI agent to Pikachu, to check that a connected agen
 
 This is the way to start, in any agent:
 
-1. In Pikachu, open **Account → Agents** and choose **Copy prompt**.
+1. In Pikachu, open **Account → Agents** and copy the setup prompt with the copy icon in its corner.
 2. Paste it into your agent. An agent that can add an MCP server itself does so; one that can't tells you where in its settings to add it.
 3. Open the sign-in link it gives you, sign in with Yahoo if asked, and choose **Allow**.
 

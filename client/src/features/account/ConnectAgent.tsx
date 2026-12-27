@@ -32,7 +32,7 @@ function CopyIcon({ copied }: { copied: Copied }) {
 /** Says whether copying worked; `what` names the text to select when it didn't. */
 function CopyStatus({ copied, what }: { copied: Copied; what: string }) {
   return (
-    <p role="status" className="text-xs text-muted-foreground">
+    <p role="status" className="min-h-4 text-xs text-muted-foreground">
       {copied === "yes" && "Copied."}
       {copied === "failed" && `Couldn't copy. Select the ${what} and copy it yourself.`}
     </p>
@@ -94,22 +94,30 @@ export function ConnectAgent() {
         Copy this prompt and paste it into your agent. It sets itself up, or tells you where to
         click.
       </p>
-      <div
-        role="group"
-        aria-label="Setup prompt"
-        // Focusable so a keyboard can scroll it.
-        tabIndex={0}
-        className="max-h-34 overflow-y-auto whitespace-pre-line rounded-lg border bg-muted px-3 py-2.5 text-[13px] leading-[19px] wrap-anywhere focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        {prompt}
+      <div className="relative">
+        <div
+          role="group"
+          aria-label="Setup prompt"
+          // Focusable so a keyboard can scroll it.
+          tabIndex={0}
+          className="max-h-34 overflow-y-auto whitespace-pre-line rounded-lg border bg-muted py-2.5 pl-3 pr-12 text-[13px] leading-[19px] wrap-anywhere focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          {prompt}
+        </div>
+        {/* Beside the scrolling text, not in it, so it stays in the corner. */}
+        <div className="absolute right-0.5 top-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Copy prompt"
+            title="Copy prompt"
+            onClick={copy}
+          >
+            <CopyIcon copied={copied} />
+          </Button>
+        </div>
       </div>
-      <div className="flex items-center gap-3">
-        <Button className="h-11 shrink-0" onClick={copy}>
-          <CopyIcon copied={copied} />
-          Copy prompt
-        </Button>
-        <CopyStatus copied={copied} what="prompt" />
-      </div>
+      <CopyStatus copied={copied} what="prompt" />
       <AdvancedSetup url={url} />
     </section>
   );

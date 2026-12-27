@@ -1,6 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { accessibilityViolations, expect, openAccount, signIn, test, useTheme } from "./support";
+import {
+  accessibilityViolations,
+  boxOf,
+  expect,
+  openAccount,
+  signIn,
+  test,
+  useTheme,
+} from "./support";
 
 // FAN-173: an agent's sign-in reaches the consent page, the user allows it, and
 // it then shows in Account → Agents until the user disconnects it.
@@ -143,6 +151,12 @@ test("the setup prompt is copied whole, with this app's address", async ({
   await (await openAccount(page)).getByRole("menuitem", { name: "Agents" }).click();
   const dialog = page.getByRole("dialog", { name: "Agents" });
 
+  // The window takes focus itself, so no focus ring outlines it on opening.
+  await expect(dialog).toBeFocused();
+  const box = await boxOf(dialog.getByRole("group", { name: "Setup prompt" }));
+  const icon = await boxOf(dialog.getByRole("button", { name: "Copy prompt" }));
+  expect(icon.y - box.y).toBeLessThan(6);
+  expect(box.x + box.width - (icon.x + icon.width)).toBeLessThan(6);
   await dialog.getByRole("button", { name: "Copy prompt" }).click();
 
   await expect(dialog.getByText("Copied.")).toBeVisible();
