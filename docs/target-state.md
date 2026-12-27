@@ -369,7 +369,7 @@ erDiagram
 | `yahoo_connections` | One per user: Yahoo identity (bound to the signed-in Supabase identity), encrypted tokens, expiry, token and key versions |
 | `user_leagues` | One per league the user belongs to: league key, the user's team key, season, name, status (preseason, active or finished), when it was last synced |
 | `user_preferences` | Selected league, team and display choices |
-| `agent_tokens` | Only with the personal-token fallback: one per personal token, its name, SHA-256 hash, created, last used and expiry (FAN-173) |
+| `agent_tokens` | One per personal token: its name, SHA-256 hash, created, last used and expiry (FAN-173) |
 
 Agent OAuth grants and sessions are Supabase Auth's own records, not app tables.
 
@@ -520,7 +520,10 @@ One set of codes in `shared/api`, turned into HTTP responses in one place on the
 
 Each Pikachu user can connect their own AI agents (Claude, Meta Muse, ChatGPT or any other MCP client) to Pikachu and ask about their leagues (FAN-172; built in FAN-173 and FAN-174). Pikachu runs no AI of its own: the agent is the user's, and Pikachu is a read-only **MCP server** over the same services the screens use. Nothing about the server's shape changes: one Express function, no stored Yahoo data, no background jobs.
 
-**What the user does:** copy the server URL from Account → Agents, add it as a custom connector in their agent, sign in with Yahoo when the agent opens Pikachu, and tap Allow. There is no token to create or paste; the agent stays signed in until the user disconnects it. Underneath, this is a standard OAuth sign-in that Supabase Auth runs for the user's existing Pikachu account.
+**What the user does,** once per agent, always in their own browser. The agent never signs in to Yahoo: Pikachu already holds and renews the user's Yahoo connection.
+
+- **Personal token** (Muse, and any agent that takes a key): in Account → Agents, create a token, then give the agent the server URL and paste the token into its credential prompt. No browser step on the agent's side, so it works for an agent that runs on its own virtual machine.
+- **Sign-in link** (Claude, and any agent that does OAuth): add the server URL as a custom connector, open the link it gives in the user's own browser, and tap Allow. Yahoo sign-in appears only if that browser isn't signed in to Pikachu.
 
 ```mermaid
 sequenceDiagram
@@ -572,7 +575,7 @@ Why: users already have a Supabase account through Yahoo sign-in, so agents sign
 - **Audience.** Supabase issues `aud: authenticated`, not an audience bound to `/mcp` (RFC 8707). That is accepted: this Supabase project is the only other service that takes these tokens, and the rule above leaves an agent token nothing there. FAN-173 checks whether Supabase honours the `resource` parameter and, if it does, `/mcp` also requires the audience.
 - **Lifetime.** A grant lasts until the user revokes it or deletes their data. Sign-out ends only the browser session (`scope: "local"`), so it doesn't disconnect agents.
 
-**Personal-token fallback** for a client that can't do OAuth (built only if the FAN-176 check shows Muse can't complete OAuth; see [Decisions](#decisions)):
+**Personal tokens** for agents that take a key instead of a sign-in link, built together with OAuth in FAN-173 (see [Decisions](#decisions)):
 
 - Created in the Agents section with a name; `pkb_` followed by 32 random bytes in base64url, shown once and stored only as its SHA-256 hash in `agent_tokens` (owner, name, hash, created, last used, expires after 180 days).
 - The server holds no admin key, so it can't make a session for the token's owner. Instead two database functions keyed by the token hash, callable without a session, do exactly what the session path does: `load_agent_token_access(token_hash, league_key)` returns the owner and the same read-ahead as `load_request_access` (and stamps last used), and `rotate_agent_token_yahoo_tokens(token_hash, …)` saves a refresh with the same version check. A revoked, expired or unknown hash gets nothing back. Nothing else is reachable with a personal token.
@@ -584,7 +587,7 @@ The Account menu gains **Agents**, above Sign out, opening a sheet on a phone an
 
 - **Connect:** the server URL with a copy button and three steps: add a custom connector in your agent with this URL, sign in with Yahoo when it opens Pikachu, choose Allow. Links to the connect runbook (FAN-176).
 - **Connected agents:** each OAuth grant with the agent's name and when it was allowed, from `GET /api/me/agents` (Supabase `getUserGrants`), and a **Disconnect** button (`DELETE /api/me/agents/:clientId`, Supabase `revokeGrant`). Disconnecting ends every session and refresh token for that agent, so its next call gets 401.
-- **Personal tokens** (only with the fallback): name, created, last used, expiry; **Create token** shows the token once with a copy button; **Revoke** makes its next call fail with 401.
+- **Personal tokens:** name, created, last used, expiry; **Create token** shows the token once with a copy button; **Revoke** makes its next call fail with 401.
 - **Delete my data** also ends every agent grant (deleting the Supabase user removes its sessions and grants) and every personal token (cascading deletes).
 
 ### Isolation
@@ -712,7 +715,7 @@ flowchart LR
 | Pausing and backups | Weekly keep-alive; recovery by design | Supabase Pro ($25/month) for backups and no pausing |
 | Supabase project slots | Basketball uses one free slot, leaving one for Card Benefits | A second basketball project for hosted dev |
 | Agent sign-in | Supabase Auth's OAuth 2.1 server with dynamic client registration; Pikachu hosts the consent page and is the protected resource (FAN-172) | Our own OAuth server: the riskiest code to own; Auth0, Stytch or another broker: a new third party holding sign-ins; personal tokens only: no standard sign-in for Claude or Muse |
-| Personal tokens | Designed, built only if Muse can't complete OAuth (FAN-176) | Built up front: a second credential path with its own database functions, which a client that does OAuth never needs |
+| Personal tokens | Built alongside OAuth: an agent on its own virtual machine needs no browser step, and guides report Muse's OAuth connectors losing access after about an hour | OAuth only: leaves Muse depending on that flow; tokens only: Claude's custom connectors generally offer OAuth only |
 | Agent tools | Server-side views from the same `shared/domain` functions, one tool per question an agent asks | Raw dataset tools: the agent would have to redo the fantasy maths, and get it wrong |
 | Error tracking | Vercel logs | Sentry's free tier, a new third party |
 | Repository visibility | Public, for free security scanning | Private |
