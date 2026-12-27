@@ -5,6 +5,10 @@ import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool } from "../agent-tool";
 import { categoriesOut, knownSetting, withSource } from "../tool-values";
 
+/** Said beside the waiver code in every answer, since agents read results more than descriptions. */
+const YAHOO_CODE_MEANING =
+  "Not documented by Yahoo; go by usesFaab, days and each team's waiverPriority";
+
 /** A slot as agents read it; one the app doesn't know says so instead of guessing what fits. */
 function slotOut(slot: RosterSlot) {
   const known = slot.kind !== null && slot.fits !== null;
@@ -45,8 +49,10 @@ export const getLeagueRulesTool = defineTool({
   description:
     "The league's settings as Yahoo has them: scoring categories; roster slots in order with " +
     "their count, kind (starting, bench, injured, not-active) and which player positions (PG, " +
-    "SG, SF, PF, C) fit each; the season and weekly add caps; waivers (Yahoo's waiver type " +
-    "code, days on waivers, whether FAAB is used); trade deadline; playoff start week and " +
+    "SG, SF, PF, C) fit each; the season and weekly add caps; waivers (days on waivers, " +
+    "whether FAAB is used, and yahooCode, Yahoo's own waiver type code such as FR: Yahoo's " +
+    "documentation doesn't say what the codes mean, so don't read a meaning into it; go by " +
+    "usesFaab, days and each team's waiver priority); trade deadline; playoff start week and " +
     "number of playoff teams; draft type (auction or snake). Per team: adds used this scoring " +
     "week and this season against the caps, with how many are left; trades this season; " +
     "waiver priority (1 picks first); FAAB left (null when the league has no FAAB). A setting " +
@@ -68,7 +74,8 @@ export const getLeagueRulesTool = defineTool({
         weekly: knownSetting(rules.weeklyAddCap),
       },
       waivers: {
-        type: knownSetting(rules.waivers.type),
+        yahooCode: knownSetting(rules.waivers.type),
+        yahooCodeMeaning: YAHOO_CODE_MEANING,
         days: knownSetting(rules.waivers.days),
         usesFaab: knownSetting(rules.waivers.usesFaab),
       },

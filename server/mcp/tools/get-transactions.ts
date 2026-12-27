@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { dateSchema, leagueKeySchema, teamKeySchema } from "../../../shared/api/daily-stats-values";
 import { nbaDateOf } from "../../../shared/domain";
+import type { TransactionTypes } from "../../fantasy/daily-stats-source";
 import { getTransactionPage } from "../../services/daily-stats-service";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool } from "../agent-tool";
@@ -19,7 +20,10 @@ const input = {
     .array(z.enum(["add", "drop", "trade"]))
     .min(1)
     .optional()
-    .describe("Only moves with a player added, dropped or traded; an add/drop counts as both"),
+    .describe(
+      "Only moves with a player added, dropped or traded; an add/drop counts as both. " +
+        "Pass the same types with page"
+    ),
   since: dateSchema.optional().describe("Only moves on or after this US Eastern date, YYYY-MM-DD"),
   page: z
     .string()
@@ -56,6 +60,21 @@ function transactionOut(transaction: NamedTransaction) {
   };
 }
 
+/**
+ * The narrowest Yahoo feed that holds every move the agent asked for: trades
+ * alone, or adds and drops (Yahoo's add/drop feed keeps add/drops) without
+ * trades. The tool still filters each page, so a wider feed changes nothing.
+ */
+function feedFor(types: readonly Move[] | undefined): TransactionTypes {
+  if (types === undefined) {
+    return "all";
+  }
+  if (types.every((type) => type === "trade")) {
+    return "trades";
+  }
+  return types.includes("trade") ? "all" : "addsAndDrops";
+}
+
 function matches(
   transaction: NamedTransaction,
   types: readonly Move[] | undefined,
@@ -79,8 +98,10 @@ export const getTransactionsTool = defineTool({
     "when Yahoo recorded none). One call reads the 25 most recent moves of the whole league, " +
     "or of teamKey's team; pass nextPage back as page for the 25 before them, back to the " +
     "start of the season. nextPage is null when there are no older moves, or none on or after " +
-    "since. types and since only filter the page read, so a page can come back with fewer " +
-    "than 25 moves, or none, while nextPage still has more. " +
+    'since. types is applied at Yahoo, so types ["trade"] pages through trades only; pass ' +
+    "the same types with page. since only filters the page read, and with adds or drops in " +
+    "types a page can still come back with fewer than 25 moves, or none, while nextPage " +
+    "still has more. " +
     AGENT_RULES,
   input,
   async run(search, context) {
@@ -88,6 +109,7 @@ export const getTransactionsTool = defineTool({
     const start = search.page === undefined ? 0 : Number(search.page);
     const page = await getTransactionPage(context.dailyStats(), checked.leagueKey, {
       teamKey: checked.teamKey,
+      types: feedFor(search.types),
       start,
     });
     const oldest = page.transactions.at(-1);
