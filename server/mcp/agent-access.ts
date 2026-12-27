@@ -1,8 +1,6 @@
+import { leagueKeySchema } from "../../shared/api/daily-stats-values";
 import { ForbiddenError, ValidationError } from "../../shared/api/errors";
 import type { RequestContext } from "../http/request-context";
-
-/** A Yahoo league key, such as `466.l.12345`. */
-const LEAGUE_KEY = /^\d+\.l\.\d+$/;
 
 /** Whether a team key names a team of that league: `<league key>.t.<number>`. */
 function isTeamOf(leagueKey: string, teamKey: string): boolean {
@@ -22,7 +20,7 @@ export async function requireAgentLeague(
   leagueKey: string,
   teamKey?: string
 ): Promise<{ leagueKey: string; teamKey: string | null }> {
-  if (!LEAGUE_KEY.test(leagueKey)) {
+  if (!leagueKeySchema.safeParse(leagueKey).success) {
     throw new ValidationError("leagueKey must look like 466.l.12345; call list_leagues");
   }
   if (teamKey !== undefined && !isTeamOf(leagueKey, teamKey)) {
