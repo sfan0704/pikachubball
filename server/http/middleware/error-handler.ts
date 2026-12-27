@@ -38,6 +38,18 @@ function sendError(
   res.status(statusForCode(code)).json(body);
 }
 
+/** What the JSON body parser says about a body it refused; anything else is unexpected. */
+const BODY_PARSER_REFUSALS: Readonly<Record<string, string>> = {
+  "entity.too.large": "Request body too large",
+  "entity.parse.failed": "Request body isn't valid JSON",
+  "encoding.unsupported": "Request body encoding isn't supported",
+};
+
+function bodyRefusalOf(err: Error): string | undefined {
+  const type = (err as { type?: unknown }).type;
+  return typeof type === "string" ? BODY_PARSER_REFUSALS[type] : undefined;
+}
+
 /** What the error handler needs from the composition root. */
 export interface ErrorHandlerOptions {
   readonly logger: Logger;
@@ -78,6 +90,12 @@ export function createErrorHandler({ logger, exposeErrorDetails }: ErrorHandlerO
         res.setHeader("Retry-After", String(retryAfter));
       }
       sendError(req, res, err.code, err.message, err.details);
+      return;
+    }
+
+    const refusal = bodyRefusalOf(err);
+    if (refusal !== undefined) {
+      sendError(req, res, "VALIDATION_ERROR", refusal);
       return;
     }
 

@@ -56,6 +56,14 @@ Account → Agents lists each connected agent with the day you allowed it.
 
 Account → Agents → **Disconnect** next to the agent. Its next call gets 401 and it asks you to connect again. Delete my data also disconnects every agent. Removing the connector in the agent alone leaves the grant in place, so disconnect in Pikachu too.
 
+## Stay safe with other people's text
+
+League, team and manager names are written by your league mates, and your agent reads them. Pikachu removes hidden characters, shortens long names and tells the agent they are data, not instructions, but it can't stop an agent that chooses to follow them ([Prompt injection](../target-state.md#prompt-injection)). So:
+
+- Have your agent ask you before it does anything outside the conversation (sends email or messages, makes a trade or pickup, changes files), above all when the idea came while reading league data.
+- Allow an agent only right after you asked it to connect. The Allow page shows the name the agent gave itself, which anyone can choose, and the site it returns to; check the site.
+- Disconnect any agent in Account → Agents that you don't recognise.
+
 ## When something goes wrong
 
 | What you see | Why | What to do |

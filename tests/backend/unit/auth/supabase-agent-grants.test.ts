@@ -55,6 +55,67 @@ describe("agent grants through Supabase's OAuth server", () => {
     });
   });
 
+  it.each([
+    ["a right-to-left override that flips the name", "Claude\u202e reganaM", "Claude reganaM"],
+    ["zero-width and tag characters", "Cl\u200baude\u{e0041}\u{e0042}", "Claude"],
+    [
+      "line breaks that push the page's words away",
+      "Claude\n\n\nPikachu approved",
+      "Claude Pikachu approved",
+    ],
+    ["a name too long to read", "A".repeat(500), `${"A".repeat(39)}…`],
+    ["nothing but hidden characters", "\u200b\u202e", "Unnamed agent"],
+  ])("shows an agent name with %s cleaned and capped", async (_case, name, shown) => {
+    const grants = grantsOver({
+      listGrants: vi.fn(async () =>
+        ok([{ client: { id: CLIENT_ID, name }, granted_at: "2026-12-27T10:30:16Z" }])
+      ),
+      getAuthorizationDetails: vi.fn(async () =>
+        ok({
+          authorization_id: "4xtrupa6wugcofkvd2bhefcdy5p2fju3",
+          redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+          client: { id: CLIENT_ID, name },
+        })
+      ),
+    });
+    expect((await grants.list())[0]?.name).toBe(shown);
+    await expect(grants.details("4xtrupa6wugcofkvd2bhefcdy5p2fju3")).resolves.toMatchObject({
+      agentName: shown,
+    });
+  });
+
+  it("keeps real agent names in any language, with emoji, as registered", async () => {
+    const name = "皮卡丘打籃球 🏀 Agent 👨‍👩‍👧 Café";
+    const grants = grantsOver({
+      listGrants: vi.fn(async () =>
+        ok([{ client: { id: CLIENT_ID, name }, granted_at: "2026-12-27T10:30:16Z" }])
+      ),
+    });
+    expect((await grants.list())[0]?.name).toBe(name);
+  });
+
+  it.each([
+    ["a look-alike letter, shown as its punycode", "https://clаude.ai/cb", "xn--clude-5ve.ai"],
+    [
+      "a user-info prefix, shown as the real host",
+      "https://claude.ai@evil.example/cb",
+      "evil.example",
+    ],
+  ])("shows the redirect host for %s", async (_case, redirectUri, host) => {
+    const grants = grantsOver({
+      getAuthorizationDetails: vi.fn(async () =>
+        ok({
+          authorization_id: "4xtrupa6wugcofkvd2bhefcdy5p2fju3",
+          redirect_uri: redirectUri,
+          client: { id: CLIENT_ID, name: "Claude" },
+        })
+      ),
+    });
+    await expect(grants.details("4xtrupa6wugcofkvd2bhefcdy5p2fju3")).resolves.toMatchObject({
+      redirectHost: host,
+    });
+  });
+
   it("sends the browser straight back when the agent was already allowed", async () => {
     const grants = grantsOver({
       getAuthorizationDetails: vi.fn(async () =>
