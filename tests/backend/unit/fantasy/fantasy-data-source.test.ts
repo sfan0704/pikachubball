@@ -42,6 +42,14 @@ describe("YahooFantasyDataSource", () => {
     expect(past.scope).toEqual({ kind: "week", week: 1 });
   });
 
+  it("reads the league rules from the season standings call", async () => {
+    vi.mocked(resources.getSeasonStandings).mockClear();
+    const rules = await source.getLeagueRules("466.l.100000");
+
+    expect(resources.getSeasonStandings).toHaveBeenCalledExactlyOnceWith("466.l.100000");
+    expect(rules).toMatchObject({ seasonAddCap: 77, fetchedAt: "2025-12-11T18:00:00.000Z" });
+  });
+
   it("lists the user's leagues from one teams call and one leagues call", async () => {
     const leagues = await source.listLeagues();
 

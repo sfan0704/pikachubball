@@ -91,6 +91,9 @@ function contextWith(weeks: { week: number; start: string; end: string }[]) {
       listLeagues: async () => [],
       getSeason: async () => buildTeamTable([]),
       getWeek: async () => buildTeamTable([{}]),
+      getLeagueRules: async () => {
+        throw new Error("search_players never reads league rules");
+      },
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",

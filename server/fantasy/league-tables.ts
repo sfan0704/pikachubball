@@ -100,7 +100,8 @@ const responseSchema = z.object({
   fantasy_content: z.object({ league: z.array(z.unknown()).min(2) }),
 });
 
-function readLeague(response: unknown) {
+/** A league response's metadata and its other sections (settings, standings, scoreboard). */
+export function readLeague(response: unknown) {
   const [meta, ...sections] = parseYahoo(responseSchema, response).fantasy_content.league;
   return { meta: parseYahoo(leagueMetaSchema, meta), sections };
 }
