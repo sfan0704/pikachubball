@@ -3,7 +3,7 @@ import { dateSchema, leagueKeySchema, teamKeySchema } from "../../../shared/api/
 import { nbaDateOf } from "../../../shared/domain";
 import { getTransactionPage } from "../../services/daily-stats-service";
 import { requireAgentLeague } from "../agent-access";
-import { defineTool } from "../agent-tool";
+import { AGENT_RULES, defineTool } from "../agent-tool";
 import { withSource } from "../tool-values";
 
 type NamedTransaction = Awaited<ReturnType<typeof getTransactionPage>>["transactions"][number];
@@ -80,7 +80,8 @@ export const getTransactionsTool = defineTool({
     "or of teamKey's team; pass nextPage back as page for the 25 before them, back to the " +
     "start of the season. nextPage is null when there are no older moves, or none on or after " +
     "since. types and since only filter the page read, so a page can come back with fewer " +
-    "than 25 moves, or none, while nextPage still has more. Days are US Eastern dates.",
+    "than 25 moves, or none, while nextPage still has more. " +
+    AGENT_RULES,
   input,
   async run(search, context) {
     const checked = await requireAgentLeague(context, search.leagueKey, search.teamKey);

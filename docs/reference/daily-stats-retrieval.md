@@ -107,6 +107,7 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | `search_players` | D1 1 + D6 2 to 4 + D10 1 + D5 1 to 8 + D4 1 = **6 to 15**: **7** for the stand-in's first page; **4 to 6** (no D5 or D4) when no NBA team can fit the filters |
 | `get_standings`, season | Own team 2 + season table 1 + D1 for every week so far = **11** for the stand-in's week 8; a week: **3** |
 | `get_nba_schedule` | D6 **2 to 4** |
+| `get_league_rules` | Season table 1 (`/league/{L};out=settings,standings`: the settings and every team's adds, trades, waiver priority and FAAB come with it) = **1** |
 
 **Warm navigation:** 0 calls for anything still fresh under the [freshness policy](#freshness-policy). Switching between Today, Yesterday and Week, between categories, opponents or sort orders, or back to a screen already open costs nothing.
 

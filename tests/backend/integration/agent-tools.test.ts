@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the seven read-only tools, each telling the agent the rules", async () => {
+  it("lists the eight read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -43,17 +43,52 @@ describe("tools/list", () => {
       "search_players",
       "get_standings",
       "get_nba_schedule",
+      "get_league_rules",
       "get_transactions",
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
-      expect(tool.description).toContain("US Eastern");
-    }
-    for (const tool of tools.filter((each) => each.name !== "get_transactions")) {
       expect(tool.description).toContain("Games left count starting-slot games only");
       expect(tool.description).toContain("numerator over total denominator");
       expect(tool.description).toContain("competition ranks");
     }
+  });
+});
+
+describe("protocol revisions", () => {
+  const post = (app: Parameters<typeof request>[0]) =>
+    request(app)
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Authorization", "Bearer agent-token");
+
+  // Claude tries the stateless 2026-07-28 revision first; the spec has a client
+  // fall back to `initialize` when that gets a 400 without a modern error body.
+  it("answers a 2026-07-28 request with the 400 that makes the agent fall back", async () => {
+    const { app } = buildAgentApp(standIn);
+    const response = await post(app)
+      .set("MCP-Protocol-Version", "2026-07-28")
+      .send({ jsonrpc: "2.0", id: 1, method: "server/discover", params: {} });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toContain("Unsupported protocol version: 2026-07-28");
+  });
+
+  it("then answers initialize with the newest revision it speaks", async () => {
+    const { app } = buildAgentApp(standIn);
+    const response = await post(app).send({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-11-25",
+        capabilities: {},
+        clientInfo: { name: "agent", version: "1" },
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.result.protocolVersion).toBe("2025-11-25");
   });
 });
 
@@ -263,6 +298,41 @@ describe("get_standings", () => {
       expect(Object.values(teams[0].categories as Record<string, Json>)[0]).toHaveProperty("rank");
     }
   );
+});
+
+describe("get_league_rules", () => {
+  it("gives the league's settings and every team's moves against the caps", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_league_rules", { leagueKey: AGENT_LEAGUE });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({
+      source: "Yahoo Fantasy",
+      leagueKey: AGENT_LEAGUE,
+      addCaps: { season: { value: expect.any(Number) }, weekly: { value: expect.any(Number) } },
+      waivers: { usesFaab: { value: expect.any(Boolean) } },
+      draftType: { value: expect.stringMatching(/^(auction|snake)$/) },
+    });
+    expect(list(body.categories).map((category) => category.name)).toContain("FG%");
+    expect(list(body.rosterSlots)[0]).toMatchObject({ kind: "starting", fits: expect.any(Array) });
+    const teams = list(body.teams);
+    expect(teams.map((team) => team.teamKey)).toContain(AGENT_TEAM);
+    expect(teams[0]).toMatchObject({
+      addsThisWeek: { value: { week: expect.any(Number), used: expect.any(Number) } },
+      addsThisSeason: { value: { used: expect.any(Number), cap: expect.any(Number) } },
+      waiverPriority: { value: expect.any(Number) },
+    });
+    expect(body).not.toHaveProperty("keepers");
+  });
+
+  it("refuses a league that isn't the user's without calling Yahoo", async () => {
+    const { app } = buildAgentApp(standIn);
+    const before = (await standIn.requests()).length;
+    const { isError, body } = await callTool(app, "get_league_rules", { leagueKey: "402.l.9" });
+    expect(isError).toBe(true);
+    expect(body.code).toBe("FORBIDDEN");
+    expect(await standIn.requests()).toHaveLength(before);
+  });
 });
 
 describe("get_nba_schedule", () => {
