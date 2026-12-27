@@ -1,5 +1,6 @@
 import {
   countedCategoryRanks,
+  officialRecords,
   skippedTeams,
   winPercentageRanks,
   type LeagueCategory,
@@ -7,7 +8,6 @@ import {
 } from "@shared/domain";
 import { categoryById, formatTotal } from "@/features/league/categories";
 import { countedTeamCount, rankTone, type RankTone } from "./league-board-model";
-import { officialRecords } from "./league-standings-model";
 
 /** One rank in the grid. */
 export interface GridCell {

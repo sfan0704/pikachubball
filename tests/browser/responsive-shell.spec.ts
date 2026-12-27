@@ -63,47 +63,125 @@ test("the screen tabs move between the bottom bar and the top bar at the md brea
   expect(await page.evaluate(() => document.documentElement.dataset.notReloaded)).toBe("true");
 });
 
-for (const width of [1280, 1440]) {
-  test(`at ${width}px the top bar reads league, tabs, freshness, period, Account, with the current tab underlined`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: HEIGHT });
+/** The horizontal centre line of each part, rounded, so parts on one line share a value. */
+async function middles(parts: { boundingBox(): Promise<{ y: number; height: number } | null> }[]) {
+  const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+  return boxes.map((box) => (box ? Math.round(box.y + box.height / 2) : Number.NaN));
+}
+
+for (const width of [MD, 1280, 1440]) {
+  test(
+    `at ${width}px the app bar reads league, tabs, theme, Account over a screen line of period and freshness`,
+    { tag: "@desktop" },
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: HEIGHT });
+      await signIn(page, "a", "Matchup");
+      const header = page.getByTestId("app-header");
+      await expect(header.getByTestId("freshness")).toBeVisible();
+      const appBar = [
+        header.getByRole("heading", { name: "Test League" }),
+        screenNav(page).getByRole("link", { name: "Matchup" }),
+        screenNav(page).getByRole("link", { name: "Players" }),
+        screenNav(page).getByRole("link", { name: "League" }),
+        header.getByRole("button", { name: "Switch to dark theme" }),
+        header.getByRole("button", { name: "Account" }),
+      ];
+      const screenLine = [header.getByTestId("header-context"), header.getByTestId("freshness")];
+      for (const line of [appBar, screenLine]) {
+        const lefts = await Promise.all(line.map(async (part) => (await part.boundingBox())?.x));
+        expect(lefts).toEqual([...lefts].sort((a = 0, b = 0) => a - b));
+        expect(new Set(await middles(line)).size).toBe(1);
+      }
+      const [appBarMiddle] = await middles(appBar);
+      const [screenLineMiddle] = await middles(screenLine);
+      expect(screenLineMiddle).toBeGreaterThan(appBarMiddle ?? Number.POSITIVE_INFINITY);
+
+      const underline = screenNav(page).locator("[aria-current=page] > span").first();
+      await expect(underline).toHaveCSS("background-color", "rgb(245, 197, 24)");
+      const underlineBox = await underline.boundingBox();
+      const contextBox = await header.getByTestId("header-context").boundingBox();
+      expect(underlineBox && contextBox && underlineBox.y + underlineBox.height).toBeLessThan(
+        contextBox?.y ?? 0
+      );
+      const main = await page.locator("main").evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          width: box.width,
+          left: box.left,
+          right: element.ownerDocument.documentElement.clientWidth - box.right,
+        };
+      });
+      expect(main.width).toBeLessThanOrEqual(1280);
+      expect(main.left).toBe(main.right);
+    }
+  );
+}
+
+for (const width of [MD, 900, 1280]) {
+  test(
+    `at ${width}px the tabs sit at the same place on every screen, and the league name is whole`,
+    { tag: "@desktop" },
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: HEIGHT });
+      await signIn(page, "a", "Matchup");
+      const positions = new Set<string>();
+      for (const screen of SCREENS) {
+        await openScreen(page, screen);
+        await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
+        const lefts = await screenNav(page)
+          .getByRole("link")
+          .evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().x)));
+        positions.add(lefts.join(","));
+        const name = page.getByTestId("app-header").getByRole("heading", { name: "Test League" });
+        expect(
+          await name
+            .locator("span")
+            .first()
+            .evaluate((span) => span.scrollWidth <= span.clientWidth)
+        ).toBe(true);
+      }
+      expect(positions.size).toBe(1);
+    }
+  );
+}
+
+test(
+  "on a phone the header keeps two rows: league, theme and Account over the period and a one-line freshness",
+  { tag: "@phone" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: HEIGHT });
     await signIn(page, "a", "Matchup");
     const header = page.getByTestId("app-header");
-    await expect(header.getByTestId("freshness")).toBeVisible();
-    const parts = [
-      header.getByRole("heading", { name: "Test League" }),
-      screenNav(page).getByRole("link", { name: "Matchup" }),
-      screenNav(page).getByRole("link", { name: "Players" }),
-      screenNav(page).getByRole("link", { name: "League" }),
-      header.getByTestId("freshness"),
-      header.getByTestId("header-context"),
-      header.getByRole("button", { name: "Account" }),
-    ];
-    const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
-    const lefts = boxes.map((box) => box?.x ?? Number.NaN);
-    expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
-    expect(new Set(boxes.map((box) => box && Math.round(box.y + box.height / 2))).size).toBe(1);
-
-    const headerBox = await header.boundingBox();
-    const underline = screenNav(page).locator("[aria-current=page] > span").first();
-    await expect(underline).toHaveCSS("background-color", "rgb(245, 197, 24)");
-    const underlineBox = await underline.boundingBox();
-    expect(underlineBox && headerBox && underlineBox.y + underlineBox.height).toBe(
-      headerBox && headerBox.y + headerBox.height - 1
-    );
-    const main = await page.locator("main").evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return {
-        width: box.width,
-        left: box.left,
-        right: element.ownerDocument.documentElement.clientWidth - box.right,
-      };
-    });
-    expect(main.width).toBeLessThanOrEqual(1280);
-    expect(main.left).toBe(main.right);
-  });
-}
+    for (const screen of SCREENS) {
+      await openScreen(page, screen);
+      await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
+      expect((await header.boundingBox())?.height).toBe(73);
+      const freshness = header
+        .getByTestId("freshness")
+        .or(header.getByTestId("text-freshness"))
+        .or(header.getByTestId("text-updated"));
+      const [league, account] = await middles([
+        header.getByRole("heading", { name: "Test League" }),
+        header.getByRole("button", { name: "Account" }),
+      ]);
+      const [context, fresh] = await middles([
+        header.getByTestId("header-context"),
+        freshness.first(),
+      ]);
+      expect(account).toBe(league);
+      expect(fresh).toBe(context);
+      expect(context).toBeGreaterThan(league ?? Number.POSITIVE_INFINITY);
+      const lineHeight = await freshness.first().evaluate((element) => {
+        const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+        return {
+          height: element.getBoundingClientRect().height,
+          line: Number.parseFloat(style?.lineHeight ?? "0"),
+        };
+      });
+      expect(lineHeight.height, screen).toBeLessThanOrEqual(lineHeight.line);
+    }
+  }
+);
 
 // It sets every width itself, so it runs once, in the desktop project.
 test(
@@ -123,7 +201,7 @@ test(
   }
 );
 
-for (const width of [390, 1280]) {
+for (const width of [390, MD, 1280]) {
   test(`at ${width}px Matchup's sticky block stays flush under the header`, async ({ page }) => {
     await page.setViewportSize({ width, height: HEIGHT });
     await signIn(page, "a", "Matchup");

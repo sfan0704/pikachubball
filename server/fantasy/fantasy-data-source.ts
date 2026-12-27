@@ -1,5 +1,6 @@
-import type { TeamTable } from "../../shared/domain";
+import type { LeagueRules, TeamTable } from "../../shared/domain";
 import type { LeagueResources } from "./league-resources";
+import { parseLeagueRules } from "./league-rules";
 import { parseSeasonTable, parseWeekTable } from "./league-tables";
 import { parseUserLeagues, type DiscoveredLeague } from "./user-leagues";
 
@@ -18,6 +19,8 @@ export interface FantasyDataSource {
   listLeagues(): Promise<DiscoveredLeague[]>;
   getSeason(leagueKey: string): Promise<TeamTable>;
   getWeek(leagueKey: string, week: WeekSelector): Promise<TeamTable>;
+  /** The league's settings and every team's moves, from the same call as the season table. */
+  getLeagueRules(leagueKey: string): Promise<LeagueRules>;
 }
 
 /** FantasyDataSource backed by Yahoo's league resources. */
@@ -47,6 +50,11 @@ export class YahooFantasyDataSource implements FantasyDataSource {
     }
     const response = await this.resources.getPastWeekScoreboard(leagueKey, week);
     return parseWeekTable(response, this.fetchedAt(), week);
+  }
+
+  async getLeagueRules(leagueKey: string): Promise<LeagueRules> {
+    const response = await this.resources.getSeasonStandings(leagueKey);
+    return parseLeagueRules(response, this.fetchedAt());
   }
 
   private fetchedAt(): string {

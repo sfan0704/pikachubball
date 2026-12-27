@@ -1,16 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { TeamTable } from "@shared/domain";
+import { officialRecords, seasonPeriod, weekPeriod, type TeamTable } from "@shared/domain";
 import { parseSeasonTable } from "../../../server/fantasy/league-tables";
 import { teamCells } from "../../../client/src/features/daily-stats/league-board-model";
 import { categoryGrid } from "../../../client/src/features/daily-stats/league-categories-model";
 import {
   luckText,
-  officialRecords,
   ordinal,
-  seasonPeriod,
   standingsRows,
-  weekPeriod,
 } from "../../../client/src/features/daily-stats/league-standings-model";
 import type { StandingsSort } from "../../../client/src/features/league/league-board-state";
 import { buildTeamTable, withWeekGames } from "../../support/builders";

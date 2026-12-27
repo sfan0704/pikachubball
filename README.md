@@ -44,6 +44,8 @@ npm ci
 
 `npm run dev` runs the whole app on your laptop with no hosted credentials and no network access to Yahoo. It needs Docker. It starts a throwaway Supabase stack, applies the migrations, starts the Yahoo stand-in (recorded, scrubbed responses played through the app's real transport) and seeds two synthetic managers in the recorded league, then starts the app and prints its address and a sign-in link for a seeded manager (`/api/dev/login?user=a`, or `user=b`). The ports are this checkout's own: `npm run workspace` lists them.
 
+The app listens on this computer only (`127.0.0.1`). To reach it from another device on your network, opt in for that run: `LISTEN_HOST=<this computer's LAN address> npm run dev`. Sign-in still returns to `APP_ORIGIN` (localhost), and anyone on that network can reach the dev server while it runs, so leave `LISTEN_HOST` unset otherwise.
+
 The stand-in can fail the way Yahoo does. Tell it with `curl -X POST http://127.0.0.1:<stand-in port>/__scenario -d '{"scenario":"rate-limit","times":2}'`, using the `devStandIn` port from `npm run workspace`; scenarios are `ok`, `rate-limit`, `unavailable`, `unauthorized` (an expired token) and `timeout`, and `times` limits how many requests are affected. Local mode (`LOCAL_STACK=true`) refuses production, a hosted Supabase project and a hosted Yahoo address, and `YAHOO_API_BASE_URL` / `YAHOO_OAUTH_BASE_URL` cannot be set outside it.
 
 Before a release, `npm run build && npm run load` simulates 14 managers using the app at once against the stand-in and reports league-view timings against the 2-second target and the Yahoo calls each step made (1 for a new scope, 0 for a scope already loaded).

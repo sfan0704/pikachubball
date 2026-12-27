@@ -6,7 +6,7 @@ import type { AddressInfo } from "net";
 import os from "os";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDevServer } from "../../../../server/config/dev-server";
+import { createDevServer, devAllowedHosts } from "../../../../server/config/dev-server";
 
 let dir: string;
 let certFile: string;
@@ -91,5 +91,22 @@ describe("createDevServer", () => {
         DEV_HTTPS_KEY: keyFile,
       })
     ).toThrow("for local development only");
+  });
+});
+
+describe("devAllowedHosts", () => {
+  it("answers only to this computer's names by default", () => {
+    expect(devAllowedHosts("127.0.0.1")).toEqual(["localhost", "127.0.0.1"]);
+    expect(devAllowedHosts("localhost")).toEqual(["localhost", "127.0.0.1"]);
+  });
+
+  it("adds an opted-in host name, but never opens to every name", () => {
+    expect(devAllowedHosts("my-laptop.local")).toEqual([
+      "localhost",
+      "127.0.0.1",
+      "my-laptop.local",
+    ]);
+    expect(devAllowedHosts("0.0.0.0")).toEqual(["localhost", "127.0.0.1"]);
+    expect(devAllowedHosts("::")).toEqual(["localhost", "127.0.0.1"]);
   });
 });

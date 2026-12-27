@@ -21,6 +21,7 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
     nodeEnv: "test",
     port: 5000,
+    listenHost: "127.0.0.1",
     trustProxy: false,
     buildId: "test-build",
     auth: {
@@ -42,6 +43,8 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     localStack: false,
     localDailyStats: null,
     localFixedTime: null,
+    basketballMonster: null,
+    basketballMonsterProblem: null,
     ...overrides,
   };
 }
@@ -74,12 +77,17 @@ export function buildTestDependencies(
     logger: silentLogger,
     clock: fixedClock(),
     createSupabaseClient: () => anonymousSupabaseClient,
+    createAgentSupabaseClient: () => anonymousSupabaseClient,
+    createAgentGrants: () => {
+      throw new Error("createAgentGrants was not provided by this test");
+    },
     createOwnerStorage: () => {
       throw new Error("createOwnerStorage was not provided by this test");
     },
     revokeYahooGrant: async () => false,
     createDailyStatsSource: null,
     projectionSource: null,
+    basketballMonster: null,
     features: { matchupAndLeague: false, players: false, projections: false },
     createFantasyDataSource: () => {
       throw new Error("createFantasyDataSource was not provided by this test");

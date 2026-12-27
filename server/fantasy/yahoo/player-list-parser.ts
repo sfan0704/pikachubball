@@ -10,9 +10,10 @@ import type { PlayerPage } from "../daily-stats-source";
 import { fragments, indexed, leagueSection, parseYahoo } from "../yahoo-shapes";
 
 /*
- * D5: one page of `/league/{L}/players;…;out=ownership,percent_owned`, shapes
- * as recorded in FAN-95. Each player is a list: its property fragments, then
- * `{ ownership }`, then `{ percent_owned }`; merging them gives one object.
+ * D5: one page of `/league/{L}/players;…;out=ownership,percent_owned,ranks`,
+ * shapes as recorded in FAN-95 and FAN-149. Each player is a list: its property
+ * fragments, then `{ ownership }`, `{ percent_owned }` and `{ player_ranks }`;
+ * merging them gives one object.
  */
 
 const STATUS = { available: "A", owned: "T", waivers: "W" } as const;
@@ -32,7 +33,7 @@ export function playerListPath(leagueKey: string, query: PlayerListQuery): strin
     `sort=${SORT[query.sort]}`,
     `start=${query.start}`,
     `count=${PLAYER_PAGE_SIZE}`,
-    "out=ownership,percent_owned",
+    "out=ownership,percent_owned,ranks",
   ].filter((filter) => filter !== null);
   return `/league/${leagueKey}/players;${filters.join(";")}`;
 }
@@ -77,48 +78,88 @@ const percentOwned = fragments(
   })
 ).transform(({ week, value, delta }) => ({ week, percent: value ?? null, change: delta }));
 
+/** One of Yahoo's ranks; `rank_value` is "-" when Yahoo has no rank. */
+const playerRank = z.object({
+  player_rank: z.object({
+    rank_type: z.string().min(1),
+    rank_value: z.union([z.literal("-"), z.coerce.number().int().positive()]),
+    /** On season ranks (`S`), the season they rank; absent or "-" on the others. */
+    rank_season: z.string().optional(),
+  }),
+});
+
+type PlayerRanks = z.infer<typeof playerRank>[];
+
+/**
+ * The rank matching the list's sort, as FAN-149's live capture showed: `sort=AR`
+ * follows the `S` rank of the league's season, `sort=OR` the `OR` rank. Null
+ * when Yahoo sends no such rank or "-".
+ */
+function rankFor(ranks: PlayerRanks, sort: PlayerListQuery["sort"], season: string) {
+  const wanted = ranks.find(({ player_rank: rank }) =>
+    sort === "actualRank"
+      ? rank.rank_type === "S" && rank.rank_season === season
+      : rank.rank_type === "OR"
+  );
+  const value = wanted?.player_rank.rank_value;
+  return typeof value === "number" ? value : null;
+}
+
 const injury = (status: string | undefined, note: string | undefined) =>
   status === undefined ? null : { designation: status, reason: note ?? null };
 
-const listedPlayer = z.object({
-  player: fragments(
-    z.object({
-      player_key: playerKeySchema,
-      name: z.object({ full: z.string().min(1) }),
-      editorial_team_abbr: nbaTeamSchema,
-      display_position: z.string().min(1),
-      /** GTD, O, NA (not active) and so on; absent when healthy. */
-      status: z.string().min(1).optional(),
-      injury_note: z.string().min(1).optional(),
-      ownership,
-      percent_owned: percentOwned,
-    })
-  ).transform((player): PlayerPage["players"][number] => ({
-    player: {
-      playerKey: player.player_key,
-      name: player.name.full,
-      nbaTeam: player.editorial_team_abbr,
-      positions: player.display_position.split(","),
-      injuryToday: injury(player.status, player.injury_note),
-    },
-    ownership: player.ownership,
-    rostered: player.percent_owned,
-  })),
-});
+/** A listed player, read for the list's sort in the league's season. */
+const listedPlayer = (sort: PlayerListQuery["sort"], season: string) =>
+  z.object({
+    player: fragments(
+      z.object({
+        player_key: playerKeySchema,
+        name: z.object({ full: z.string().min(1) }),
+        editorial_team_abbr: nbaTeamSchema,
+        display_position: z.string().min(1),
+        /** GTD, O, NA (not active) and so on; absent when healthy. */
+        status: z.string().min(1).optional(),
+        injury_note: z.string().min(1).optional(),
+        ownership,
+        percent_owned: percentOwned,
+        /** Yahoo leaves the block out for a player it doesn't rank. */
+        player_ranks: z.array(playerRank).optional(),
+      })
+    ).transform((player): PlayerPage["players"][number] => ({
+      player: {
+        playerKey: player.player_key,
+        name: player.name.full,
+        nbaTeam: player.editorial_team_abbr,
+        positions: player.display_position.split(","),
+        injuryToday: injury(player.status, player.injury_note),
+      },
+      ownership: player.ownership,
+      rostered: player.percent_owned,
+      rank: rankFor(player.player_ranks ?? [], sort, season),
+    })),
+  });
 
 /** An empty page is `players: []`; a full one is Yahoo's indexed collection. */
-const listedPlayers = z.union([
-  z.array(z.never()).length(0),
-  indexed(listedPlayer.transform(({ player }) => player)),
-]);
+const listedPlayers = (sort: PlayerListQuery["sort"], season: string) =>
+  z.union([
+    z.array(z.never()).length(0),
+    indexed(listedPlayer(sort, season).transform(({ player }) => player)),
+  ]);
 
 const playerListBody = z.object({
   fantasy_content: z.object({ league: z.array(z.unknown()) }),
 });
 
+/** The league's season, which names its current season ranks. */
+const leagueSeason = z.object({ season: z.union([z.string().min(1), z.number()]) });
+
 /** One page of the list, read from Yahoo's body; `fetchedAt` is stamped by the service. */
-export function parsePlayerPage(body: unknown, start: number): PlayerPage {
+export function parsePlayerPage(
+  body: unknown,
+  query: Pick<PlayerListQuery, "start" | "sort">
+): PlayerPage {
   const sections = parseYahoo(playerListBody, body).fantasy_content.league;
-  const players = parseYahoo(listedPlayers, leagueSection(sections, "players"));
-  return { start, hasMore: players.length === PLAYER_PAGE_SIZE, players };
+  const season = String(parseYahoo(leagueSeason, sections[0]).season);
+  const players = parseYahoo(listedPlayers(query.sort, season), leagueSection(sections, "players"));
+  return { start: query.start, hasMore: players.length === PLAYER_PAGE_SIZE, players };
 }

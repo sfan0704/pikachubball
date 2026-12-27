@@ -30,3 +30,14 @@ export function createDevServer(
     app
   ) as unknown as Server;
 }
+
+/**
+ * The Host names Vite's dev server answers to: this computer's names, plus the
+ * opted-in listen address when it is a name rather than a wildcard. Anything
+ * else is refused, so other sites can't reach the dev server through DNS.
+ */
+export function devAllowedHosts(listenHost: string): string[] {
+  const hosts = ["localhost", "127.0.0.1"];
+  const wildcard = listenHost === "0.0.0.0" || listenHost === "::";
+  return wildcard || hosts.includes(listenHost) ? hosts : [...hosts, listenHost];
+}

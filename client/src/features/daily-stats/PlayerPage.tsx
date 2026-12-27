@@ -8,7 +8,7 @@ import { categoryLabel } from "@/features/league/categories";
 import { DetailsPanel } from "./DetailsPanel";
 import { PlayerDetails } from "./PlayerDetails";
 import { PlayerRow } from "./PlayerRow";
-import type { FilledPage, PageCursor } from "./players-fill";
+import type { FilledPage, PageCursor } from "@shared/domain";
 import {
   PERIOD_CAPTIONS,
   pageRangeText,
@@ -82,7 +82,7 @@ export interface Paging {
 }
 
 /** Previous and next 25, with the page's place in Yahoo's list between them. */
-function Pager({ page, paging }: { page: FilledPage; paging: Paging }) {
+function Pager({ page, paging }: { page: FilledPage<ListedPlayer>; paging: Paging }) {
   const { isFirstPage, onNext, onPrevious } = paging;
   const { next } = page;
   return (
@@ -218,7 +218,7 @@ function PlayerTable({
 
 interface PlayerPageProps {
   leagueKey: string;
-  page: FilledPage;
+  page: FilledPage<ListedPlayer>;
   period: StatPeriod;
   filters: PageFilters;
   schedules: ReadonlyMap<string, TeamSchedule>;

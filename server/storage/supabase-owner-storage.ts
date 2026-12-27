@@ -81,7 +81,13 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     };
   }
 
-  async openRequest(leagueKey: string | null): Promise<RequestAccess> {
+  /**
+   * The one read every request makes: `load_request_access` answers for the
+   * signed caller only, browser or agent, which is why the later reads below
+   * go through it too: agent tokens can read no table directly (FAN-173).
+   * Null once the session has ended, such as when the user deleted their data.
+   */
+  private async loadAccess(leagueKey: string | null) {
     const { data, error } = await this.client.rpc("load_request_access", {
       p_league_key: leagueKey,
     });
@@ -89,7 +95,12 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
       throw storageFailure("request access read", error);
     }
     const access = requestAccessSchema.parse(data);
-    if (!access.active) {
+    return access.active ? access : null;
+  }
+
+  async openRequest(leagueKey: string | null): Promise<RequestAccess> {
+    const access = await this.loadAccess(leagueKey);
+    if (access === null) {
       throw new Error("Supabase session is no longer active");
     }
     if (access.yahoo_guid === null) {
@@ -164,17 +175,8 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     if (readAhead !== undefined) {
       return readAhead ? this.decryptRow(readAhead) : undefined;
     }
-    const { data, error } = await this.client
-      .from("yahoo_connections")
-      .select(
-        "owner_id,access_token_ciphertext,refresh_token_ciphertext,token_expires_at,token_version"
-      )
-      .eq("owner_id", this.ownerId)
-      .maybeSingle();
-    if (error) {
-      throw storageFailure("connection read", error);
-    }
-    return data ? this.decryptRow(data as ConnectionRow) : undefined;
+    const connection = (await this.loadAccess(null))?.connection;
+    return connection ? this.decryptRow({ owner_id: this.ownerId, ...connection }) : undefined;
   }
 
   async deleteYahooToken(userId: string): Promise<void> {
@@ -292,20 +294,17 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     }
   }
 
+  /**
+   * Answered from the last check of the same league in this request, so an
+   * agent tool that reads many weeks of one league checks it once.
+   */
   async ownsLeague(leagueKey: string): Promise<boolean> {
     if (this.readAhead.league?.leagueKey === leagueKey) {
       return this.readAhead.league.owned;
     }
-    const { data, error } = await this.client
-      .from("user_leagues")
-      .select("league_key")
-      .eq("owner_id", this.ownerId)
-      .eq("league_key", leagueKey)
-      .limit(1);
-    if (error) {
-      throw storageFailure("league read", error);
-    }
-    return Array.isArray(data) && data.length === 1;
+    const owned = (await this.loadAccess(leagueKey))?.owns_league === true;
+    this.readAhead.league = { leagueKey, owned };
+    return owned;
   }
 }
 

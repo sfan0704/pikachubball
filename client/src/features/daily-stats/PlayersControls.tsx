@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PlayerListQuery, StatPeriod } from "@shared/api/daily-stats";
-import type { TeamSchedule } from "@shared/domain";
-import { FIRST_PAGE, type FilledPage, type PageCursor } from "./players-fill";
+import { FIRST_PAGE, type FilledPage, type PageCursor, type TeamSchedule } from "@shared/domain";
 import { ClearFiltersButton, FilterFields, PlayersFilters, SegmentBar } from "./PlayersFilters";
 import { PlayersToolbar } from "./PlayersToolbar";
 import {
@@ -13,6 +12,7 @@ import {
   playerCountText,
   poolStatus,
   weekRangeText,
+  type ListedPlayer,
   type PageFilters,
   type PlayerPool,
   type ScheduleFilter,
@@ -95,7 +95,7 @@ interface PlayersControlsProps {
   onPeriod: (period: StatPeriod) => void;
   schedules: TeamSchedules;
   /** The page shown, once it arrives; the players it read add their teams to the NBA team choices. */
-  page: FilledPage | undefined;
+  page: FilledPage<ListedPlayer> | undefined;
   /** From md the filters sit in the toolbar; on a phone they are in the Filters sheet. */
   inToolbar: boolean;
   filtersOpen: boolean;
@@ -108,7 +108,7 @@ function filterFields(
   filters: PageFilters,
   onFilters: (filters: PageFilters) => void,
   schedules: TeamSchedules,
-  page: FilledPage | undefined
+  page: FilledPage<ListedPlayer> | undefined
 ) {
   const { week } = schedules;
   return {

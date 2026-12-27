@@ -37,6 +37,14 @@ describe("loadConfig", () => {
     expect(config.auth.secureCookies).toBe(false);
   });
 
+  it("listens on loopback unless LISTEN_HOST opts in to another address", () => {
+    expect(loadConfig(minimalEnvironment()).listenHost).toBe("127.0.0.1");
+    expect(loadConfig(minimalEnvironment({ LISTEN_HOST: " " })).listenHost).toBe("127.0.0.1");
+    expect(loadConfig(minimalEnvironment({ LISTEN_HOST: "192.168.1.20" })).listenHost).toBe(
+      "192.168.1.20"
+    );
+  });
+
   it("accepts only a 32-byte hexadecimal token key", () => {
     expect(() => loadConfig(minimalEnvironment({ ENCRYPTION_KEY: "z".repeat(64) }))).toThrow(
       /ENCRYPTION_KEY/

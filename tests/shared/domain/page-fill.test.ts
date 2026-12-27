@@ -6,8 +6,9 @@ import {
   MAX_YAHOO_PAGES,
   type FilledPage,
   type FillResult,
-} from "../../../client/src/features/daily-stats/players-fill";
-import type { ListedPlayer } from "../../../client/src/features/daily-stats/players-model";
+} from "../../../shared/domain/page-fill";
+
+type ListedPlayer = PlayerListResponse["players"][number];
 
 /** Yahoo's list: player n (from 1) plays for DEN when `plays(n)`, else PHX. */
 function yahooList(total: number, plays: (n: number) => boolean) {
@@ -29,6 +30,7 @@ function yahooList(total: number, plays: (n: number) => boolean) {
           },
           ownership: { kind: "freeAgent" },
           rostered: { week: 10, percent: 5, change: 0 },
+          rank: n,
         };
       }),
     };
@@ -44,11 +46,11 @@ function fillFrom(
   cursor = FIRST_PAGE,
   test: (row: ListedPlayer) => boolean = passes,
   maxPages = MAX_YAHOO_PAGES
-): { page: FilledPage; rounds: number[] } {
+): { page: FilledPage<ListedPlayer>; rounds: number[] } {
   const rounds: number[] = [];
   let pages: PlayerListResponse[] = [];
   for (;;) {
-    const result: FillResult = fillPage(pages, cursor, test, maxPages);
+    const result: FillResult<ListedPlayer> = fillPage(pages, cursor, test, maxPages);
     if (result.kind === "filled") {
       return { page: result.page, rounds };
     }
@@ -57,7 +59,7 @@ function fillFrom(
   }
 }
 
-const numbers = (page: FilledPage) =>
+const numbers = (page: FilledPage<ListedPlayer>) =>
   page.rows.map(({ player }) => Number(player.playerKey.split(".")[2]));
 
 describe("filling a Players page", () => {

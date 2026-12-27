@@ -24,6 +24,13 @@ export type {
   Scope,
   TeamTable,
 } from "./team-table";
+export type {
+  LeagueRules,
+  RosterSlot,
+  RosterSlotKind,
+  TeamMoves,
+  WaiverRules,
+} from "./league-rules";
 export {
   percentage,
   competitionRanks,
@@ -98,6 +105,8 @@ export {
 } from "./matchup-week";
 export type { ScheduleContext, ScheduledGame, TeamSchedule, WeekDay } from "./nba-schedule";
 export { localDateOf, scheduleByTeam, teamSchedule } from "./nba-schedule";
+export type { ScheduleDay, TeamFilter } from "./schedule-filter";
+export { needsSchedule, noTeamFits, teamFits } from "./schedule-filter";
 export type { SeasonWeeks } from "./season-weeks";
 export { seasonWeekScopes } from "./season-weeks";
 export type {
@@ -130,3 +139,9 @@ export {
   skippedTeams,
   weekSkips,
 } from "./skipped-weeks";
+export { officialRecords, seasonPeriod, teamValues, weekPeriod } from "./league-period";
+export type { FilledPage, FillResult, ListPage, PageCursor } from "./page-fill";
+export { FIRST_PAGE, fillPage, MAX_YAHOO_PAGES, PLAYER_PAGE_SIZE } from "./page-fill";
+export { OTHERS_TEXT_MAX, othersText, visibleText } from "./others-text";
+export { familyNameOf, normalizeNbaTeam, normalizePlayerName } from "./player-names";
+export { addTotals, projectedTotals } from "./projected-totals";

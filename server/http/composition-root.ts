@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createSupabaseRequestClient } from "./auth/supabase-auth";
+import { createSupabaseBearerClient, createSupabaseRequestClient } from "./auth/supabase-auth";
+import { createSupabaseAgentGrants } from "./auth/supabase-agent-grants";
 import type { AppConfig } from "../config/config";
 import type { ServerDependencies } from "./dependencies";
 import { createErrorHandler } from "./middleware/error-handler";
@@ -19,6 +20,7 @@ import { DailyStatsRequests } from "../fantasy/yahoo/daily-stats-requests";
 import type { YahooClientProvider } from "./request-context";
 import type { Logger } from "../utils/logger";
 import type { ProjectionSource } from "../fantasy/projection-source";
+import { HttpBasketballMonsterSource } from "../fantasy/basketball-monster/http-basketball-monster-source";
 import type { Features } from "../../shared/api/account";
 
 /** What the Yahoo daily-stats source gets from each request. */
@@ -61,6 +63,28 @@ function dailyStatsWiring(config: AppConfig, clock: Clock) {
   };
 }
 
+/** The owner's projections source when Basketball Monster is configured. */
+function basketballMonsterWiring(config: AppConfig, clock: Clock, logger: Logger) {
+  const settings = config.basketballMonster;
+  if (config.basketballMonsterProblem !== null) {
+    logger.warn(
+      `Basketball Monster tools are off: ${config.basketballMonsterProblem}. Set both BBM_OWNER_USER_ID and BBM_PROJECTIONS_URL to turn them on.`
+    );
+  }
+  if (settings === null) {
+    return null;
+  }
+  return {
+    ownerUserId: settings.ownerUserId,
+    source: new HttpBasketballMonsterSource({
+      link: settings.projectionsLink,
+      fetch,
+      logger,
+      clock,
+    }),
+  };
+}
+
 /**
  * The one place that turns configuration into concrete collaborators.
  * Everything below receives what it needs through these dependencies.
@@ -81,8 +105,12 @@ export function createServerDependencies(
     logger,
     clock,
     ...dailyStatsWiring(config, clock),
+    basketballMonster: basketballMonsterWiring(config, clock, logger),
     createSupabaseClient: (req: Request, res: Response): SupabaseClient =>
       createSupabaseRequestClient(req, res, config.auth),
+    createAgentSupabaseClient: (accessToken) =>
+      createSupabaseBearerClient(accessToken, config.auth),
+    createAgentGrants: createSupabaseAgentGrants,
     createOwnerStorage: (client, ownerId) => createSupabaseOwnerStorage(client, ownerId, cipher),
     revokeYahooGrant: (refreshToken) =>
       revokeYahooToken(

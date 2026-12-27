@@ -1,11 +1,21 @@
 /**
- * Filling a Players page with matches. Yahoo can't filter on NBA team,
- * schedule or games left, so the screen reads Yahoo's pages of 25 in order
- * and keeps the players that pass, until it has a page of 25 matches, Yahoo's
- * list ends, or it has read the most Yahoo pages one page shown may cost.
+ * Filling a page of players with matches. Yahoo can't filter on NBA team,
+ * schedule or games left, so the Players screen and the agent connector read
+ * Yahoo's pages of 25 in order and keep the players that pass, until there is
+ * a page of 25 matches, Yahoo's list ends, or the most Yahoo pages one page
+ * shown may cost have been read.
  */
-import { PLAYER_PAGE_SIZE, type PlayerListResponse } from "@shared/api/daily-stats";
-import type { ListedPlayer } from "./players-model";
+
+/** Yahoo lists 25 players a page. */
+export const PLAYER_PAGE_SIZE = 25;
+
+/** One Yahoo page of a list, as the player list (D5) gives it. */
+export interface ListPage<T> {
+  readonly start: number;
+  /** True when the page is full, so another may follow. */
+  readonly hasMore: boolean;
+  readonly players: readonly T[];
+}
 
 /** The most Yahoo list pages (200 players) one page shown may read: a cap on Yahoo calls. */
 export const MAX_YAHOO_PAGES = 8;
@@ -21,26 +31,26 @@ export interface PageCursor {
 export const FIRST_PAGE: PageCursor = { start: 0, skip: 0 };
 
 /** One page shown: its matches in Yahoo's order, the Yahoo players it covers, and where the next page starts. */
-export interface FilledPage {
-  readonly rows: readonly ListedPlayer[];
+export interface FilledPage<T> {
+  readonly rows: readonly T[];
   /** Yahoo list positions, from 1: the first row's (or the first checked when none match) to the last checked. */
   readonly first: number;
   readonly last: number;
   /** Where Next 25 starts; null at the end of Yahoo's list. */
   readonly next: PageCursor | null;
   /** Every player read for the page, matching or not. */
-  readonly read: readonly ListedPlayer[];
+  readonly read: readonly T[];
   /** How many Yahoo pages, from the cursor's, the page read. */
   readonly pages: number;
 }
 
 /** Either the filled page, or how many Yahoo pages from the cursor to request to fill it. */
-export type FillResult =
-  | { readonly kind: "filled"; readonly page: FilledPage }
+export type FillResult<T> =
+  | { readonly kind: "filled"; readonly page: FilledPage<T> }
   | { readonly kind: "needs"; readonly pages: number };
 
-interface Match {
-  readonly row: ListedPlayer;
+interface Match<T> {
+  readonly row: T;
   /** The player's Yahoo list position, from 1. */
   readonly position: number;
 }
@@ -59,19 +69,19 @@ function pagesWanted(loaded: number, found: number, maxPages: number): number {
   return Math.min(maxPages, loaded + Math.min(loaded, Math.max(1, more)));
 }
 
-function matchesOf(page: PlayerListResponse, passes: (row: ListedPlayer) => boolean): Match[] {
+function matchesOf<T>(page: ListPage<T>, passes: (row: T) => boolean): Match<T>[] {
   return page.players
     .map((row, index) => ({ row, position: page.start + index + 1 }))
     .filter(({ row }) => passes(row));
 }
 
-function filled(
+function filled<T>(
   pages: number,
-  shown: readonly Match[],
-  read: readonly ListedPlayer[],
+  shown: readonly Match<T>[],
+  read: readonly T[],
   cursor: PageCursor,
   { last, next }: PageEnd
-): FillResult {
+): FillResult<T> {
   const first = shown[0]?.position ?? cursor.start + 1;
   const rows = shown.map(({ row }) => row);
   return { kind: "filled", page: { rows, first, last, next, read, pages } };
@@ -83,14 +93,14 @@ function filled(
  * so one Yahoo page fills it, as before. `maxPages` 1 reads no further pages,
  * for when filling can't help (the schedule hasn't arrived, or no team fits).
  */
-export function fillPage(
-  pages: readonly (PlayerListResponse | undefined)[],
+export function fillPage<T>(
+  pages: readonly (ListPage<T> | undefined)[],
   cursor: PageCursor,
-  passes: (row: ListedPlayer) => boolean,
+  passes: (row: T) => boolean,
   maxPages: number = MAX_YAHOO_PAGES
-): FillResult {
-  const shown: Match[] = [];
-  const read: ListedPlayer[] = [];
+): FillResult<T> {
+  const shown: Match<T>[] = [];
+  const read: T[] = [];
   for (let index = 0; ; index++) {
     const page = pages[index];
     if (page === undefined) {
@@ -107,7 +117,7 @@ export function fillPage(
 }
 
 /** Where the page after `page` starts. */
-function afterPage(page: PlayerListResponse): PageEnd {
+function afterPage<T>(page: ListPage<T>): PageEnd {
   const last = page.start + page.players.length;
   return { last, next: page.hasMore ? { start: page.start + PLAYER_PAGE_SIZE, skip: 0 } : null };
 }
@@ -123,11 +133,11 @@ interface PageEnd {
  * shown. Returns where the page shown ends when this Yahoo page fills it or
  * ends Yahoo's list, or "more" when the next Yahoo page is needed.
  */
-function addPage(
-  shown: Match[],
-  page: PlayerListResponse,
+function addPage<T>(
+  shown: Match<T>[],
+  page: ListPage<T>,
   skip: number,
-  passes: (row: ListedPlayer) => boolean
+  passes: (row: T) => boolean
 ): PageEnd | "more" {
   const matches = matchesOf(page, passes).slice(skip);
   const room = PLAYER_PAGE_SIZE - shown.length;

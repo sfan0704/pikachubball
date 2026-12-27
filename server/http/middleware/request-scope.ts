@@ -31,7 +31,7 @@ export function createRequestScope({ logger, clock }: RequestScopeDependencies) 
 
     const start = clock.now();
     res.on("finish", () => {
-      if (!req.originalUrl.startsWith("/api")) {
+      if (!req.originalUrl.startsWith("/api") && !req.originalUrl.startsWith("/mcp")) {
         return;
       }
       const route = req.route?.path ? `${req.baseUrl}${req.route.path}` : "unmatched";

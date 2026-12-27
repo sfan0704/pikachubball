@@ -23,10 +23,10 @@ Inputs: the Linear page "Daily stats data reference (source of truth)" (final fo
 | D2 | Team day: one team's roster on a date with each player's slot and stats that date | `/team/{T}/roster;date={D}/players/stats;type=date;date={D}` | 1 per team per date | Matchup Today, Yesterday and Week player cards | Today: Live. Yesterday and the day before: Recent (stat corrections). Older: Settled |
 | D3 | Game logs: each player's NBA games (date, opponent, home/away, tip-off, live quarter/clock/score, final, minutes and the player's nine-category line in that game) | `/league/{L}/players;player_keys={P1..P25};out=game_log` (tested 2026-11-10 with 25 keys, 4 games live: every player came back with their log; about 350 KB a call) | 1 per 25 players | Matchup game status, did-not-play, counted games; player detail | Live |
 | D4 | Player period totals with GP and makes/attempts | `/players;player_keys={P1..P25}/stats;type={season,lastweek,lastmonth}` (game context, no `/league` prefix) | 1 per 25 players per period | Matchup vs season average; Players averages; League popover per-game PTS/REB/AST | Daily (Yahoo's periods end yesterday) |
-| D5 | Player list page: ownership, waiver date, rostered % and trend, positions, NBA team, injury status | `/league/{L}/players;status={A,T,W}[;position={pos}][;search={text}];sort={AR,OR};start={N};count=25;out=ownership,percent_owned` | 1 per page | Players lists, search and position filter | Recent |
+| D5 | Player list page: ownership, waiver date, rostered % and trend, Yahoo rank, positions, NBA team, injury status | `/league/{L}/players;status={A,T,W}[;position={pos}][;search={text}];sort={AR,OR};start={N};count=25;out=ownership,percent_owned,ranks` | 1 per page | Players lists, search and position filter | Recent |
 | D6 | League schedule: every NBA team's games from yesterday (US Eastern, so every US time zone's tonight is in it) to about 8 days ahead; a team no one in the league rosters is left out | `/league/{L}/players;status=T;start={N};count=25;out=game_log`, paged until all 30 NBA teams are covered | 2 to 4 expected, at most 9 | Players tonight, tomorrow, back-to-back filters and games this week | Daily |
-| D7 | Transactions for a team | `/league/{L}/transactions;types=add,drop,trade;team_key={T}` (tested 2026-11-10: returns the team's adds, drops and trades, as trader or tradee, and nothing else; matches the whole feed for that team) | 1 | Matchup added/dropped labels; League popover latest acquisition | Recent |
-| D8 | Draft results | `/league/{L}/draftresults` (an auction is told by its picks carrying a cost; snake picks have none) | 1 | League popover draft label | Settled |
+| D7 | Transactions for a team | `/league/{L}/transactions;types=add,drop,trade;team_key={T}` (tested 2026-11-10: returns the team's adds, drops and trades, as trader or tradee, and nothing else; matches the whole feed for that team) | 1 | Matchup added/dropped labels; League popover latest acquisition; agent tool `get_transactions` (whole league without `team_key`, paged with `;count=`, FAN-183; `types=trade` or `types=add,drop` when the agent asks for those only, FAN-189) | Recent |
+| D8 | Draft results | `/league/{L}/draftresults` (an auction is told by its picks carrying a cost; snake picks have none). The agent tool `get_draft_results` adds the drafted players' names with `/league/{L}/players;player_keys={P1..P25}` (FAN-184) | 1; for names, 1 more per 25 drafted players | League popover draft label; `get_draft_results` | Settled |
 | D9 | Current roster for a team | Served by D2 for today, which the popover reads (FAN-106), so it is not a separate call | 1 | League popover roster | Today's D2 class |
 | D10 | Scoring weeks | `/game/{G}/game_weeks` | 1 | Week picker, games this week, League period names ("Week 3 · Nov 2–8") | Settled |
 
@@ -68,7 +68,7 @@ Not chosen: a server-side cache (needs stored, shared data and the agreement che
 | Game logs carry schedule, live state and minutes together (D3) | A schedule call, a game-state call and a per-day GP call (`/players/stats;type=date`) for each date | About 7 calls per Week view |
 | One week table serves Matchup and League (D1) | Separate scoreboard and stats calls per team | 13 calls per week (one per other team) |
 | Settings ride along with D1 | A separate settings call | 1 call per scope |
-| `out=ownership,percent_owned` in one list call (D5) | Separate ownership and percent-owned calls | 1 call per page |
+| `out=ownership,percent_owned,ranks` in one list call (D5) | Separate ownership, percent-owned and rank calls | 1 call per page |
 | Players fetches only the selected period's stats (D4) | All three periods for every page | 2 calls per page until the user switches |
 | NBA team, schedule and back-to-back filters run in the browser; when they leave a page short, it fills from Yahoo's next list pages, at most 8 per page shown, and already-read pages come from the browser cache (FAN-166) | Server round trips per filter; or a page of a few matches each, as before FAN-166 | A filter tap costs only the extra list pages it needs |
 | Season, lastweek and lastmonth totals are reused for 6 hours across screens (D4) | Refetching per screen | Every repeat visit that day |
@@ -96,6 +96,18 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | League, rankings | D1 or season table 1 + D10 1 (none if already read this visit) = **1 to 2** |
 | League, Season totals with all-play and luck | Season table 1 + D1 for every week so far (each finished week by number, Settled; the week in progress as the current week, its normal class) = **weeks so far + 1**: 9 for the stand-in's week 8, about 20 in a full season. Each week once per visit, and weeks already read by the week picker or Matchup are free (FAN-141) |
 | League, first team popover | D2 today 1 + D4 1 + D7 1 + D8 1 = **4**; later popovers **3**, and 2 for a team already on the Matchup screen |
+
+**Agent tool calls** (FAN-174): nothing is kept between calls, so every call is cold. Each tool that needs the user's own team reads Yahoo's lists of the user's teams and leagues (2 calls), because agent tokens can't read the stored leagues. `npm run load` holds the first four to these counts.
+
+| Tool | Calls |
+|---|---|
+| `list_leagues` | Teams and leagues 2 + season table 1 per league not finished = **3** for one running league |
+| `get_matchup`, today or yesterday | Own team 2 + D1 1 + D2 2 + D3 2 = **7**; week: own team 2 + D1 1 + D10 1 + D2 for each day so far, both teams |
+| `get_roster` | Own team 2 (none when `teamKey` is given) + D1 1 + D2 1 + D3 1 = **5** |
+| `search_players` | D1 1 + D6 2 to 4 + D10 1 + D5 1 to 8 + D4 1 = **6 to 15**: **7** for the stand-in's first page; **4 to 6** (no D5 or D4) when no NBA team can fit the filters |
+| `get_standings`, season | Own team 2 + season table 1 + D1 for every week so far = **11** for the stand-in's week 8; a week: **3** |
+| `get_nba_schedule` | D6 **2 to 4** |
+| `get_league_rules` | Season table 1 (`/league/{L};out=settings,standings`: the settings and every team's adds, trades, waiver priority and FAAB come with it) = **1** |
 
 **Warm navigation:** 0 calls for anything still fresh under the [freshness policy](#freshness-policy). Switching between Today, Yesterday and Week, between categories, opponents or sort orders, or back to a screen already open costs nothing.
 

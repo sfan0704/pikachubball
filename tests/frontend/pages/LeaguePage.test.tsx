@@ -272,7 +272,7 @@ describe("LeaguePage", () => {
     expect(location.history?.at(-1)).toBe(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/1`);
   });
 
-  it("has the theme switch in the header and a two-item Account menu", async () => {
+  it("has the theme switch in the header and a three-item Account menu", async () => {
     startBackend();
     renderPage(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/season`);
     await screen.findAllByTestId(/^row-ranking-/);
@@ -285,7 +285,7 @@ describe("LeaguePage", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent)
-    ).toEqual(["Sign out", "Delete my data"]);
+    ).toEqual(["Agents", "Sign out", "Delete my data"]);
     expect(within(menu).queryByRole("button", { name: /theme/ })).not.toBeInTheDocument();
   });
 

@@ -23,6 +23,7 @@ const RECORDINGS = {
   lastmonth: "d4-players-lastmonth",
   weeks: "fan-91-week-2/game-weeks",
   transactions: "d7-transactions-own-team",
+  leagueTransactions: "d7-transactions-whole-league",
   draft: "d8-draft-results",
   playerList: "d5-available",
   scheduleFirst: "d6-status-t-start-0",
@@ -107,13 +108,30 @@ export class DailyStatsRecordings {
 
   /** Yahoo's body for a daily-stats path, or null when the path isn't one of them. */
   body(path: string): Json | null {
-    return this.playerPages(path) ?? this.teamAndGameBodies(path);
+    return this.playerPages(path) ?? this.playerNames(path) ?? this.teamAndGameBodies(path);
+  }
+
+  /** Players by key without stats: the game-log recording's players with only their properties. */
+  private playerNames(path: string): Json | null {
+    const names = /^\/league\/((\d+)\.l\.\d+)\/players;player_keys=([^;/]+)$/.exec(path);
+    if (!names) {
+      return null;
+    }
+    const body = this.gameLogs(names[1], names[2], names[3].split(","));
+    const league = (body.fantasy_content as Json).league as Json[];
+    const players = league[1].players as Record<string, { player: unknown[] } | number>;
+    for (const entry of Object.values(players)) {
+      if (typeof entry === "object") {
+        entry.player = entry.player.slice(0, 1);
+      }
+    }
+    return body;
   }
 
   /** D5 and D6: a page of the league's player list, or of its rostered players' game logs. */
   private playerPages(path: string): Json | null {
     const list =
-      /^\/league\/((\d+)\.l\.\d+)\/players;status=[ATW](;position=\w+)?(;search=[^;/]+)?;sort=(AR|OR);start=\d+;count=25;out=ownership,percent_owned$/.exec(
+      /^\/league\/((\d+)\.l\.\d+)\/players;status=[ATW](;position=\w+)?(;search=[^;/]+)?;sort=(AR|OR);start=\d+;count=25;out=ownership,percent_owned,ranks$/.exec(
         path
       );
     if (list) {
@@ -176,14 +194,44 @@ export class DailyStatsRecordings {
       );
     }
     const moves =
-      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=add,drop,trade;team_key=(\1\.t\.\d+)$/.exec(
+      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=(add,drop,trade|add,drop|trade)(?:;team_key=(\1\.t\.\d+))?(?:;count=(\d+))?$/.exec(
         path
       );
     if (moves) {
-      return this.inLeague("transactions", moves[1], moves[2], { "478.l.14822.t.10": moves[3] });
+      return this.moves(moves[1], moves[2], moves[3].split(","), moves[4], moves[5]);
     }
     const draft = /^\/league\/((\d+)\.l\.\d+)\/draftresults$/.exec(path);
     return draft ? this.inLeague("draft", draft[1], draft[2], {}) : null;
+  }
+
+  /**
+   * D7: the recorded whole-league feed, or the recorded team's feed moved to
+   * the team asked for, kept to the asked types (an add/drop counts under add
+   * and drop, as Yahoo files it) and cut to the newest `count` moves as
+   * Yahoo's count does.
+   */
+  private moves(
+    leagueKey: string,
+    game: string,
+    types: readonly string[],
+    teamKey: string | undefined,
+    count: string | undefined
+  ): Json {
+    const body =
+      teamKey === undefined
+        ? this.inLeague("leagueTransactions", leagueKey, game, {})
+        : this.inLeague("transactions", leagueKey, game, { "478.l.14822.t.10": teamKey });
+    const league = (body.fantasy_content as Json).league as Json[];
+    const recorded = league[1].transactions as Json;
+    const entries = Array.from({ length: Number(recorded.count) }, (_, i) => recorded[String(i)]);
+    const ofTypes = entries.filter((entry) =>
+      (entry as { transaction: [{ type: string }] }).transaction[0].type
+        .split("/")
+        .some((type) => types.includes(type))
+    );
+    const kept = count === undefined ? ofTypes : ofTypes.slice(0, Number(count));
+    league[1] = { transactions: collection(kept) };
+    return body;
   }
 
   /**

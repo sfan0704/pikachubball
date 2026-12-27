@@ -40,7 +40,12 @@ export function createRequireAuth(dependencies: RequireAuthDependencies) {
     }
     try {
       const client = dependencies.createSupabaseClient(req, res);
-      const claims = await readSignedClaims(client);
+      const { clientId, ...claims } = await readSignedClaims(client);
+      // An agent token works only on /mcp, so a leaked one put in a cookie
+      // can't drive the app or call Delete my data (FAN-173).
+      if (clientId !== null) {
+        throw new Error("Agent tokens are refused on browser routes");
+      }
       const storage = dependencies.createOwnerStorage(client, claims.userId);
       const access = await storage.openRequest(requestedLeagueKey(req));
       const user: YahooSessionIdentity = { ...claims, ...access };

@@ -1,19 +1,15 @@
 import {
-  countedSeason,
-  countedWeek,
-  isWeekInProgress,
   luckSteps,
-  officialWeekRecords,
+  officialRecords,
   winPercentageRanks,
   type AllPlayTable,
   type CountedPeriod,
-  type LeagueWeek,
   type TeamRecord,
   type TeamTable,
 } from "@shared/domain";
 import type { StandingsSort } from "@/features/league/league-board-state";
 import { UNAVAILABLE } from "@/features/league/categories";
-import { countedTeamCount, rankTone, teamValues, type RankTone } from "./league-board-model";
+import { countedTeamCount, rankTone, type RankTone } from "./league-board-model";
 
 /** One team in the Standings table. */
 export interface StandingsRow {
@@ -40,52 +36,6 @@ export interface StandingsRow {
 /** A record as W–L–T; unavailable when there is none. */
 export function recordText(record: TeamRecord | undefined): string {
   return record === undefined ? UNAVAILABLE : `${record.wins}–${record.losses}–${record.ties}`;
-}
-
-/**
- * Each team's official category record for the table's period: Yahoo's
- * standings for the season, or the week's results against the real opponent.
- * Teams without one (no standings, a bye) are left out.
- */
-export function officialRecords(table: TeamTable): Readonly<Record<string, TeamRecord>> {
-  if (table.scope.kind === "week") {
-    return officialWeekRecords(table.settings.categories, teamValues(table), table.pairings);
-  }
-  return Object.fromEntries(
-    table.teams.flatMap((team) => (team.record === null ? [] : [[team.teamKey, team.record]]))
-  );
-}
-
-/** A week's table as the luck maths reads it. */
-function leagueWeek(table: TeamTable): LeagueWeek {
-  if (table.scope.kind !== "week") {
-    throw new Error("A league week needs a week table");
-  }
-  return {
-    week: table.scope.week,
-    inProgress: isWeekInProgress(table),
-    categories: table.settings.categories,
-    teams: table.teams.map((team) => ({
-      teamKey: team.teamKey,
-      values: team.categoryValues,
-      games: team.games,
-    })),
-    pairings: table.pairings,
-  };
-}
-
-/** One week's all-play and luck records from that week's table, skipped teams left out. */
-export function weekPeriod(table: TeamTable): CountedPeriod {
-  return countedWeek(leagueWeek(table));
-}
-
-/**
- * The season's all-play and luck records: every week's table played out
- * without its skipped teams, then added up (method A), against Yahoo's
- * season record less the finished weeks each team was skipped in.
- */
-export function seasonPeriod(season: TeamTable, weeks: readonly TeamTable[]): CountedPeriod {
-  return countedSeason(weeks.map(leagueWeek), officialRecords(season));
 }
 
 /** Whether the team was skipped in the week a week view shows. */

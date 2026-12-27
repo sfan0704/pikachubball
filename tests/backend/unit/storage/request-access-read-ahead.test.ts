@@ -16,42 +16,38 @@ function connection(version: number) {
   };
 }
 
-/** A client whose RPC answers `openRequest` and whose table reads answer from `rows`. */
-function client(
-  access: Record<string, unknown>,
-  rows: { connection?: unknown; leagues?: unknown }
-) {
-  const rpc = vi.fn().mockResolvedValue({
-    data: {
-      active: true,
-      yahoo_guid: "guid-1",
-      display_name: null,
-      owns_league: null,
-      connection: null,
-      ...access,
-    },
-    error: null,
-  });
-  const query = (table: string) => {
-    const result =
-      table === "yahoo_connections"
-        ? { data: rows.connection ?? null, error: null }
-        : { data: rows.leagues ?? [], error: null };
-    const chain = {
-      select: () => chain,
-      eq: () => chain,
-      limit: async () => result,
-      maybeSingle: async () => result,
-    };
-    return chain;
+function access(overrides: Record<string, unknown>) {
+  return {
+    active: true,
+    yahoo_guid: "guid-1",
+    display_name: null,
+    owns_league: null,
+    connection: null,
+    ...overrides,
   };
-  const from = vi.fn(query);
+}
+
+/**
+ * A client whose `load_request_access` answers `opened` first, then each of
+ * `later` in turn. Tables are never read: agent tokens can't (FAN-173).
+ */
+function client(opened: Record<string, unknown>, later: Record<string, unknown>[] = []) {
+  const answers = [opened, ...later].map((overrides) => ({
+    data: access(overrides),
+    error: null,
+  }));
+  const rpc = vi.fn(async (name: string) =>
+    name === "load_request_access"
+      ? (answers.shift() ?? { data: null, error: new Error("unexpected read") })
+      : { data: null, error: null }
+  );
+  const from = vi.fn();
   return { rpc, from, supabase: { rpc, from } as unknown as SupabaseClient };
 }
 
 describe("what openRequest reads ahead", () => {
   it("answers the opened league's check and the first token read without another call", async () => {
-    const { from, supabase } = client({ owns_league: true, connection: connection(3) }, {});
+    const { rpc, supabase } = client({ owns_league: true, connection: connection(3) });
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(LEAGUE);
 
@@ -61,48 +57,58 @@ describe("what openRequest reads ahead", () => {
       refreshToken: "refresh-3",
       version: 3,
     });
-    expect(from).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledOnce();
   });
 
   it("says a league is not the user's when the database said so", async () => {
-    const { supabase } = client({ owns_league: false }, { leagues: [{ league_key: LEAGUE }] });
+    const { supabase } = client({ owns_league: false });
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(LEAGUE);
     await expect(storage.ownsLeague(LEAGUE)).resolves.toBe(false);
   });
 
-  it("asks the database about any other league", async () => {
-    const { from, supabase } = client({ owns_league: true }, { leagues: [] });
+  it("asks the database about any other league, through the access check", async () => {
+    const { rpc, from, supabase } = client({ owns_league: true }, [{ owns_league: false }]);
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(LEAGUE);
     await expect(storage.ownsLeague("466.l.999")).resolves.toBe(false);
-    expect(from).toHaveBeenCalledWith("user_leagues");
-  });
-
-  it("reports a disconnected Yahoo account without another call", async () => {
-    const { from, supabase } = client({ connection: null }, {});
-    const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
-    await storage.openRequest(null);
-    await expect(storage.getYahooToken(OWNER)).resolves.toBeUndefined();
+    expect(rpc).toHaveBeenLastCalledWith("load_request_access", { p_league_key: "466.l.999" });
     expect(from).not.toHaveBeenCalled();
   });
 
+  it("reports a disconnected Yahoo account without another call", async () => {
+    const { rpc, supabase } = client({ connection: null });
+    const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
+    await storage.openRequest(null);
+    await expect(storage.getYahooToken(OWNER)).resolves.toBeUndefined();
+    expect(rpc).toHaveBeenCalledOnce();
+  });
+
   it("reads tokens from the database after the first read, so a refresh race sees the latest", async () => {
-    const latest = { owner_id: OWNER, ...connection(4) };
-    const { from, supabase } = client({ connection: connection(3) }, { connection: latest });
+    const { rpc, from, supabase } = client({ connection: connection(3) }, [
+      { connection: connection(4) },
+    ]);
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(null);
 
     await expect(storage.getYahooToken(OWNER)).resolves.toMatchObject({ version: 3 });
     await expect(storage.getYahooToken(OWNER)).resolves.toMatchObject({ version: 4 });
-    expect(from).toHaveBeenCalledWith("yahoo_connections");
+    expect(rpc).toHaveBeenLastCalledWith("load_request_access", { p_league_key: null });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("fails loudly when a later read finds the session ended", async () => {
+    const { supabase } = client({ connection: connection(3) }, []);
+    const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
+    await storage.openRequest(null);
+    await storage.getYahooToken(OWNER);
+    await expect(storage.getYahooToken(OWNER)).rejects.toThrow(/request access read/);
   });
 
   it("drops the read-ahead tokens once the user deletes their account", async () => {
-    const { rpc, supabase } = client({ connection: connection(3) }, { connection: null });
+    const { supabase } = client({ connection: connection(3) }, [{ connection: null }]);
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(null);
-    rpc.mockResolvedValue({ data: null, error: null });
     await storage.deleteAccount();
     await expect(storage.getYahooToken(OWNER)).resolves.toBeUndefined();
   });

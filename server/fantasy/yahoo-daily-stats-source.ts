@@ -1,26 +1,44 @@
-import { NotFoundError } from "../../shared/api/errors";
+import { NotFoundError, ValidationError } from "../../shared/api/errors";
 import type { PlayerListQuery, StatPeriod } from "../../shared/api/daily-stats";
 import type {
   DailyStatsSource,
   Draft,
   GameLogs,
+  PlayerNames,
   PlayerPage,
   PlayerStats,
   Schedule,
   TeamDay,
+  TransactionPage,
+  TransactionQuery,
+  TransactionTypes,
   Transactions,
   Weeks,
 } from "./daily-stats-source";
+import { TRANSACTION_PAGE_SIZE } from "./daily-stats-source";
 import type { DailyStatsRequests } from "./yahoo/daily-stats-requests";
 import { parseDraft } from "./yahoo/draft-parser";
-import { parseTransactions } from "./yahoo/transactions-parser";
+import { parseTransactionPage, parseTransactions } from "./yahoo/transactions-parser";
 import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
+import { parsePlayerNames } from "./yahoo/player-names-parser";
 import { readPlayerPeriodTotals } from "./yahoo/player-period-totals";
 import { readSchedule } from "./yahoo/schedule-reader";
 import { checkDate, checkLeagueKey, checkPlayerKeys, checkTeamKey } from "./yahoo/daily-stats-keys";
 import { parseTeamDay } from "./yahoo/team-day-parser";
 import { parseWeeks } from "./yahoo/weeks-parser";
+
+/*
+ * Yahoo's transaction-type filter for each kind of page. Recorded feeds show
+ * `types=add,drop` keeps add/drops and leaves out trades and commissioner
+ * moves; `add` alone is never sent, since no recording shows where Yahoo files
+ * an add/drop under it.
+ */
+const YAHOO_TRANSACTION_TYPES: Readonly<Record<TransactionTypes, string>> = {
+  all: "add,drop,trade",
+  addsAndDrops: "add,drop",
+  trades: "trade",
+};
 
 /**
  * The daily-stats source that reads Yahoo live through one request's calls.
@@ -72,7 +90,7 @@ export class YahooDailyStatsSource implements DailyStatsSource {
   async listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage> {
     checkLeagueKey(leagueKey);
     const body = await this.requests.get("playerList", playerListPath(leagueKey, query));
-    return parsePlayerPage(body, query.start);
+    return parsePlayerPage(body, query);
   }
 
   /** D6: rostered players' game logs, page by page until every NBA team is covered. */
@@ -86,9 +104,55 @@ export class YahooDailyStatsSource implements DailyStatsSource {
     return parseTransactions(await this.requests.get("transactions", path), teamKey);
   }
 
+  /**
+   * D7 page by page in one call. Yahoo documents `count` but not `start` for
+   * transactions, so the call asks for the newest moves up to the page's end
+   * and keeps the page's part; a feed that ignores the count still pages right.
+   */
+  async getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage> {
+    checkLeagueKey(leagueKey);
+    if (
+      !Number.isInteger(query.start) ||
+      query.start < 0 ||
+      query.start % TRANSACTION_PAGE_SIZE !== 0
+    ) {
+      throw new ValidationError("A transactions page starts at a multiple of 25");
+    }
+    const team =
+      query.teamKey === null ? "" : `;team_key=${checkTeamKey(leagueKey, query.teamKey)}`;
+    const count = query.start + TRANSACTION_PAGE_SIZE;
+    const types = YAHOO_TRANSACTION_TYPES[query.types];
+    const path = `/league/${leagueKey}/transactions;types=${types}${team};count=${count}`;
+    return parseTransactionPage(await this.requests.get("transactions", path), {
+      teamKey: query.teamKey,
+      start: query.start,
+      size: TRANSACTION_PAGE_SIZE,
+    });
+  }
+
   async getDraft(leagueKey: string): Promise<Draft> {
     checkLeagueKey(leagueKey);
     return parseDraft(await this.requests.get("draft", `/league/${leagueKey}/draftresults`));
+  }
+
+  /** One call per 25 players; every listed player must come back. */
+  async getPlayerNames(leagueKey: string, playerKeys: readonly string[]): Promise<PlayerNames> {
+    const keys = checkPlayerKeys(leagueKey, playerKeys);
+    const bodies = await this.requests.getForPlayers(
+      "player names",
+      keys,
+      (chunk) => `/league/${leagueKey}/players;player_keys=${chunk.join(",")}`
+    );
+    const byKey = new Map(bodies.flatMap(parsePlayerNames).map((p) => [p.playerKey, p]));
+    return {
+      players: keys.map((key) => {
+        const player = byKey.get(key);
+        if (player === undefined) {
+          throw new NotFoundError("Player");
+        }
+        return player;
+      }),
+    };
   }
 
   async getWeeks(leagueKey: string): Promise<Weeks> {

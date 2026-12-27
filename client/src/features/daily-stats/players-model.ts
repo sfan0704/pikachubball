@@ -6,9 +6,12 @@
  */
 import type { PlayerListResponse, PlayerStatsResponse, StatPeriod } from "@shared/api/daily-stats";
 import {
+  noTeamFits as noTeamFitsFilter,
   perGameAverages,
+  teamFits,
   versusAverage,
   type LeagueCategory,
+  type TeamFilter,
   type TeamSchedule,
 } from "@shared/domain";
 import { averageValueText, categoryLabel, UNAVAILABLE } from "@/features/league/categories";
@@ -102,6 +105,11 @@ export function ownershipText(ownership: ListedPlayer["ownership"]): string | nu
   return ownership.kind === "waivers" ? `Clears ${weekdayOf(ownership.clearsOn)}` : null;
 }
 
+/** The player's Yahoo rank as the card shows it, or null when Yahoo has none. */
+export function rankText(rank: ListedPlayer["rank"]): string | null {
+  return rank === null ? null : `Rank ${rank}`;
+}
+
 /** "42%", or "<1%" when Yahoo leaves the value out, which it does under 1%; never 0. */
 export function rosteredText(rostered: ListedPlayer["rostered"]): string {
   return rostered.percent === null ? "<1%" : `${rostered.percent}%`;
@@ -174,27 +182,13 @@ export function weekRangeText(start: string, end: string): string {
   return `${format(start, true)}–${format(end, start.slice(5, 7) !== end.slice(5, 7))}`;
 }
 
-/** Whether the filters need the team's schedule: a schedule choice or a games-left minimum. */
-function needsSchedule(filters: PageFilters): boolean {
-  return filters.schedule !== "any" || filters.minGamesLeft > 0;
-}
-
-/** Whether an NBA team's players pass the page filters; a team missing from the schedule fails any schedule filter. */
-function teamFits(
-  nbaTeam: string,
-  schedule: TeamSchedule | undefined,
-  filters: PageFilters
-): boolean {
-  if (filters.nbaTeam !== null && nbaTeam !== filters.nbaTeam) {
-    return false;
-  }
-  if (!needsSchedule(filters)) {
-    return true;
-  }
-  if (schedule === undefined || schedule.gamesLeftThisWeek < filters.minGamesLeft) {
-    return false;
-  }
-  return filters.schedule === "any" || schedule[filters.schedule];
+/** The page filters as the shared team rule takes them. */
+function teamFilterOf(filters: PageFilters): TeamFilter {
+  return {
+    nbaTeam: filters.nbaTeam,
+    plays: filters.schedule === "any" ? [] : [filters.schedule],
+    minGamesLeft: filters.minGamesLeft,
+  };
 }
 
 /** Whether a player passes the page filters; an NBA team missing from the schedule fails any schedule filter. */
@@ -203,23 +197,18 @@ export function passesFilters(
   schedule: TeamSchedule | undefined,
   filters: PageFilters
 ): boolean {
-  return teamFits(player.nbaTeam, schedule, filters);
+  return teamFits(player.nbaTeam, schedule, teamFilterOf(filters));
 }
 
 /**
- * Whether no player on any page can pass the filters: they depend only on a
- * player's NBA team, and no team in the schedule fits them. Teams missing from
- * the schedule fail every schedule filter, so the schedule's teams decide it.
- * False before the schedule arrives, when it can't be told yet.
+ * Whether no player on any page can pass the filters, because no NBA team in
+ * the schedule fits them; false before the schedule arrives.
  */
 export function noTeamFits(
   schedules: ReadonlyMap<string, TeamSchedule>,
   filters: PageFilters
 ): boolean {
-  if (!needsSchedule(filters) || schedules.size === 0) {
-    return false;
-  }
-  return !Array.from(schedules).some(([nbaTeam, schedule]) => teamFits(nbaTeam, schedule, filters));
+  return noTeamFitsFilter(schedules, teamFilterOf(filters));
 }
 
 /** Whether a period's average is clearly better or worse than the season's; null when close or unknown. */

@@ -27,7 +27,7 @@ npm run validate -- iterate # lint, types and tests: fast while working, never e
 npm run lint       # ESLint, including the import-boundary, size and code-smell (sonarjs) rules
 npm run format     # Prettier (format:check only checks)
 npm run knip       # unused or unlisted packages and dead files
-npm run audit:deps # known high or critical vulnerabilities in production dependencies (needs the npm registry)
+npm run audit:deps # high or critical advisories in production dependencies, critical in development ones (needs the npm registry)
 npm run check      # TypeScript
 npm test           # unit and route tests (npm run test:coverage also enforces the coverage thresholds CI uses, including the per-file floor in tests/coverage-floor.json)
 npm run build      # production build

@@ -36,7 +36,7 @@ const DOT: Readonly<Record<BoardState, string>> = {
 const LEAD: Readonly<Record<BoardState, string>> = {
   live: "Live · ",
   delayed: "",
-  final: "Final · all games complete · ",
+  final: "Final · ",
   updated: "",
 };
 

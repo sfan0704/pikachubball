@@ -82,6 +82,54 @@ describe("the fixture daily-stats source", () => {
     expect(addDrop.at).toBe("2026-11-07T18:00:00.000Z");
   });
 
+  it("pages every team's moves, newest first, with player and team names", async () => {
+    const first = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "all",
+      start: 0,
+    });
+    const second = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "all",
+      start: 25,
+    });
+    const own = await source.getTransactionPage(LEAGUE, { teamKey: TEAM, types: "all", start: 0 });
+
+    expect(first.transactions).toHaveLength(25);
+    expect(first.nextStart).toBe(25);
+    expect(second.nextStart).toBeNull();
+    const times = [...first.transactions, ...second.transactions].map((move) => move.at);
+    expect(times).toEqual([...times].sort().reverse());
+    expect(own.transactions).toHaveLength(2);
+    expect(own.transactions[0].players[0]).toMatchObject({
+      name: expect.any(String),
+      to: { kind: "team", teamKey: TEAM, teamName: expect.stringMatching(/^Team \d+$/) },
+    });
+    await expect(
+      source.getTransactionPage(LEAGUE, { teamKey: `${LEAGUE}.t.99`, types: "all", start: 0 })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("keeps a page to trades, or to adds and drops", async () => {
+    const all = await source.getTransactionPage(LEAGUE, { teamKey: null, types: "all", start: 0 });
+    const trades = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "trades",
+      start: 0,
+    });
+    const addsAndDrops = await source.getTransactionPage(LEAGUE, {
+      teamKey: null,
+      types: "addsAndDrops",
+      start: 0,
+    });
+
+    // The fixture league makes no trades.
+    expect(trades).toMatchObject({ transactions: [], nextStart: null });
+    expect(addsAndDrops.transactions.length).toBeGreaterThan(0);
+    expect(addsAndDrops.transactions.some((move) => move.kind === "trade")).toBe(false);
+    expect(all.transactions.length).toBeGreaterThanOrEqual(addsAndDrops.transactions.length);
+  });
+
   it("starts slot 11 in slot 9's spot on its team's first game of the week only", async () => {
     const slotsOn = async (date: string) =>
       (await source.getTeamDay(LEAGUE, TEAM, date)).players
@@ -109,6 +157,23 @@ describe("the fixture daily-stats source", () => {
     expect(page.players).toHaveLength(14);
     expect(page.players[0].ownership).toEqual({ kind: "waivers", clearsOn: "2026-11-12" });
     expect(page.hasMore).toBe(false);
+  });
+
+  it("ranks each listed player in the whole pool for the sort, with some unranked", async () => {
+    const ranks = async (sort: "actualRank" | "overallRank") =>
+      (await source.listPlayers(LEAGUE, { status: "available", sort, start: 0 })).players.map(
+        (row) => row.rank
+      );
+
+    const actual = await ranks("actualRank");
+    const overall = await ranks("overallRank");
+
+    const ranked = actual.filter((rank) => rank !== null);
+    expect(ranked).toEqual([...ranked].sort((a, b) => a - b));
+    // Rostered players hold the best ranks, so the first free agent's is well below 1.
+    expect(ranked[0]).toBeGreaterThan(1);
+    expect(actual).toContain(null);
+    expect(overall).not.toEqual(actual);
   });
 
   it("pages owned players by 25, filtered by position and search", async () => {
@@ -153,6 +218,19 @@ describe("the fixture daily-stats source", () => {
 
     expect(players.map((player) => player.gamesPlayed)).toEqual([0, 12]);
     expect(appearance(players[0].line)).toBe("didNotPlay");
+  });
+
+  it("names every drafted player, and no player it doesn't have", async () => {
+    const draft = await source.getDraft(LEAGUE);
+    const keys = draft.picks.slice(0, 3).map((pick) => pick.playerKey);
+
+    const { players } = await source.getPlayerNames(LEAGUE, keys);
+
+    expect(players.map((player) => player.playerKey)).toEqual(keys);
+    expect(players.every((player) => player.name.length > 0)).toBe(true);
+    await expect(source.getPlayerNames(LEAGUE, ["466.p.1"])).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
   });
 
   it("drafts eleven snake rounds and puts today in week 5", async () => {
