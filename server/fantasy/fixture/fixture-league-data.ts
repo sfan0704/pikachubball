@@ -5,7 +5,16 @@
 import type { PlayerListQuery } from "../../../shared/api/daily-stats";
 import { PLAYER_PAGE_SIZE } from "../../../shared/api/daily-stats";
 import { addDays, mondayOf } from "../../../shared/domain";
-import type { Draft, PlayerPage, Transactions, Weeks } from "../daily-stats-source";
+import type {
+  Draft,
+  NamedPlace,
+  PlayerPage,
+  TransactionPage,
+  TransactionQuery,
+  Transactions,
+  Weeks,
+} from "../daily-stats-source";
+import { TRANSACTION_PAGE_SIZE } from "../daily-stats-source";
 import {
   ADDED_SLOT,
   CLAIMED_SLOT,
@@ -135,6 +144,55 @@ export function teamMoves(league: string, team: number, today: string): Transact
         ],
       },
     ],
+  };
+}
+
+function named(place: Transactions["transactions"][number]["players"][number]["from"]): NamedPlace {
+  return place.kind === "team"
+    ? { ...place, teamName: teamName(Number(place.teamKey.split(".t.")[1])) }
+    : place;
+}
+
+function nameOf(names: ReadonlyMap<string, string>, playerKey: string): string {
+  const name = names.get(playerKey);
+  if (name === undefined) {
+    throw new Error(`The fixture league has no player ${playerKey}`);
+  }
+  return name;
+}
+
+/** Every team's two moves (or one team's), newest first, a page at a time, with names. */
+export function leagueMoves(
+  league: string,
+  query: TransactionQuery,
+  today: string
+): TransactionPage {
+  const game = league.slice(0, league.indexOf("."));
+  const names = new Map(allPlayers(game).map(({ player }) => [player.playerKey, player.name]));
+  const teams =
+    query.teamKey === null
+      ? Array.from({ length: FIXTURE_TEAM_COUNT }, (_, index) => index + 1)
+      : [Number(query.teamKey.split(".t.")[1])];
+  const moves = teams
+    .flatMap((team) => teamMoves(league, team, today).transactions)
+    .sort(
+      (a, b) =>
+        Date.parse(b.at) - Date.parse(a.at) || a.transactionKey.localeCompare(b.transactionKey)
+    )
+    .map((move) => ({
+      ...move,
+      players: move.players.map((player) => ({
+        ...player,
+        name: nameOf(names, player.playerKey),
+        from: named(player.from),
+        to: named(player.to),
+      })),
+    }));
+  const end = query.start + TRANSACTION_PAGE_SIZE;
+  return {
+    start: query.start,
+    nextStart: moves.length > end ? end : null,
+    transactions: moves.slice(query.start, end),
   };
 }
 

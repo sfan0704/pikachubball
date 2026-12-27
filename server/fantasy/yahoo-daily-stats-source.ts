@@ -1,4 +1,4 @@
-import { NotFoundError } from "../../shared/api/errors";
+import { NotFoundError, ValidationError } from "../../shared/api/errors";
 import type { PlayerListQuery, StatPeriod } from "../../shared/api/daily-stats";
 import type {
   DailyStatsSource,
@@ -9,12 +9,15 @@ import type {
   PlayerStats,
   Schedule,
   TeamDay,
+  TransactionPage,
+  TransactionQuery,
   Transactions,
   Weeks,
 } from "./daily-stats-source";
+import { TRANSACTION_PAGE_SIZE } from "./daily-stats-source";
 import type { DailyStatsRequests } from "./yahoo/daily-stats-requests";
 import { parseDraft } from "./yahoo/draft-parser";
-import { parseTransactions } from "./yahoo/transactions-parser";
+import { parseTransactionPage, parseTransactions } from "./yahoo/transactions-parser";
 import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
 import { parsePlayerNames } from "./yahoo/player-names-parser";
@@ -86,6 +89,31 @@ export class YahooDailyStatsSource implements DailyStatsSource {
     checkTeamKey(leagueKey, teamKey);
     const path = `/league/${leagueKey}/transactions;types=add,drop,trade;team_key=${teamKey}`;
     return parseTransactions(await this.requests.get("transactions", path), teamKey);
+  }
+
+  /**
+   * D7 page by page in one call. Yahoo documents `count` but not `start` for
+   * transactions, so the call asks for the newest moves up to the page's end
+   * and keeps the page's part; a feed that ignores the count still pages right.
+   */
+  async getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage> {
+    checkLeagueKey(leagueKey);
+    if (
+      !Number.isInteger(query.start) ||
+      query.start < 0 ||
+      query.start % TRANSACTION_PAGE_SIZE !== 0
+    ) {
+      throw new ValidationError("A transactions page starts at a multiple of 25");
+    }
+    const team =
+      query.teamKey === null ? "" : `;team_key=${checkTeamKey(leagueKey, query.teamKey)}`;
+    const count = query.start + TRANSACTION_PAGE_SIZE;
+    const path = `/league/${leagueKey}/transactions;types=add,drop,trade${team};count=${count}`;
+    return parseTransactionPage(await this.requests.get("transactions", path), {
+      teamKey: query.teamKey,
+      start: query.start,
+      size: TRANSACTION_PAGE_SIZE,
+    });
   }
 
   async getDraft(leagueKey: string): Promise<Draft> {

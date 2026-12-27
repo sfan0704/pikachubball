@@ -1,7 +1,7 @@
 import { ForbiddenError } from "../../shared/api/errors";
 import type { PlayerListQuery, StatPeriod } from "../../shared/api/daily-stats";
 import { datesFrom } from "../../shared/domain/nba-date";
-import type { DailyStatsSource } from "../fantasy/daily-stats-source";
+import type { DailyStatsSource, TransactionQuery } from "../fantasy/daily-stats-source";
 import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
 import type { Clock } from "../utils/clock";
 
@@ -74,6 +74,11 @@ export function getSchedule(access: DailyStatsAccess, key: string) {
 /** D7: one team's moves. */
 export function getTransactions(access: DailyStatsAccess, key: string, team: string) {
   return readInLeague(access, key, (source) => source.getTransactions(key, team));
+}
+
+/** D7 a page at a time: the whole league's moves or one team's, with names. */
+export function getTransactionPage(access: DailyStatsAccess, key: string, query: TransactionQuery) {
+  return readInLeague(access, key, (source) => source.getTransactionPage(key, query));
 }
 
 /** D8: the league's draft results. */

@@ -10,6 +10,8 @@ import type {
   PlayerStats,
   Schedule,
   TeamDay,
+  TransactionPage,
+  TransactionQuery,
   Transactions,
   Weeks,
 } from "../daily-stats-source";
@@ -32,7 +34,13 @@ import {
   swapDate,
   type FixturePlayer,
 } from "./fixture-players";
-import { playerPage, scoringWeeks, snakeDraft, teamMoves } from "./fixture-league-data";
+import {
+  leagueMoves,
+  playerPage,
+  scoringWeeks,
+  snakeDraft,
+  teamMoves,
+} from "./fixture-league-data";
 
 function gameOf(league: string): string {
   return league.slice(0, league.indexOf("."));
@@ -139,6 +147,13 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
 
   async getTransactions(leagueKey: string, teamKey: string): Promise<Transactions> {
     return teamMoves(leagueKey, teamNumber(teamKey), this.today());
+  }
+
+  async getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage> {
+    if (query.teamKey !== null) {
+      teamNumber(query.teamKey);
+    }
+    return leagueMoves(leagueKey, query, this.today());
   }
 
   async getDraft(leagueKey: string): Promise<Draft> {
