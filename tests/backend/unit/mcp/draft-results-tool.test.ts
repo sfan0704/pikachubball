@@ -64,7 +64,6 @@ describe("get_draft_results", () => {
     expect(body.picks).toEqual([
       {
         pick: 1,
-        round: 1,
         teamKey: T(2),
         teamName: "Team 2",
         playerKey: P(10),
@@ -74,7 +73,6 @@ describe("get_draft_results", () => {
       // A team the standings don't list keeps its key, with no name made up.
       {
         pick: 2,
-        round: 1,
         teamKey: T(9),
         teamName: null,
         playerKey: P(11),
@@ -94,7 +92,7 @@ describe("get_draft_results", () => {
     const body = await run(context);
 
     expect(body).toMatchObject({ status: "drafted", isAuction: false });
-    expect((body.picks as Json[])[0]).toMatchObject({ price: null });
+    expect((body.picks as Json[])[0]).toMatchObject({ pick: 1, round: 1, price: null });
   });
 
   it("says the league hasn't drafted, reading neither names nor standings", async () => {

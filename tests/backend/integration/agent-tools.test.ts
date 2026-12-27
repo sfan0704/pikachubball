@@ -426,13 +426,14 @@ describe("get_draft_results", () => {
     expect(picks).toHaveLength(182);
     expect(picks[0]).toMatchObject({
       pick: 1,
-      round: 1,
       teamKey: expect.stringMatching(/^466\.l\.100000\.t\.\d+$/),
       teamName: expect.any(String),
       playerKey: expect.stringMatching(/^466\.p\.\d+$/),
       playerName: expect.any(String),
       price: expect.any(Number),
     });
+    // An auction's round only counts nominations, so it isn't given.
+    expect(picks.some((pick) => "round" in pick)).toBe(false);
     // The draft, the standings for team names, and 8 name calls of up to 25 players.
     const paths = await standIn.requests();
     expect(paths.filter((path) => path.endsWith("/draftresults"))).toHaveLength(1);

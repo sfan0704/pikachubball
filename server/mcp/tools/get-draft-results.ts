@@ -12,12 +12,20 @@ const NOT_STARTED = "This league hasn't drafted yet, so there are no picks.";
 
 type Pick = DraftResponse["picks"][number];
 
-/** Every pick with its team's and player's names; a team Yahoo's standings leave out has a null name. */
-function picksOut(picks: readonly Pick[], table: TeamTable, names: ReadonlyMap<string, string>) {
+/**
+ * Every pick with its team's and player's names; a team Yahoo's standings
+ * leave out has a null name. An auction's picks have no round: Yahoo's round
+ * there only counts nominations, and agents read it as a snake round.
+ */
+function picksOut(
+  draft: { isAuction: boolean; picks: readonly Pick[] },
+  table: TeamTable,
+  names: ReadonlyMap<string, string>
+) {
   const teamNames = new Map(table.teams.map((team) => [team.teamKey, team.teamName]));
-  return picks.map((pick) => ({
+  return draft.picks.map((pick) => ({
     pick: pick.pick,
-    round: pick.round,
+    ...(draft.isAuction ? {} : { round: pick.round }),
     teamKey: pick.teamKey,
     teamName: teamNames.get(pick.teamKey) ?? null,
     playerKey: pick.playerKey,
@@ -31,9 +39,10 @@ export const getDraftResultsTool = defineTool({
   name: "get_draft_results",
   title: "Get a league's draft results and prices",
   description:
-    "Every pick of the league's draft in pick order: pick number, round, teamKey and team " +
-    "name, playerKey and player name, and price (the auction cost; null in a snake draft, " +
-    "where isAuction is false). In an auction the round is only the nomination order. Works " +
+    "Every pick of the league's draft in pick order: pick number, teamKey and team name, " +
+    "playerKey and player name, and price. In an auction (isAuction true) pick is the order " +
+    "players were nominated, price is what the team paid, and there is no round. In a snake " +
+    "draft each pick also has its round, and price is null. Works " +
     "for any season: for an earlier season's draft, pass that season's leagueKey from " +
     "list_leagues. Before the draft, status is notStarted with no picks. These are the prices " +
     "exactly as Yahoo records them; Pikachu applies no league-specific rules to them. " +
@@ -65,7 +74,7 @@ export const getDraftResultsTool = defineTool({
       leagueKey: checked.leagueKey,
       status: "drafted",
       isAuction: draft.isAuction,
-      picks: picksOut(draft.picks, table, names),
+      picks: picksOut(draft, table, names),
     });
   },
 });

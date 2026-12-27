@@ -59,10 +59,24 @@ describe("ConsentPage", () => {
     open();
 
     expect(
-      await screen.findByRole("heading", { name: "Allow Claude to read your leagues?" })
+      await screen.findByRole("heading", { name: "Allow “Claude” to read your leagues?" })
     ).toBeVisible();
     expect(screen.getByText(/nothing else/)).toHaveTextContent("can't change anything");
     expect(screen.getByText("claude.ai")).toBeVisible();
+  });
+
+  it("presents the name as the agent's own choice, beside where the answer returns to", async () => {
+    serve({ ...PENDING, agentName: "Pikachu Basketball" });
+    open();
+
+    await screen.findByRole("heading", {
+      name: "Allow “Pikachu Basketball” to read your leagues?",
+    });
+    expect(screen.getByText(/Agents choose their own names/)).toHaveTextContent(
+      "takes you back to claude.ai: allow it only if you just started connecting an agent there."
+    );
+    // The name appears once, in quotes, not as the subject of the page's own sentences.
+    expect(screen.getAllByText(/Pikachu Basketball”/)).toHaveLength(1);
   });
 
   it("says whose page it is and which Yahoo account is signed in", async () => {
