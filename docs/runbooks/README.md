@@ -6,6 +6,7 @@ Step-by-step procedures for operating the app. Each one says when to use it, wha
 | --- | --- |
 | [Yahoo sign-in provider setup](yahoo-sign-in-provider.md) | Setting up or repairing production sign-in |
 | [Agent sign-in](agent-sign-in.md) | Switching agent sign-in (Supabase's OAuth server) on or off, or checking it |
+| [Connect an agent](connect-agents.md) | Connecting Claude, Meta Muse or another agent, checking its answers, or finding out why it fails |
 | [Yahoo secret exposure](yahoo-secret-exposure.md) | The Yahoo client secret may have leaked |
 | [Encryption key rotation](encryption-key-rotation.md) | Replacing the key that encrypts stored Yahoo tokens |
 | [Restore and rollback](restore-and-rollback.md) | A deploy is bad, or data or the schema is lost |
