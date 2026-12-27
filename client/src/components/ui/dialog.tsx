@@ -29,7 +29,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         // dvh, not vh: a phone browser's toolbars cover part of 100vh, which pushed the top off screen.
-        "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border bg-background shadow-lg",
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border bg-background shadow-lg outline-hidden",
         "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl"
       )}
       {...props}

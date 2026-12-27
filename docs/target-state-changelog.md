@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2026-12-27 · Agents connect with a setup prompt the user pastes into the agent; the address and steps move under Advanced setup. The consent page shows Pikachu's name and icon and the signed-in Yahoo account · FAN-180 (PR pending)
 - 2026-11-21 · Leaving doesn't sign back in as the same Yahoo account: sign-in sends `prompt=login`, and disconnect ends the session like account deletion; both removals report their result on the sign-in page · FAN-160 (PR pending)
 - 2026-11-16 · Browser tests run at a fixed moment: the local server's clock is fixed by `LOCAL_FIXED_TIME` and the page's clock starts at the same time, so results no longer depend on the weekday · FAN-159 (PR pending)
 - 2026-11-15 · Responsive layout: two breakpoints (768 and 1100 px) declared once in the Tailwind theme; from 768 px the screen tabs move into a one-bar header and content is centred at most 1280 px wide; one `ScreenNav`, placed by CSS · FAN-150 (PR pending)

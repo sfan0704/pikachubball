@@ -21,13 +21,19 @@ function useLeaveFor(url: string | null) {
   }, [url]);
 }
 
+/** The page's card, headed with whose page it is: the user arrives here from their agent. */
 function ConsentCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md" data-testid="consent-page">
-        <CardHeader className="space-y-2">
+        <CardHeader className="space-y-4">
+          <p className="flex items-center gap-2 text-[15px] font-bold">
+            <img src="/favicon.png" alt="" className="h-7 w-7 rounded-sm" />
+            Pikachu Basketball
+          </p>
           <CardTitle className="text-xl font-bold">
-            <h1>{title}</h1>
+            {/* An agent names itself, so the name may be one long word. */}
+            <h1 className="wrap-anywhere">{title}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
@@ -41,24 +47,32 @@ function ConsentQuestion({
   authorizationId,
   agentName,
   redirectHost,
+  yahooName,
 }: {
   authorizationId: string;
   agentName: string;
   redirectHost: string;
+  /** The signed-in Yahoo account's name; null when Yahoo gave none, and then no line shows. */
+  yahooName: string | null;
 }) {
   const decide = useDecideAuthorization(authorizationId);
   useLeaveFor(decide.data?.redirectUrl ?? null);
   const busy = decide.isPending || decide.isSuccess;
   return (
     <ConsentCard title={`Allow ${agentName} to read your leagues?`}>
-      <CardDescription className="text-sm">
+      <CardDescription className="text-sm wrap-anywhere">
         {agentName} will be able to read your leagues, teams, players and stats, and nothing else.
         It can&apos;t change anything in Yahoo or in Pikachu. You can disconnect it any time in
         Account, Agents.
       </CardDescription>
+      {yahooName !== null && (
+        <p className="text-sm text-muted-foreground">
+          Signed in with Yahoo as <span className="font-medium text-foreground">{yahooName}</span>.
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">
-        After you answer, you&apos;ll go back to <span className="font-medium">{redirectHost}</span>
-        .
+        After you answer, you&apos;ll go back to{" "}
+        <span className="font-medium text-foreground">{redirectHost}</span>.
       </p>
       {decide.error && (
         <p role="alert" className="text-sm text-destructive">
@@ -83,7 +97,13 @@ function ConsentQuestion({
 }
 
 /** Loads the sign-in request for a signed-in user and shows the question, or why it can't. */
-function SignedInConsent({ authorizationId }: { authorizationId: string }) {
+function SignedInConsent({
+  authorizationId,
+  yahooName,
+}: {
+  authorizationId: string;
+  yahooName: string | null;
+}) {
   const authorization = useAuthorization(authorizationId);
   const decided = authorization.data?.status === "decided" ? authorization.data.redirectUrl : null;
   useLeaveFor(decided);
@@ -101,7 +121,13 @@ function SignedInConsent({ authorizationId }: { authorizationId: string }) {
     );
   }
   if (authorization.data?.status === "pending") {
-    return <ConsentQuestion authorizationId={authorizationId} {...authorization.data} />;
+    return (
+      <ConsentQuestion
+        authorizationId={authorizationId}
+        yahooName={yahooName}
+        {...authorization.data}
+      />
+    );
   }
   return (
     <ConsentCard title={decided ? "Returning you to your agent" : "Loading the agent's request"}>
@@ -143,5 +169,5 @@ export default function ConsentPage() {
       </ConsentCard>
     );
   }
-  return <SignedInConsent authorizationId={authorizationId} />;
+  return <SignedInConsent authorizationId={authorizationId} yahooName={user.displayName} />;
 }
