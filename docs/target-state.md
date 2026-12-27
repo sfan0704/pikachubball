@@ -115,6 +115,7 @@ One zod schema parses all configuration once at startup in the composition root;
 | `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET` | The `PikachuBball` app, for token refresh | The secret is |
 | `YAHOO_PROVIDER_REDIRECT_URI` | The Supabase callback registered with Yahoo | No |
 | `NODE_ENV`, `TRUST_PROXY` | Runtime mode and proxy handling | No |
+| `BBM_OWNER_USER_ID`, `BBM_CSV_URL` | Optional, Production only: the one user who gets the [Basketball Monster tool](#basketball-monster) and their CSV link | The link is |
 
 ### Environments
 
@@ -370,7 +371,6 @@ erDiagram
 | `user_leagues` | One per league the user belongs to: league key, the user's team key, season, name, status (preseason, active or finished), when it was last synced |
 | `user_preferences` | Selected league, team and display choices |
 | `agent_tokens` | Only with the personal-token fallback: one per personal token, its name, SHA-256 hash, created, last used and expiry (FAN-173) |
-| `bbm_links` | One per user who saved one: their Basketball Monster CSV link, encrypted (FAN-175) |
 
 Agent OAuth grants and sessions are Supabase Auth's own records, not app tables.
 
@@ -584,12 +584,11 @@ The Account menu gains **Agents**, above Sign out, opening a sheet on a phone an
 - **Connect:** the server URL with a copy button and three steps: add a custom connector in your agent with this URL, sign in with Yahoo when it opens Pikachu, choose Allow. Links to the connect runbook (FAN-176).
 - **Connected agents:** each OAuth grant with the agent's name and when it was allowed, from `GET /api/me/agents` (Supabase `getUserGrants`), and a **Disconnect** button (`DELETE /api/me/agents/:clientId`, Supabase `revokeGrant`). Disconnecting ends every session and refresh token for that agent, so its next call gets 401.
 - **Personal tokens** (only with the fallback): name, created, last used, expiry; **Create token** shows the token once with a copy button; **Revoke** makes its next call fail with 401.
-- **Basketball Monster** (FAN-175): the user's Daily Projections CSV link, shown only as "saved" with its last four characters, with Replace and Remove.
-- **Delete my data** also ends every agent grant (deleting the Supabase user removes its sessions and grants) and every personal token and Basketball Monster link (cascading deletes).
+- **Delete my data** also ends every agent grant (deleting the Supabase user removes its sessions and grants) and every personal token (cascading deletes).
 
 ### Isolation
 
-An agent sees exactly what its user's browser sees, checked the same way. Fantasy data is not secret among a league's managers, who see each other's teams on Yahoo anyway, so there is no second access layer for it; the care goes into what is private: agent tokens, stored Yahoo tokens and the Basketball Monster link.
+An agent sees exactly what its user's browser sees, checked the same way. Fantasy data is not secret among a league's managers, who see each other's teams on Yahoo anyway, so there is no second access layer for it; the care goes into what is private: agent tokens, stored Yahoo tokens and the Basketball Monster link (owner only, below).
 
 - Every tool that takes a `leagueKey` runs `load_request_access` (or `load_agent_token_access`) with it before any Yahoo call, exactly like a browser request: a league not in the user's stored leagues is `FORBIDDEN` without calling Yahoo. A team key must belong to that league. The user's own Yahoo token then decides what Yahoo returns.
 - Tools call the same services, `FantasyDataSource` and `DailyStatsSource` as the routes: no second Yahoo client, no stored or shared results between users.
@@ -607,7 +606,7 @@ Every tool is read-only (`readOnlyHint: true`) and validates its input with zod.
 | `search_players` | `leagueKey`, `status`: `available`, `waivers` or `owned`; optional `position`, `nbaTeam`, `search`, `minGamesLeft`, `playsTonight`, `playsTomorrow`, `period` (`season`, `last7`, `last30`), `sort` (a category stat id or `rank`), `page` | Up to 25 players with `playerKey`, name, NBA team, positions, owner, rostered % and trend, Yahoo rank, per-game averages for the period, games left this scoring week; `nextPage` when there are more. Same paging as the Players screen, at most 8 Yahoo pages per call |
 | `get_standings` | `leagueKey`, `scope`: `season`, `current` or a week number | Per team: official place and W–L–T, all-play record and place, per-game place, luck, category totals and ranks; skipped weeks marked as on the League screen |
 | `get_nba_schedule` | `leagueKey`, optional `from` and `to` (within yesterday to about 8 days ahead, US Eastern) | Each date's NBA games: teams, tip-off, state; and each NBA team's game count in the range |
-| `get_bbm_projections` (FAN-175) | optional `date` (default today) | Basketball Monster's daily projection rows for the user's link, each with the matched Yahoo `playerKey` or `matched: false`; only for a user who saved a link |
+| `get_bbm_projections` (FAN-175) | optional `date` (default today) | Basketball Monster's daily projection rows, each with the matched Yahoo `playerKey` or `matched: false`. Listed and callable only for the owner |
 
 ### Limits, errors and logs
 
@@ -622,14 +621,15 @@ Every tool is read-only (`readOnlyHint: true`) and validates its input with zod.
 | `RATE_LIMITED`, `YAHOO_RATE_LIMITED` | Too many calls; with `retryAfterSeconds` |
 | `YAHOO_UNAVAILABLE` | Yahoo isn't responding; try again shortly |
 | `INTERNAL_ERROR` | Something failed on Pikachu's side, with the request id |
-| `BBM_LINK_MISSING`, `BBM_LINK_REJECTED`, `BBM_UNAVAILABLE`, `BBM_FORMAT_CHANGED` (FAN-175) | No link saved; Basketball Monster refused the link; Basketball Monster isn't responding; a column changed or is missing (named) |
+| `BBM_LINK_REJECTED`, `BBM_UNAVAILABLE`, `BBM_FORMAT_CHANGED` (FAN-175) | Basketball Monster refused the link (the owner replaces it in Vercel); Basketball Monster isn't responding; a column changed or is missing (named) |
 
-- **Logs.** One line per tool call (tool, `client_id` or personal-token id, user id, duration, Yahoo call count, result code) and one per Yahoo call, as for browser requests. Never tokens, tool arguments that hold a link, Yahoo or Basketball Monster response bodies.
+- **Logs.** One line per tool call (tool, `client_id` or personal-token id, user id, duration, Yahoo call count, result code) and one per Yahoo call, as for browser requests. Never tokens, the Basketball Monster link, or Yahoo or Basketball Monster response bodies.
 
 ### Basketball Monster
 
-- A user's Daily Projections CSV link is a credential: accepted only as `https://basketballmonster.com/dailyprojections.aspx` with an `exportcsv` value, stored encrypted with the token cipher (bound to its owner and the purpose `bbm-link`), never logged, never returned to the browser in full.
-- `get_bbm_projections` fetches the CSV live on each call and keeps nothing: no database row, file or cache, in the server or the browser. Its contents go only to that user's own agents; no screen shows them and no other user can reach them. This follows Basketball Monster's terms (a single copy for personal, non-commercial use; no database, cache or distribution).
+- **Owner only** (Howard, 2026-12-27). The tool is for the owner's own Basketball Monster membership, not a feature for every user, so it has no table, no setting and no screen. Two Vercel Production variables configure it: `BBM_OWNER_USER_ID`, the owner's Supabase user id (not secret), and `BBM_CSV_URL`, the owner's Daily Projections CSV link (secret: it is a credential). The configuration schema accepts the link only as `https://basketballmonster.com/dailyprojections.aspx` with an `exportcsv` value; both are set together or not at all, and when unset the tool doesn't exist.
+- `tools/list` includes `get_bbm_projections` only when the caller's user id is `BBM_OWNER_USER_ID`, and a call from anyone else is refused as an unknown tool, so other users never see it. The link is never logged, returned or shown anywhere; the owner changes it by replacing the Vercel variable.
+- `get_bbm_projections` fetches the CSV live on each call and keeps nothing: no database row, file or cache, in the server or the browser. Its contents go only to the owner's own agents; no screen shows them. This follows Basketball Monster's terms (a single copy for personal, non-commercial use; no database, cache or distribution).
 
 ## Quality targets
 
@@ -721,7 +721,7 @@ flowchart LR
 | Agent sign-in | Supabase Auth's OAuth 2.1 server with dynamic client registration; Pikachu hosts the consent page and is the protected resource (FAN-172) | Our own OAuth server: the riskiest code to own; Auth0, Stytch or another broker: a new third party holding sign-ins; personal tokens only: no standard sign-in for Claude or Muse |
 | Personal tokens | Designed, built only if Muse can't complete OAuth (FAN-176) | Built up front: a second credential path with its own database functions, which a client that does OAuth never needs |
 | Agent tools | Server-side views from the same `shared/domain` functions, one tool per question an agent asks | Raw dataset tools: the agent would have to redo the fantasy maths, and get it wrong |
-| Basketball Monster data | Fetched live per call from the user's own link, never stored, only for that user's agents | A shared or cached copy: Basketball Monster's terms forbid it without written permission |
+| Basketball Monster data | Owner only: the owner's link in a Vercel secret, fetched live per call, never stored, only for the owner's agents | A link setting for every user: a table, encryption, a screen and deletion for one person's use; a shared or cached copy: Basketball Monster's terms forbid it without written permission |
 | Error tracking | Vercel logs | Sentry's free tier, a new third party |
 | Repository visibility | Public, for free security scanning | Private |
 | Seeing a change working before merge | A review environment on the CI runner or worker: the build, a throwaway stack, synthetic users and the stand-in, with screenshots and traces as evidence | A public tunnel to it, which needs the loopback-only guard loosened; a hosted preview with its own Supabase project, which the two free project slots don't allow; previews wired to a hosted database, which spreads real tokens and the Yahoo secret |
