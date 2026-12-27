@@ -108,7 +108,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await page.goto(`/oauth/consent?authorization_id=${authorizationId}`);
     await expect(
-      page.getByRole("heading", { name: `Allow ${name} to read your leagues?` })
+      page.getByRole("heading", { name: `Allow “${name}” to read your leagues?` })
     ).toBeVisible();
     await expect(page.getByText("127.0.0.1:9")).toBeVisible();
     await expect(page.getByText("Signed in with Yahoo as Manager A.")).toBeVisible();
