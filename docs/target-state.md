@@ -520,6 +520,8 @@ One set of codes in `shared/api`, turned into HTTP responses in one place on the
 
 Each Pikachu user can connect their own AI agents (Claude, Meta Muse, ChatGPT or any other MCP client) to Pikachu and ask about their leagues (FAN-172; built in FAN-173 and FAN-174). Pikachu runs no AI of its own: the agent is the user's, and Pikachu is a read-only **MCP server** over the same services the screens use. Nothing about the server's shape changes: one Express function, no stored Yahoo data, no background jobs.
 
+**What the user does:** copy the server URL from Account → Agents, add it as a custom connector in their agent, sign in with Yahoo when the agent opens Pikachu, and tap Allow. There is no token to create or paste; the agent stays signed in until the user disconnects it. Underneath, this is a standard OAuth sign-in that Supabase Auth runs for the user's existing Pikachu account.
+
 ```mermaid
 sequenceDiagram
     participant A as User's agent
