@@ -1,0 +1,60 @@
+# Connect an agent (Claude, Meta Muse)
+
+Use this to connect your own AI agent to Pikachu, to check that a connected agent answers, or to find out why one doesn't. Any Pikachu user can do it; nothing needs the owner. The design is in the [target state](../target-state.md#agent-connector); switching agent sign-in on or off is in [Agent sign-in](agent-sign-in.md).
+
+The three steps are the same in every agent, and they are the steps in **Account → Agents**:
+
+1. In your agent, add a custom connector with the server URL from Account → Agents (`https://pikachubball.vercel.app/mcp` in production).
+2. When it opens Pikachu, sign in with Yahoo if asked.
+3. Choose Allow.
+
+Open the Pikachu page **in your own browser**, the one you use Pikachu in, not a browser on the agent's machine. The agent never signs in to Yahoo: Pikachu already holds your Yahoo connection.
+
+## Claude
+
+On claude.ai or the Claude apps:
+
+1. **Settings → Connectors → Add custom connector.** Name it `Pikachu Basketball` and paste the server URL. Leave the advanced settings (OAuth client ID and secret) empty: Claude registers itself.
+2. Choose **Connect**. Claude opens Pikachu's consent page in your browser. Sign in with Yahoo if asked, check that it names Claude, and choose **Allow**.
+3. Back in Claude, the connector shows Pikachu's six tools: `list_leagues`, `get_matchup`, `get_roster`, `search_players`, `get_standings`, `get_nba_schedule`.
+
+On a Team or Enterprise plan, only an owner can add a custom connector; a member asks the owner to add it, then connects it themselves.
+
+## Meta Muse
+
+Meta publishes no MCP guide for Muse; these steps follow third-party guides. Howard's Muse connected this way on 2026-12-27 (FAN-176).
+
+1. Add a custom connector: **Settings → Connectors → Add custom connector**, or ask Muse in chat to "create a custom connector for a remote MCP server" with name `Pikachu Basketball`, transport Streamable HTTP, the server URL, and auth OAuth.
+2. Muse gives you a sign-in link. Open it **in your own browser** (copy it if Muse opens it inside its own virtual machine). Sign in with Yahoo if asked and choose **Allow**.
+3. Ask Muse to list the Pikachu tools.
+
+## Check it
+
+Ask each agent the three questions below. Each answer should match the app's own screen for the same league, team and day.
+
+| Question | Tool it should call | Compare with |
+| --- | --- | --- |
+| How is my matchup going today? | `get_matchup` | Matchup → Today |
+| Best free agents with 4 or more games left this week? | `search_players` | Players, filtered to available and the week |
+| Where do I rank in all-play this season? | `get_standings` | League → Standings, season |
+
+Then check that the connection lasts: ask one question again more than two hours later (after the one-hour access token has expired and been refreshed) and again the next day. Neither should ask you to sign in again.
+
+Account → Agents lists each connected agent with the day you allowed it.
+
+## Disconnect
+
+Account → Agents → **Disconnect** next to the agent. Its next call gets 401 and it asks you to connect again. Delete my data also disconnects every agent. Removing the connector in the agent alone leaves the grant in place, so disconnect in Pikachu too.
+
+## When something goes wrong
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| The agent says it can't reach the server, or it never opens Pikachu | Wrong URL, or agent sign-in is off | Copy the URL from Account → Agents again. The owner checks [Agent sign-in](agent-sign-in.md#2-check-it). |
+| The sign-in page opens on the agent's machine and asks for Yahoo there | The agent opened the link itself | Copy the link and open it in your own browser. |
+| A tool answers `FORBIDDEN` for a league | The league isn't one of yours in Pikachu | Open Pikachu once so it fetches your leagues from Yahoo, then ask again. |
+| A tool answers `YAHOO_RECONNECT_REQUIRED` | Yahoo refused Pikachu's stored connection | Sign in to Pikachu in your browser; the agent works again without reconnecting. |
+| A tool answers `RATE_LIMITED` | More than 30 tool calls in a minute | Wait a minute. |
+| The agent asks you to connect again | You disconnected it, deleted your data, or its refresh failed | Connect it again; if it happens without a reason, note when and tell the owner. |
+
+**A 400 in the logs on each connect is expected.** Claude (and any client on MCP revision 2026-07-28) first sends a stateless request with `MCP-Protocol-Version: 2026-07-28`. Pikachu's SDK speaks revisions up to 2025-11-25, so it answers 400 `Unsupported protocol version`, and the spec has the client fall back to `initialize` on a 400 without a modern error body. The next requests (`initialize` 200, `notifications/initialized` 202, `tools/list` 200) succeed. A client that only speaks older revisions starts with `initialize` and never sees the 400. Muse is one: it sends `initialize`, `notifications/initialized` and the tool call afresh for every tool call (three requests each, all 200 or 202), which the stateless endpoint is built for.
