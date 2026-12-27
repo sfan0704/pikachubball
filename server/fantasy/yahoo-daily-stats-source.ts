@@ -4,6 +4,7 @@ import type {
   DailyStatsSource,
   Draft,
   GameLogs,
+  PlayerNames,
   PlayerPage,
   PlayerStats,
   Schedule,
@@ -16,6 +17,7 @@ import { parseDraft } from "./yahoo/draft-parser";
 import { parseTransactions } from "./yahoo/transactions-parser";
 import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
+import { parsePlayerNames } from "./yahoo/player-names-parser";
 import { readPlayerPeriodTotals } from "./yahoo/player-period-totals";
 import { readSchedule } from "./yahoo/schedule-reader";
 import { checkDate, checkLeagueKey, checkPlayerKeys, checkTeamKey } from "./yahoo/daily-stats-keys";
@@ -89,6 +91,26 @@ export class YahooDailyStatsSource implements DailyStatsSource {
   async getDraft(leagueKey: string): Promise<Draft> {
     checkLeagueKey(leagueKey);
     return parseDraft(await this.requests.get("draft", `/league/${leagueKey}/draftresults`));
+  }
+
+  /** One call per 25 players; every listed player must come back. */
+  async getPlayerNames(leagueKey: string, playerKeys: readonly string[]): Promise<PlayerNames> {
+    const keys = checkPlayerKeys(leagueKey, playerKeys);
+    const bodies = await this.requests.getForPlayers(
+      "player names",
+      keys,
+      (chunk) => `/league/${leagueKey}/players;player_keys=${chunk.join(",")}`
+    );
+    const byKey = new Map(bodies.flatMap(parsePlayerNames).map((p) => [p.playerKey, p]));
+    return {
+      players: keys.map((key) => {
+        const player = byKey.get(key);
+        if (player === undefined) {
+          throw new NotFoundError("Player");
+        }
+        return player;
+      }),
+    };
   }
 
   async getWeeks(leagueKey: string): Promise<Weeks> {

@@ -147,6 +147,7 @@ describe("POST /mcp sign-in", () => {
       "get_standings",
       "get_nba_schedule",
       "get_league_rules",
+      "get_draft_results",
     ]);
   });
 

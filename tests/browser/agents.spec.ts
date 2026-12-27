@@ -145,19 +145,21 @@ test("the setup prompt is copied whole, with this app's address", async ({
 
   // The window takes focus itself, so no focus ring outlines it on opening.
   await expect(dialog).toBeFocused();
-  // Both boxes in one frame: the Agents list loading above shifts the window's content.
-  const [box, icon] = await dialog.evaluate((element) =>
-    ['[aria-label="Setup prompt"]', '[aria-label="Copy prompt"]'].map((selector) => {
-      const found = element.querySelector(selector);
-      if (!found) {
-        throw new Error(`${selector} is not in the Agents window`);
+  // Both boxes are read in one go: the window may still be sliding in, and two
+  // separate reads would catch it at two different places.
+  const gap = await dialog.evaluate((element) => {
+    const rect = (label: string) => {
+      const found = element.querySelector(`[aria-label="${label}"]`);
+      if (found === null) {
+        throw new Error(`${label} is not in the window`);
       }
-      const { x, y, width } = found.getBoundingClientRect();
-      return { x, y, width };
-    })
-  );
-  expect(icon.y - box.y).toBeLessThan(6);
-  expect(box.x + box.width - (icon.x + icon.width)).toBeLessThan(6);
+      return found.getBoundingClientRect();
+    };
+    const [box, icon] = [rect("Setup prompt"), rect("Copy prompt")];
+    return { top: icon.top - box.top, right: box.right - icon.right };
+  });
+  expect(gap.top).toBeLessThan(6);
+  expect(gap.right).toBeLessThan(6);
   await dialog.getByRole("button", { name: "Copy prompt" }).click();
 
   await expect(dialog.getByText("Copied.")).toBeVisible();
