@@ -15,7 +15,33 @@ import { registerDevRoutes } from "./dev";
 import { registerLeagueRoutes } from "./leagues";
 import { registerMcpRoutes } from "./mcp";
 import { registerMeRoutes } from "./me";
+import type { AgentToolDependencies } from "../../mcp/agent-tool";
 import { AgentCallLimit } from "../../mcp/agent-call-limit";
+import { PROJECTION_CALLS_PER_MINUTE } from "../../mcp/projection-values";
+
+/** What the agent tools get: their limits, Yahoo sources and the owner's Basketball Monster tools. */
+function agentToolDependencies(
+  dependencies: ServerDependencies,
+  skipLimits: boolean
+): AgentToolDependencies {
+  const { config } = dependencies;
+  return {
+    appOrigin: config.auth.appOrigin,
+    callLimit: new AgentCallLimit(
+      () => dependencies.clock.now(),
+      skipLimits ? Number.POSITIVE_INFINITY : undefined
+    ),
+    createFantasyDataSource: dependencies.createFantasyDataSource,
+    createDailyStatsSource: dependencies.createDailyStatsSource,
+    projections: dependencies.basketballMonster && {
+      ...dependencies.basketballMonster,
+      callLimit: new AgentCallLimit(
+        () => dependencies.clock.now(),
+        skipLimits ? Number.POSITIVE_INFINITY : PROJECTION_CALLS_PER_MINUTE
+      ),
+    },
+  };
+}
 
 /** Register all application routes, building each controller from the dependencies. */
 export function registerRoutes(app: Express, dependencies: ServerDependencies): void {
@@ -55,15 +81,7 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     appOrigin: config.auth.appOrigin,
     supabaseUrl: config.auth.supabaseUrl,
     requireAgentAuth: createRequireAgentAuth(dependencies),
-    tools: {
-      appOrigin: config.auth.appOrigin,
-      callLimit: new AgentCallLimit(
-        () => dependencies.clock.now(),
-        skipLimits ? Number.POSITIVE_INFINITY : undefined
-      ),
-      createFantasyDataSource: dependencies.createFantasyDataSource,
-      createDailyStatsSource: dependencies.createDailyStatsSource,
-    },
+    tools: agentToolDependencies(dependencies, skipLimits),
   });
   registerDailyStatsRoutes(app, {
     requireAuth,

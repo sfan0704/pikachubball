@@ -43,6 +43,8 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     localStack: false,
     localDailyStats: null,
     localFixedTime: null,
+    basketballMonster: null,
+    basketballMonsterProblem: null,
     ...overrides,
   };
 }
@@ -85,6 +87,7 @@ export function buildTestDependencies(
     revokeYahooGrant: async () => false,
     createDailyStatsSource: null,
     projectionSource: null,
+    basketballMonster: null,
     features: { matchupAndLeague: false, players: false, projections: false },
     createFantasyDataSource: () => {
       throw new Error("createFantasyDataSource was not provided by this test");

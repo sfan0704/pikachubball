@@ -15,6 +15,13 @@ export interface ErrorScreenContent {
 
 const GENERIC_TITLE = "Something went wrong";
 
+/** Codes only agent tools return; a screen that ever got one shows the generic error. */
+const AGENT_ONLY = {
+  title: GENERIC_TITLE,
+  message: "An unexpected error occurred.",
+  action: "retry",
+} as const;
+
 const SCREENS: Record<ApiErrorCode, Omit<ErrorScreenContent, "code" | "requestId">> = {
   UNAUTHORIZED: {
     title: "Please sign in",
@@ -61,6 +68,9 @@ const SCREENS: Record<ApiErrorCode, Omit<ErrorScreenContent, "code" | "requestId
     message: "Yahoo Fantasy isn't responding right now.",
     action: "retry",
   },
+  PROJECTIONS_LINK_REJECTED: AGENT_ONLY,
+  PROJECTIONS_UNAVAILABLE: AGENT_ONLY,
+  PROJECTIONS_FORMAT_CHANGED: AGENT_ONLY,
   INTERNAL_ERROR: {
     title: GENERIC_TITLE,
     message: "An unexpected error occurred.",

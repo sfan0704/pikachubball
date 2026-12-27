@@ -35,6 +35,7 @@ const REAL_CREDENTIALS = [
   "YAHOO_CLIENT_SECRET",
   "ENCRYPTION_KEY",
   "ENCRYPTION_KEY_PREVIOUS",
+  "BBM_PROJECTIONS_URL",
 ] as const;
 
 /** Names (never values) of hosted targets or real credentials present in the environment. */

@@ -59,10 +59,12 @@ function ConsentQuestion({
   useLeaveFor(decide.data?.redirectUrl ?? null);
   const busy = decide.isPending || decide.isSuccess;
   return (
-    <ConsentCard title={`Allow ${agentName} to read your leagues?`}>
-      <CardDescription className="text-sm wrap-anywhere">
-        {agentName} will be able to read your leagues, teams, players and stats, and nothing else.
-        It can&apos;t change anything in Yahoo or in Pikachu. You can disconnect it any time in
+    // An agent chooses its own name, so the page shows it quoted, as the agent's claim,
+    // and names where the answer returns to, which the agent can't choose freely.
+    <ConsentCard title={`Allow “${agentName}” to read your leagues?`}>
+      <CardDescription className="text-sm">
+        It will be able to read your leagues, teams, players and stats, and nothing else. It
+        can&apos;t change anything in Yahoo or in Pikachu. You can disconnect it any time in
         Account, Agents.
       </CardDescription>
       {yahooName !== null && (
@@ -71,8 +73,9 @@ function ConsentQuestion({
         </p>
       )}
       <p className="text-sm text-muted-foreground">
-        After you answer, you&apos;ll go back to{" "}
-        <span className="font-medium text-foreground">{redirectHost}</span>.
+        Agents choose their own names. After you answer, this one takes you back to{" "}
+        <span className="font-medium text-foreground">{redirectHost}</span>: allow it only if you
+        just started connecting an agent there.
       </p>
       {decide.error && (
         <p role="alert" className="text-sm text-destructive">

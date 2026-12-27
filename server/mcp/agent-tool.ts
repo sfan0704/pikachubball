@@ -8,6 +8,7 @@ import type { RequestContext } from "../http/request-context";
 import type { DailyStatsAccess } from "../services/daily-stats-service";
 import type { AgentCallLimit } from "./agent-call-limit";
 import { cleanToolValue, OTHERS_TEXT_NOTICE } from "./others-text-step";
+import type { BasketballMonsterSource } from "../services/projections-service";
 
 /** What the agent tools need from the composition root. */
 export interface AgentToolDependencies {
@@ -15,6 +16,13 @@ export interface AgentToolDependencies {
   readonly callLimit: AgentCallLimit;
   readonly createFantasyDataSource: ServerDependencies["createFantasyDataSource"];
   readonly createDailyStatsSource: ServerDependencies["createDailyStatsSource"];
+  /** The owner's Basketball Monster tools; null when not configured. */
+  readonly projections: {
+    readonly ownerUserId: string;
+    readonly source: BasketballMonsterSource;
+    /** The owner's own limit on Basketball Monster calls, apart from the 30 tool calls. */
+    readonly callLimit: AgentCallLimit;
+  } | null;
 }
 
 /** The league tables' source, as the services take it. */
@@ -50,7 +58,8 @@ export const AGENT_RULES =
   "Rules: values are keyed by the league's own category stat ids (see each result's categories). " +
   "A missing value is null with a reason (no-game, did-not-play, not-yet-played, unavailable), never 0. " +
   "Games left count starting-slot games only; bench and IL games never count. " +
-  "Ratio categories (FG%, FT%, A/T) are total numerator over total denominator, never an average of ratios. " +
+  "Ratio categories (those with a ratio in categories, such as FG%, FT%, 3PT% and A/T) are total " +
+  "numerator over total denominator, never an average of ratios. " +
   "Ranks are competition ranks: ties share a rank and the next rank is skipped (1, 1, 3). " +
   "Days are US Eastern dates. " +
   "Every result carries source and fetchedAt, the time of the oldest Yahoo read in it. " +
@@ -102,6 +111,16 @@ function messageFor(error: AppError, appOrigin: string): string {
       return "Too many calls; wait retryAfterSeconds and try again.";
     case "YAHOO_UNAVAILABLE":
       return "Yahoo isn't responding; try again shortly.";
+    case "PROJECTIONS_LINK_REJECTED":
+      return (
+        "Basketball Monster refused the user's projections link (reset, expired or the " +
+        "subscription lapsed). Tell the user to copy the Daily Projections CSV link from their " +
+        "Basketball Monster account page and update it in Pikachu's settings; don't retry."
+      );
+    case "PROJECTIONS_UNAVAILABLE":
+      return "Basketball Monster isn't responding; try again in a few minutes.";
+    case "PROJECTIONS_FORMAT_CHANGED":
+      return `${error.message}. Pikachu needs an update to read it; tell the user, don't retry.`;
     default:
       return error.message;
   }
