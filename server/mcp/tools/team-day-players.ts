@@ -1,6 +1,6 @@
 import { MAX_PLAYERS_PER_REQUEST, type TeamDayResponse } from "../../../shared/api/daily-stats";
 import type { NbaGame } from "../../../shared/api/daily-stats-values";
-import { lineWithGame, type LeagueCategory } from "../../../shared/domain";
+import { lineWithGame, type LeagueCategory, type PlayerDay } from "../../../shared/domain";
 import { getGameLogs, type DailyStatsAccess } from "../../services/daily-stats-service";
 import { gameOut, lineValues } from "../tool-values";
 
@@ -31,6 +31,19 @@ export async function gamesOn(
     )
   );
   return { fetchedAt: logs.map((log) => log.fetchedAt), byPlayer };
+}
+
+/** The players' days of one team, as the counting rules take them. */
+export function playerDays(days: readonly Omit<TeamDayResponse, "fetchedAt">[]): PlayerDay[] {
+  return days.flatMap((day) =>
+    day.players.map(({ player, slot, isStartingSlot, line }) => ({
+      playerKey: player.playerKey,
+      date: day.date,
+      slot,
+      isStartingSlot,
+      line,
+    }))
+  );
 }
 
 /** Every player key on the team days, each once. */

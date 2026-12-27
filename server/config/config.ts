@@ -20,6 +20,21 @@ export interface YahooAppConfig {
   readonly oauthBaseUrl: string;
 }
 
+/**
+ * The owner's Basketball Monster projections for their own agents (FAN-175).
+ * The link is a credential: it is never logged or shown in an error.
+ */
+export interface BasketballMonsterConfig {
+  /** The one Pikachu user (Supabase user id) whose agents see the projection tools. */
+  readonly ownerUserId: string;
+  /** The owner's daily projections CSV link. */
+  readonly projectionsLink: URL;
+}
+
+/** The only page the daily projections link may point at. */
+export const BASKETBALL_MONSTER_PROJECTIONS_PAGE =
+  "https://basketballmonster.com/dailyprojections.aspx";
+
 export const YAHOO_API_BASE_URL = "https://fantasysports.yahooapis.com/fantasy/v2";
 export const YAHOO_OAUTH_BASE_URL = "https://api.login.yahoo.com";
 
@@ -55,6 +70,8 @@ export interface AppConfig {
    * Null means the real clock.
    */
   readonly localFixedTime: number | null;
+  /** Off (null) unless both Basketball Monster variables are set. */
+  readonly basketballMonster: BasketballMonsterConfig | null;
 }
 
 const hexKey = z
@@ -91,6 +108,9 @@ const environmentSchema = z.object({
   YAHOO_OAUTH_BASE_URL: optionalTrimmed,
   YAHOO_CLIENT_ID: optionalTrimmed,
   YAHOO_CLIENT_SECRET: optionalTrimmed,
+  BBM_OWNER_USER_ID: z.uuid().optional(),
+  // Never echoed: a bad link is reported without its value.
+  BBM_PROJECTIONS_URL: optionalTrimmed,
   YAHOO_PROVIDER_REDIRECT_URI: z
     .string()
     .url()
@@ -171,6 +191,53 @@ function checkKeys(values: z.infer<typeof environmentSchema>, production: boolea
   }
 }
 
+/**
+ * The link must be exactly the daily projections page with one `exportcsv`
+ * value, so a mistyped variable can never send the server elsewhere.
+ */
+function parseProjectionsLink(value: string): URL {
+  const problem = new Error(
+    `Invalid configuration: BBM_PROJECTIONS_URL must be ${BASKETBALL_MONSTER_PROJECTIONS_PAGE} with one exportcsv value`
+  );
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw problem;
+  }
+  const keys = [...url.searchParams.keys()];
+  const exportCsv = url.searchParams.get("exportcsv") ?? "";
+  if (
+    `${url.origin}${url.pathname}` !== BASKETBALL_MONSTER_PROJECTIONS_PAGE ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.hash !== "" ||
+    keys.length !== 1 ||
+    keys[0] !== "exportcsv" ||
+    exportCsv.trim() === ""
+  ) {
+    throw problem;
+  }
+  return url;
+}
+
+/** Basketball Monster is on with both variables and off with neither; one alone refuses to start. */
+function basketballMonster(
+  values: z.infer<typeof environmentSchema>
+): BasketballMonsterConfig | null {
+  const owner = values.BBM_OWNER_USER_ID;
+  const link = values.BBM_PROJECTIONS_URL;
+  if (owner === undefined && link === null) {
+    return null;
+  }
+  if (owner === undefined || link === null) {
+    throw new Error(
+      "Invalid configuration: BBM_OWNER_USER_ID and BBM_PROJECTIONS_URL must be set together"
+    );
+  }
+  return { ownerUserId: owner, projectionsLink: parseProjectionsLink(link) };
+}
+
 /** Local mode's daily-stats source: the fixture unless the load test asks for the stand-in. */
 function localDailyStats(values: z.infer<typeof environmentSchema>): AppConfig["localDailyStats"] {
   if (!values.LOCAL_STACK) {
@@ -231,5 +298,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     localStack: values.LOCAL_STACK,
     localDailyStats: localDailyStats(values),
     localFixedTime: localFixedTime(values),
+    basketballMonster: basketballMonster(values),
   };
 }
