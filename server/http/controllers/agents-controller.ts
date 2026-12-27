@@ -11,7 +11,7 @@ import type { ServerDependencies } from "../dependencies";
 
 const clientIdSchema = z.string().uuid();
 
-function authorizationId(req: Request): string {
+function signInRequestId(req: Request): string {
   const id = req.params.id;
   if (typeof id !== "string" || !AUTHORIZATION_ID_PATTERN.test(id)) {
     throw new ValidationError("A valid agent sign-in request id is required");
@@ -49,13 +49,13 @@ export function createAgentsController({
     }),
 
     /** `GET /api/oauth/authorizations/:id` */
-    getAuthorization: asyncHandler(async (req: Request, res: Response) => {
-      res.json(await grants(req, res).details(authorizationId(req)));
+    getSignInRequest: asyncHandler(async (req: Request, res: Response) => {
+      res.json(await grants(req, res).details(signInRequestId(req)));
     }),
 
     /** `POST /api/oauth/authorizations/:id` */
-    decideAuthorization: asyncHandler(async (req: Request, res: Response) => {
-      const id = authorizationId(req);
+    answerSignInRequest: asyncHandler(async (req: Request, res: Response) => {
+      const id = signInRequestId(req);
       const { decision } = authorizationDecisionSchema.parse(req.body);
       res.json({ redirectUrl: await grants(req, res).decide(id, decision) });
     }),

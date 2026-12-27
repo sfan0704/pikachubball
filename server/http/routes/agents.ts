@@ -24,12 +24,12 @@ export function registerAgentRoutes(
     "/api/oauth/authorizations/:id",
     requireAuth,
     agentSettingsLimiter,
-    controller.getAuthorization
+    controller.getSignInRequest
   );
   app.post(
     "/api/oauth/authorizations/:id",
     requireAuth,
     agentSettingsLimiter,
-    controller.decideAuthorization
+    controller.answerSignInRequest
   );
 }
