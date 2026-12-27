@@ -5,6 +5,7 @@ import type {
   DailyStatsSource,
   Draft,
   GameLogs,
+  PlayerNames,
   PlayerPage,
   PlayerStats,
   Schedule,
@@ -142,6 +143,15 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
 
   async getDraft(leagueKey: string): Promise<Draft> {
     return snakeDraft(leagueKey);
+  }
+
+  async getPlayerNames(leagueKey: string, playerKeys: readonly string[]): Promise<PlayerNames> {
+    return {
+      players: this.players(leagueKey, playerKeys).map(({ player }) => ({
+        playerKey: player.playerKey,
+        name: player.name,
+      })),
+    };
   }
 
   async getWeeks(): Promise<Weeks> {
