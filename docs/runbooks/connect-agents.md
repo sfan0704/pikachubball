@@ -2,25 +2,35 @@
 
 Use this to connect your own AI agent to Pikachu, to check that a connected agent answers, or to find out why one doesn't. Any Pikachu user can do it; nothing needs the owner. The design is in the [target state](../target-state.md#agent-connector); switching agent sign-in on or off is in [Agent sign-in](agent-sign-in.md).
 
-The three steps are the same in every agent, and they are the steps in **Account → Agents**:
+## With the setup prompt
 
-1. In your agent, add a custom connector with the server URL from Account → Agents (`https://pikachubball.vercel.app/mcp` in production).
-2. When it opens Pikachu, sign in with Yahoo if asked.
-3. Choose Allow.
+This is the way to start, in any agent:
+
+1. In Pikachu, open **Account → Agents** and copy the setup prompt with the copy icon in its corner.
+2. Paste it into your agent. An agent that can add an MCP server itself does so; one that can't tells you where in its settings to add it.
+3. Open the sign-in link it gives you, sign in with Yahoo if asked, and choose **Allow**.
 
 Open the Pikachu page **in your own browser**, the one you use Pikachu in, not a browser on the agent's machine. The agent never signs in to Yahoo: Pikachu already holds your Yahoo connection.
 
-## Claude
+## By hand
+
+If your agent can't follow the prompt, or its settings ask for an address, use **Account → Agents → Advanced setup**:
+
+1. In your agent, add a custom connector with this address (`https://pikachubball.vercel.app/mcp` in production).
+2. When it opens Pikachu, sign in with Yahoo if asked.
+3. Choose Allow.
+
+### Claude
 
 On claude.ai or the Claude apps:
 
-1. **Settings → Connectors → Add custom connector.** Name it `Pikachu Basketball` and paste the server URL. Leave the advanced settings (OAuth client ID and secret) empty: Claude registers itself.
+1. **Settings → Connectors → Add custom connector.** Name it `Pikachu Basketball` and paste the server address. Leave the advanced settings (OAuth client ID and secret) empty: Claude registers itself.
 2. Choose **Connect**. Claude opens Pikachu's consent page in your browser. Sign in with Yahoo if asked, check that it names Claude, and choose **Allow**.
 3. Back in Claude, the connector shows Pikachu's six tools: `list_leagues`, `get_matchup`, `get_roster`, `search_players`, `get_standings`, `get_nba_schedule`.
 
 On a Team or Enterprise plan, only an owner can add a custom connector; a member asks the owner to add it, then connects it themselves.
 
-## Meta Muse
+### Meta Muse
 
 Meta publishes no MCP guide for Muse; these steps follow third-party guides. Howard's Muse connected this way on 2026-12-27 (FAN-176).
 
@@ -58,7 +68,7 @@ League, team and manager names are written by your league mates, and your agent 
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| The agent says it can't reach the server, or it never opens Pikachu | Wrong URL, or agent sign-in is off | Copy the URL from Account → Agents again. The owner checks [Agent sign-in](agent-sign-in.md#2-check-it). |
+| The agent says it can't reach the server, or it never opens Pikachu | Wrong URL, or agent sign-in is off | Copy the address from Account → Agents → Advanced setup again. The owner checks [Agent sign-in](agent-sign-in.md#2-check-it). |
 | The sign-in page opens on the agent's machine and asks for Yahoo there | The agent opened the link itself | Copy the link and open it in your own browser. |
 | A tool answers `FORBIDDEN` for a league | The league isn't one of yours in Pikachu | Open Pikachu once so it fetches your leagues from Yahoo, then ask again. |
 | A tool answers `YAHOO_RECONNECT_REQUIRED` | Yahoo refused Pikachu's stored connection | Sign in to Pikachu in your browser; the agent works again without reconnecting. |
