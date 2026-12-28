@@ -12,7 +12,7 @@ The production Vercel project (`pikachubball`) has one custom firewall rule, set
 | Matches | path starts with `/api/`, or is `/mcp`, or is `/.well-known/oauth-protected-resource/mcp` (everything the Express function serves; static files are not counted) |
 | Limit | 300 requests per 60 seconds, fixed window |
 | Counted by | client IP, across every serverless instance and region |
-| Over the limit | `log` while the rule is being tried, then `rate_limit` (Vercel answers `429`, the function never runs) |
+| Over the limit | `rate_limit`: Vercel answers `429` and the function never runs (it ran as `log` only from 2026-12-27 21:15 to 2026-12-28 15:01 UTC, and logged nothing) |
 
 Creating the custom configuration also turned on Vercel's default managed rules (generic, remote execution, SQL injection, XSS) in `log` mode. They block nothing.
 
@@ -20,7 +20,7 @@ Creating the custom configuration also turned on Vercel's default managed rules 
 
 The app's own limits (`server/http/middleware/rate-limiter.ts` and `server/mcp/agent-call-limit.ts`) are counted in each instance's memory, so a burst spread across instances gets past them, and `POST /mcp` has no limit before sign-in. The firewall counts at the edge for every instance. It is a ceiling against floods, not the per-user limit; the app's limits stay as they are.
 
-- Real traffic (Vercel request metrics, 2026-12-26/27): about 1,000 server requests a day in all; the busiest single IP in any minute made 8.
+- Real traffic (Vercel request metrics, 2026-12-26 to 12-28): about 1,000 to 1,400 server requests a day in all. The busiest single IP in any minute made 114 (one browser opening Players and League); agents made at most 8.
 - A browser user stays under the app's 60 data requests a minute plus a few session calls.
 - An agent may make 30 tool calls a minute, about 3 requests each (~90 a minute). Meta Muse sends from many rotating `104.29.x` addresses, so its users seldom share one.
 - The projections collector (FAN-191) calls once every 10 minutes from Supabase's timer (from Supabase's addresses, not GitHub's).
