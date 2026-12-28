@@ -63,7 +63,7 @@ describe("describeFile", () => {
 describe("ProjectionCollector", () => {
   it("records a fetched file with its time, duration and size", async () => {
     const { collector, recorded, logger } = collectorWith(async () => ({ text: FILE, bytes: 60 }));
-    await expect(collector.check()).resolves.toEqual({
+    await expect(collector.check("timer")).resolves.toEqual({
       checkedAt: "2026-12-28T15:07:00.000Z",
       outcome: "saved",
     });
@@ -71,6 +71,7 @@ describe("ProjectionCollector", () => {
     expect(recorded[0]).toMatchObject({
       ownerId: "owner-1",
       source: "basketball-monster-daily",
+      startedBy: "timer",
       outcome: "fetched",
       durationMs: 250,
       byteSize: 60,
@@ -79,14 +80,14 @@ describe("ProjectionCollector", () => {
     expect(logger.lines).toEqual([
       expect.objectContaining({
         message: "projections check",
-        fields: { outcome: "saved", durationMs: 250 },
+        fields: { outcome: "saved", startedBy: "timer", durationMs: 250 },
       }),
     ]);
   });
 
   it("passes on what storage did, such as an unchanged file", async () => {
     const { collector } = collectorWith(async () => ({ text: FILE, bytes: 60 }), "unchanged");
-    await expect(collector.check()).resolves.toMatchObject({ outcome: "unchanged" });
+    await expect(collector.check("timer")).resolves.toMatchObject({ outcome: "unchanged" });
   });
 
   it.each([
@@ -97,7 +98,7 @@ describe("ProjectionCollector", () => {
     const { collector, recorded } = collectorWith(async () => {
       throw new AppError(code, "failed");
     }, outcome);
-    await expect(collector.check()).resolves.toMatchObject({ outcome });
+    await expect(collector.check("timer")).resolves.toMatchObject({ outcome });
     expect(recorded[0]).toMatchObject({ outcome, byteSize: null, file: null });
   });
 
@@ -105,7 +106,7 @@ describe("ProjectionCollector", () => {
     const { collector, recorded } = collectorWith(async () => {
       throw new Error("bug");
     });
-    await expect(collector.check()).rejects.toThrow("bug");
+    await expect(collector.check("timer")).rejects.toThrow("bug");
     expect(recorded).toHaveLength(0);
   });
 });

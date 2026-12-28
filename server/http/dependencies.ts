@@ -12,8 +12,9 @@ import type { ProjectionSource } from "../fantasy/projection-source";
 import type { Features } from "../../shared/api/account";
 import type { BasketballMonsterSource } from "../fantasy/basketball-monster/basketball-monster-source";
 import type { AgentGrants } from "./auth/supabase-agent-grants";
-import type { WorkflowTokenCheck } from "./auth/github-actions-token";
+import type { TriggerSecretCheck } from "./auth/trigger-secret";
 import type { ProjectionCollector } from "../services/projection-collector";
+import type { AgentProjectionCheck } from "../services/agent-projection-check";
 
 /**
  * Everything the composition root builds and hands to routes, middleware and
@@ -51,10 +52,12 @@ export interface ServerDependencies {
   } | null;
   /** Which screens the server has wired, reported by `GET /api/me`. */
   readonly features: Features;
-  /** The scheduled projections check (FAN-191); null unless the owner's link and the recorder are configured. */
+  /** The timed projections check (FAN-191); null unless the owner's link and the recorder are configured. */
   readonly projectionCollector: Pick<ProjectionCollector, "check"> | null;
-  /** Checks that a request comes from the projections workflow on `main`. */
-  readonly checkWorkflowToken: WorkflowTokenCheck;
+  /** The check the owner's agent starts with `check_basketball_monster_projections` (FAN-192); null when the collector is. */
+  readonly agentProjectionCheck: Pick<AgentProjectionCheck, "run"> | null;
+  /** Checks that a request carries the Supabase timer's secret. */
+  readonly checkTriggerSecret: TriggerSecretCheck;
   /** Revokes a Yahoo refresh token at Yahoo; true when Yahoo confirmed it, and never throws. */
   revokeYahooGrant(refreshToken: string): Promise<boolean>;
 }
