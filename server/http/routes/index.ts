@@ -15,6 +15,7 @@ import { registerDevRoutes } from "./dev";
 import { registerLeagueRoutes } from "./leagues";
 import { registerMcpRoutes } from "./mcp";
 import { registerMeRoutes } from "./me";
+import { registerProjectionRoutes } from "./projections";
 import type { AgentToolDependencies } from "../../mcp/agent-tool";
 import { AgentCallLimit } from "../../mcp/agent-call-limit";
 import { PROJECTION_CALLS_PER_MINUTE } from "../../mcp/projection-values";
@@ -82,6 +83,10 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     supabaseUrl: config.auth.supabaseUrl,
     requireAgentAuth: createRequireAgentAuth(dependencies),
     tools: agentToolDependencies(dependencies, skipLimits),
+  });
+  registerProjectionRoutes(app, {
+    collector: dependencies.projectionCollector,
+    checkWorkflowToken: dependencies.checkWorkflowToken,
   });
   registerDailyStatsRoutes(app, {
     requireAuth,

@@ -1,0 +1,41 @@
+import type { Express, NextFunction, Request, Response } from "express";
+import { NotFoundError, UnauthorizedError } from "../../../shared/api/errors";
+import { asyncHandler } from "../middleware/error-handler";
+import type { WorkflowTokenCheck } from "../auth/github-actions-token";
+import type { CollectorResult } from "../../services/projection-collector";
+
+/** What the projections check route needs; null collector means the collector is off. */
+export interface ProjectionRouteDependencies {
+  readonly collector: { check(): Promise<CollectorResult> } | null;
+  readonly checkWorkflowToken: WorkflowTokenCheck;
+}
+
+function bearerToken(req: Request): string {
+  const match = /^Bearer (\S+)$/.exec(req.get("authorization") ?? "");
+  if (!match?.[1]) {
+    throw new UnauthorizedError("Workflow token required");
+  }
+  return match[1];
+}
+
+/**
+ * The scheduled projections check (FAN-191). Only the projections workflow on
+ * `main` may call it; it answers what was recorded and never projection data.
+ * Without the collector configured it doesn't exist.
+ */
+export function registerProjectionRoutes(
+  app: Express,
+  { collector, checkWorkflowToken }: ProjectionRouteDependencies
+): void {
+  app.post(
+    "/api/internal/projections/check",
+    asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+      if (collector === null) {
+        next(new NotFoundError("API route"));
+        return;
+      }
+      await checkWorkflowToken(bearerToken(req));
+      res.status(200).json(await collector.check());
+    })
+  );
+}

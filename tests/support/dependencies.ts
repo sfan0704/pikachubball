@@ -45,6 +45,8 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     localFixedTime: null,
     basketballMonster: null,
     basketballMonsterProblem: null,
+    projectionsRecorderDatabaseUrl: null,
+    projectionsRecorderProblem: null,
     ...overrides,
   };
 }
@@ -85,6 +87,10 @@ export function buildTestDependencies(
       throw new Error("createOwnerStorage was not provided by this test");
     },
     revokeYahooGrant: async () => false,
+    projectionCollector: null,
+    checkWorkflowToken: async () => {
+      throw new Error("checkWorkflowToken was not provided by this test");
+    },
     createDailyStatsSource: null,
     projectionSource: null,
     basketballMonster: null,
