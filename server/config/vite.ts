@@ -31,7 +31,7 @@ export async function setupVite(app: Express, server: Server, allowedHosts: stri
   });
 
   app.use(vite.middlewares);
-  app.use("*", async (req, res, next) => {
+  app.use(async (req, res, next) => {
     const url = req.originalUrl;
 
     try {
@@ -71,7 +71,7 @@ export function serveStatic(
   });
 
   // fall through to index.html if the file doesn't exist
-  app.get("*", (_req, res) => {
+  app.get("/{*path}", (_req, res) => {
     res.sendFile(path.resolve(distPath, "index.html"));
   });
 }
