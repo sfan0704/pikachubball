@@ -116,6 +116,7 @@ One zod schema parses all configuration once at startup in the composition root;
 | `YAHOO_PROVIDER_REDIRECT_URI` | The Supabase callback registered with Yahoo | No |
 | `NODE_ENV`, `TRUST_PROXY` | Runtime mode and proxy handling | No |
 | `BBM_OWNER_USER_ID`, `BBM_PROJECTIONS_URL` | The one Pikachu user whose agents get the Basketball Monster tools, and their Daily Projections CSV link (see [Agent connector: Basketball Monster](#agent-connector-basketball-monster)). Both valid turn the tools on; anything less leaves them off with a startup warning; production only | The link is: a Vercel production Sensitive variable the owner sets in Vercel, never in GitHub, the repo, preview or local env |
+| `PROJECTIONS_RECORDER_DATABASE_URL` | The `projections_recorder` role's connection, for the scheduled [projection snapshots](#projection-snapshots); needs `BBM_PROJECTIONS_URL`. Missing or malformed leaves the collector off with one startup warning; production only | Yes: a Vercel production Sensitive variable |
 
 ### Environments
 
@@ -132,6 +133,7 @@ This table is the agreed destination. There is no hosted dev (owner decision, 20
 #### Disposable development
 
 - `npm ci` and `npm run dev` run the whole app on a laptop or a remote worker with Docker against the throwaway Supabase stack and the Yahoo stand-in. No hosted credentials are needed or kept locally.
+- The local server (`npm run dev`, `npm start`) listens on `127.0.0.1` only, and Vite's dev middleware answers only to `localhost` and `127.0.0.1`. Reaching it from another device (a phone on the same Wi-Fi) is an explicit opt-in: `LISTEN_HOST` names the address to listen on, and a host name given there is also allowed. Vercel never runs this server.
 - **The Yahoo stand-in** replays recorded responses through the real transport, and can also simulate timeouts, 429s, 5xx errors and expired tokens.
 - **Recorded responses** are captured by the owner with a repo script against real Yahoo, scrubbed of names and personal details, and refreshed each season.
 - **A seed script** creates two synthetic users with leagues; the browser tests use the same seed.
@@ -282,7 +284,7 @@ flowchart TD
 #### Enforcement
 
 - **Lint (ESLint) fails the build** on: the dependency rules, `any`, unhandled promises, unused code, and the size and complexity limits, and code smells (sonarjs: cognitive complexity over 15, identical functions, a string literal repeated three times). Prettier and knip run in the same step.
-- **Known vulnerabilities fail the build:** `npm audit --omit=dev --audit-level=high` runs with the static checks, so a production dependency with a high or critical advisory blocks the merge.
+- **Known vulnerabilities fail the build:** `npm run audit:deps` runs with the static checks: `npm audit --omit=dev --audit-level=high`, so a production dependency with a high or critical advisory blocks the merge, and `npm audit --audit-level=critical`, so a critical advisory in a development tool (the dev server, test runners) blocks it too.
 - **Type checking** with `tsc` in strict mode.
 - **Coverage thresholds** enforced in CI: 90% of lines in `shared/domain` and `server/fantasy`, 80% overall, and a floor for every file in `client/src` and `server` on its own (80% of lines, 75% of branches, 80% of functions). Files below the floor when it arrived are listed in `tests/coverage-floor.json`; that list only shrinks and the floor only rises (`scripts/coverage-floor.mts` compares with main).
 - **Every bug fix** comes with a test that fails without it.
@@ -370,11 +372,13 @@ erDiagram
 | `yahoo_connections` | One per user: Yahoo identity (bound to the signed-in Supabase identity), encrypted tokens, expiry, token and key versions |
 | `user_leagues` | One per league the user belongs to: league key, the user's team key, season, name, status (preseason, active or finished), when it was last synced |
 | `user_preferences` | Selected league, team and display choices |
+| `projection_checks` | The owner's scheduled Basketball Monster checks: time, outcome, size, duration and the snapshot it matched ([projection snapshots](#projection-snapshots)) |
+| `projection_snapshots` | The owner's Basketball Monster daily file, gzipped, saved only when its SHA-256 changed: fetch time, hash, header line, row count |
 | `agent_tokens` | Only if the personal-token fallback is built, one per token: its name, SHA-256 hash, created, last used and expiry |
 
 Agent OAuth grants and sessions are Supabase Auth's own records, not app tables.
 
-- Stats, standings, scoreboards and rosters are never stored on the server. No raw Yahoo payloads and no other managers' personal details are kept. The whole league is under 100 rows.
+- Stats, standings, scoreboards and rosters are never stored on the server. The one stored third-party data is the owner's own Basketball Monster history (FAN-191), for personal use. No raw Yahoo payloads and no other managers' personal details are kept. The whole league is under 100 rows.
 - Deleting an account deletes every row the user owns.
 - Every table has per-user access rules, tested in CI. Token writes go through database functions that enforce the version check.
 - All schema changes are migrations in git, backward compatible with the running app, and tested in CI against a throwaway database.
@@ -673,6 +677,16 @@ The owner's own Basketball Monster (BBM) projections, next to their Yahoo data, 
 | `get_projections` | `leagueKey`; `teamKey` (default the user's) or `playerKeys` (≤ 25, not both); `period` `tonight` or `restOfWeek` | `source` `Yahoo Fantasy + Basketball Monster`, `projectionsFetchedAt`, the league's categories, and per player: key, name, NBA team, slot and starting (roster only), `match` (`matched`, `override` with BBM's name, or `unmatched` with candidates; null with no game), `tonight` (plays = projected minutes over 0, minutes, opponent, BBM's injury status, the Yahoo game, a value per category; a ratio as projected makes over attempts) or null with `no-game-tonight`, `not-in-basketball-monster` or `unmatched`; with `restOfWeek`, `restOfWeek` null with `no-per-game-source`. A category BBM doesn't project (3PT%: no attempts column) is null with `category-not-projected` |
 | `get_projected_matchup` | `leagueKey`, optional `teamKey` | For both teams, per category: `countedSoFar` (starting-slot stats this week, today included, as `get_matchup` week counts them), `projectedTonight` (starting-slot players today whose game hasn't started; a live game counts from Yahoo only), `expectedAfterTonight`, `expectedFinal` (the same on the week's last day, else null with `no-per-game-source`), ratios with numerator and denominator; the players still to play who couldn't be projected; each category's expected leader after tonight and the expected score (`compareCategories`, `addTotals` and `projectedTotals` in `shared/domain`) |
 
+### Projection snapshots
+
+The owner's own history of the Basketball Monster daily file, to learn whether and when it changes during the day and how accurate it is (discovery FAN-192, collector FAN-191). Personal use, as for the tools; the owner accepts that BBM's terms restrict keeping a database.
+
+- **Schedule.** The *Projections* workflow runs every 30 minutes from 10:00 to 24:00 US Eastern (standard time) and hourly otherwise, about 40 checks a day. GitHub runs the clock because Vercel Hobby cron runs at most once a day.
+- **No secret in GitHub.** The job sends a GitHub OIDC token (audience `APP_ORIGIN`) to `POST /api/internal/projections/check`. The server accepts only a token GitHub signed for `.github/workflows/projections.yml` on `main` of this repository, from a schedule or manual run (`server/http/auth/github-actions-token.ts`). The answer is the check time and outcome only, so the public job log holds no projection data.
+- **One check.** `ProjectionCollector` (`server/services/projection-collector.ts`) reads the file with the tools' `readDailyFile` and records the check through `record_projection_check()`, which saves the file only when its SHA-256 differs from the owner's latest snapshot. A rejected link, an unavailable BBM or a format change is recorded as such; any other failure fails the job.
+- **Storage.** `projection_checks` and `projection_snapshots`, owned by `BBM_OWNER_USER_ID` and deleted with the account. No policies: no user, agent token or the Data API reads or writes them. Writes come only from the `projections_recorder` role, which can run that one function and read nothing; its password is in `PROJECTIONS_RECORDER_DATABASE_URL` and the database only. Kept for this season and the next, then revisited (FAN-192).
+- **Off unless configured.** Without the BBM variables and the recorder connection the endpoint is a 404. Runbook: [projection snapshots](runbooks/projection-snapshots.md).
+
 ## Quality targets
 
 | Area | Target |
@@ -730,13 +744,13 @@ flowchart LR
 
 ## Operations
 
-- **Scheduled work runs in GitHub Actions:** the weekly keep-alive and the weekly schema dump. None of it calls Yahoo. The app does work only when a user makes a request.
+- **Scheduled work runs in GitHub Actions:** the weekly keep-alive, the weekly schema dump, and the owner's [projection snapshots](#projection-snapshots) check about 40 times a day. None of it calls Yahoo. Apart from that check, the app does work only when a user makes a request.
 - **Staying awake.** The weekly keep-alive queries the prod database so the free project doesn't pause in the off-season. It and the schema dump run unattended as a `maintenance` database role that reads no rows and can change nothing.
 - **Season rollover.** When every stored league is finished, the next visit refreshes the user's leagues from Yahoo, which picks up the new season; while Yahoo still lists only finished leagues, it asks again at most once a day. A league's stored row is removed once Yahoo no longer lists it.
 - **Observability.** Vercel keeps the function logs. Each request's line carries its request id, route, status, duration and Yahoo call count, and a failed request's line adds its error code and, for a Yahoo response that fails validation, the failing schema paths (never values), so a user's error message can be traced to its log line and its cause. Yahoo rate-limit errors and slow requests are the signals reviewed for the revisit triggers.
 - **Key rotation.** Each stored token records its encryption key version. Rotating sets a new `ENCRYPTION_KEY` and moves the old one to `ENCRYPTION_KEY_PREVIOUS`; new writes use the new key, tokens are re-encrypted at their next refresh, and the previous key is removed once no row uses it.
 - **Notifications.** Failed checks, deploys, smoke checks and config checks notify the owner through GitHub. There is no paging.
-- **Runbooks** in `docs/runbooks/` cover: releases, the production reset, Yahoo secret exposure, encryption key rotation, restore and rollback, Yahoo sign-in provider setup, the season rollover check, agent sign-in, connecting an agent, and the firewall request limit.
+- **Runbooks** in `docs/runbooks/` cover: releases, the production reset, Yahoo secret exposure, encryption key rotation, restore and rollback, Yahoo sign-in provider setup, the season rollover check, agent sign-in, connecting an agent, the firewall request limit, and projection snapshots.
 - **Settings that live in dashboards** (the Yahoo sign-in provider, Yahoo redirect URIs, Vercel variables, the Vercel firewall rule) are changed with repo scripts where possible and always verified by the config checks.
 - **Yahoo registration** is one app, `PikachuBball`, whose redirect URIs are exactly the Supabase callbacks in use. An inventory of app IDs, redirect URIs and scopes is kept in the repo and rechecked each season.
 - **Recovery.** Supabase Free has no backups; the app is designed so none are needed. Lost Yahoo tokens mean the user signs in again; lost league lists are fetched again from Yahoo; lost preferences mean choosing the league again. A weekly schema dump is kept as a CI artifact, and a written runbook covers restore and rollback.
@@ -745,6 +759,7 @@ flowchart LR
 
 | Area | Chosen | Not chosen |
 |---|---|---|
+| Projection history (FAN-191) | GitHub Actions schedule calls Pikachu with an OIDC token; the file is saved whole, gzipped, only when its hash changes, by a write-only database role | Vercel cron: once a day on Hobby; a shared secret in GitHub: a copyable credential in a public repository's settings; parsed rows: a parser change would lose detail, and the file is small |
 | Fantasy data | Read live from Yahoo; cached only in the browser for the session. Daily stats too (FAN-97): the budgets fit without storage, and nothing depends on what Yahoo's API agreement allows us to store | Server snapshots with expiry rules: fewer Yahoo calls and data during outages, but a table, expiry, locking and stale handling to build and test |
 | Where views are computed | On the client, from one team table per scope | A server endpoint per view, each with its own Yahoo calls |
 | Daily-stats data source | Yahoo Fantasy API only, OAuth token only; schedule and live game state from `out=game_log` (FAN-92) | BALLDONTLIE or ESPN for schedule and live state: kept as documented fallbacks, not needed; Yahoo website pages: need a session cookie |

@@ -20,6 +20,9 @@ export interface YahooAppConfig {
   readonly oauthBaseUrl: string;
 }
 
+/** The local server's default listen address: this computer only. */
+export const LOOPBACK_HOST = "127.0.0.1";
+
 /**
  * The owner's Basketball Monster projections for their own agents (FAN-175).
  * The link is a credential: it is never logged or shown in an error.
@@ -42,6 +45,12 @@ export const YAHOO_OAUTH_BASE_URL = "https://api.login.yahoo.com";
 export interface AppConfig {
   readonly nodeEnv: "development" | "production" | "test";
   readonly port: number;
+  /**
+   * The address the local server (`npm run dev`, `npm start`) listens on.
+   * Loopback unless LISTEN_HOST opts in to another one, such as a LAN address
+   * for testing on a phone. Vercel never uses it.
+   */
+  readonly listenHost: string;
   readonly trustProxy: boolean;
   /** The deployed commit, sent on every response so an old browser tab can tell it is out of date. */
   readonly buildId: string;
@@ -78,6 +87,13 @@ export interface AppConfig {
    * Never holds the link.
    */
   readonly basketballMonsterProblem: string | null;
+  /**
+   * The scheduled projections check (FAN-191): the `projections_recorder`
+   * database connection. Null leaves it off; it needs Basketball Monster on.
+   */
+  readonly projectionsRecorderDatabaseUrl: string | null;
+  /** Why the recorder connection was set but left off; logged once at startup, never with its value. */
+  readonly projectionsRecorderProblem: string | null;
 }
 
 const hexKey = z
@@ -92,6 +108,7 @@ const optionalTrimmed = z
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5000),
+  LISTEN_HOST: optionalTrimmed.transform((value) => value ?? LOOPBACK_HOST),
   // Set per deployment by the Deploy workflow (vercel deploy --env), so health shows the exact commit.
   DEPLOYED_COMMIT: optionalTrimmed,
   TRUST_PROXY: z
@@ -117,6 +134,8 @@ const environmentSchema = z.object({
   BBM_OWNER_USER_ID: optionalTrimmed,
   // Never echoed: a bad link is reported without its value.
   BBM_PROJECTIONS_URL: optionalTrimmed,
+  // Never echoed either: it holds the recorder role's password.
+  PROJECTIONS_RECORDER_DATABASE_URL: optionalTrimmed,
   YAHOO_PROVIDER_REDIRECT_URI: z
     .string()
     .url()
@@ -253,6 +272,45 @@ function basketballMonster(values: z.infer<typeof environmentSchema>): {
   return { config: { ownerUserId: owner, projectionsLink }, problem: null };
 }
 
+/**
+ * The recorder's connection: Postgres over TLS as the `projections_recorder`
+ * role, and only alongside Basketball Monster. A bad value leaves the
+ * collector off with a reason, named without the value (it holds a password),
+ * so a half-finished setup never stops the app.
+ */
+function projectionsRecorder(
+  values: z.infer<typeof environmentSchema>
+): Pick<AppConfig, "projectionsRecorderDatabaseUrl" | "projectionsRecorderProblem"> {
+  const value = values.PROJECTIONS_RECORDER_DATABASE_URL;
+  const off = (problem: string | null) => ({
+    projectionsRecorderDatabaseUrl: null,
+    projectionsRecorderProblem: problem,
+  });
+  if (value === null) {
+    return off(null);
+  }
+  if (values.BBM_PROJECTIONS_URL === null) {
+    return off("PROJECTIONS_RECORDER_DATABASE_URL needs BBM_PROJECTIONS_URL");
+  }
+  const problem =
+    "PROJECTIONS_RECORDER_DATABASE_URL must be a postgresql:// URL for the projections_recorder role with sslmode=require";
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return off(problem);
+  }
+  const role = decodeURIComponent(url.username).split(".")[0];
+  const valid =
+    url.protocol === "postgresql:" &&
+    role === "projections_recorder" &&
+    url.password !== "" &&
+    url.searchParams.get("sslmode") === "require";
+  return valid
+    ? { projectionsRecorderDatabaseUrl: value, projectionsRecorderProblem: null }
+    : off(problem);
+}
+
 /** Local mode's daily-stats source: the fixture unless the load test asks for the stand-in. */
 function localDailyStats(values: z.infer<typeof environmentSchema>): AppConfig["localDailyStats"] {
   if (!values.LOCAL_STACK) {
@@ -285,6 +343,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   return {
     nodeEnv: values.NODE_ENV,
     port: values.PORT,
+    listenHost: values.LISTEN_HOST,
     trustProxy: production || values.TRUST_PROXY,
     buildId: values.DEPLOYED_COMMIT ?? "development",
     auth: {
@@ -316,5 +375,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     localFixedTime: localFixedTime(values),
     basketballMonster: projections.config,
     basketballMonsterProblem: projections.problem,
+    ...projectionsRecorder(values),
   };
 }

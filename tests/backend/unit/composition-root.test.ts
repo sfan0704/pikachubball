@@ -40,6 +40,40 @@ describe("createServerDependencies", () => {
     warn.mockRestore();
   });
 
+  it("warns once when the recorder connection is set but left off", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const dependencies = createServerDependencies(
+      buildTestConfig({
+        projectionsRecorderProblem: "PROJECTIONS_RECORDER_DATABASE_URL needs BBM_PROJECTIONS_URL",
+      })
+    );
+    expect(dependencies.projectionCollector).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("Projections collector is off");
+    warn.mockRestore();
+  });
+
+  it("builds the projections collector only with the owner's link and the recorder connection", () => {
+    const basketballMonster = {
+      ownerUserId: "4f6c2a1e-8b3d-4e5f-9a0b-1c2d3e4f5a6b",
+      projectionsLink: new URL(
+        "https://basketballmonster.com/dailyprojections.aspx?exportcsv=made-up"
+      ),
+    };
+    const recorder =
+      "postgresql://projections_recorder.ref:made-up@pooler.example.test:6543/postgres?sslmode=require";
+
+    expect(createServerDependencies(buildTestConfig()).projectionCollector).toBeNull();
+    expect(
+      createServerDependencies(buildTestConfig({ basketballMonster })).projectionCollector
+    ).toBeNull();
+    expect(
+      createServerDependencies(
+        buildTestConfig({ basketballMonster, projectionsRecorderDatabaseUrl: recorder })
+      ).projectionCollector
+    ).not.toBeNull();
+  });
+
   it("reads the real clock unless local mode fixes the time", () => {
     const fixed = Date.parse("2026-11-11T20:00:00.000Z");
 
