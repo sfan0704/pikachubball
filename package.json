@@ -112,7 +112,7 @@
     "msw": "^3.0.13",
     "postcss": "^8.5.35",
     "prettier": "3.10.3",
-    "supabase": "2.117.0",
+    "supabase": "3.8.0",
     "supertest": "^7.3.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.16",

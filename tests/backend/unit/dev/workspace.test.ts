@@ -50,7 +50,7 @@ describe("workspaceConfig", () => {
     expect(config.match(/^\[api\]$/gm)).toHaveLength(1);
     expect(config).toMatch(new RegExp(`\\[api\\]\\nport = ${ws.ports.supabaseApi}\\n`));
     expect(config).toMatch(new RegExp(`\\[db\\]\\nport = ${ws.ports.supabaseDb}\\n`));
-    for (const table of ["db.pooler", "studio", "inbucket", "analytics", "edge_runtime"]) {
+    for (const table of ["db.pooler", "studio", "local_smtp", "analytics", "edge_runtime"]) {
       expect(config.match(new RegExp(`^\\[${table.replace(".", "\\.")}\\]$`, "gm"))).toHaveLength(
         1
       );

@@ -88,7 +88,7 @@ function portTables({ ports }: Workspace): Record<string, Record<string, number>
     db: { port: ports.supabaseDb, shadow_port: ports.supabaseShadow },
     "db.pooler": { port: ports.supabasePooler },
     studio: { port: ports.supabaseStudio },
-    inbucket: {
+    local_smtp: {
       port: ports.supabaseMail,
       smtp_port: ports.supabaseSmtp,
       pop3_port: ports.supabasePop3,
