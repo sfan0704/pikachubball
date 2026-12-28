@@ -1,10 +1,5 @@
 import { z } from "zod";
-import {
-  playerListQuerySchema,
-  statPeriodSchema,
-  type PlayerListResponse,
-  type PlayerStatsResponse,
-} from "../../../shared/api/daily-stats";
+import { playerListQuerySchema, type PlayerListResponse } from "../../../shared/api/daily-stats";
 import { leagueKeySchema, nbaTeamSchema } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
@@ -25,7 +20,6 @@ import {
   type TeamSchedule,
 } from "../../../shared/domain";
 import {
-  getPlayerStats,
   getSchedule,
   getWeeks,
   listPlayers,
@@ -34,6 +28,12 @@ import {
 import { getLeagueScope } from "../../services/league-scope-service";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import {
+  agentPeriodSchema,
+  minutesPerGameValue,
+  readPeriodTotals,
+  type PeriodTotalsRead,
+} from "../period-totals";
 import { categoriesOut, categoryValues, withSource } from "../tool-values";
 
 type ListedPlayer = PlayerListResponse["players"][number];
@@ -63,9 +63,11 @@ const input = {
       "Only players whose NBA team plays today (US Eastern); injured players (O, INJ and others) stay in unless healthyOnly is true"
     ),
   playsTomorrow: z.boolean().optional().describe("Only players whose NBA team plays tomorrow"),
-  period: statPeriodSchema
+  period: agentPeriodSchema
     .default("season")
-    .describe("Which per-game averages: season, last7 or last30 (both end yesterday)"),
+    .describe(
+      "Which games the averages, games played and minutes cover: season, last7, last14 or last30 (the last 7, 14 or 30 days, ending yesterday)"
+    ),
   sort: z
     .union([z.literal("rank"), z.string().regex(/^\d+$/, "must be rank or a category stat id")])
     .default("rank")
@@ -222,12 +224,12 @@ function ownerOf(ownership: ListedPlayer["ownership"]) {
 /** The page's rows with their period averages and schedule, in the order asked for. */
 function rowsOut(
   page: FilledPage<ListedPlayer>,
-  stats: PlayerStatsResponse | null,
+  totals: PeriodTotalsRead | null,
   byTeam: ReadonlyMap<string, TeamSchedule>,
   { categories, sort }: { categories: readonly LeagueCategory[]; sort: string }
 ) {
   const rows = page.rows.map(({ player, ownership, rostered, rank }) => {
-    const totals = stats?.players.find((entry) => entry.playerKey === player.playerKey);
+    const period = totals?.byPlayer.get(player.playerKey);
     const schedule = byTeam.get(player.nbaTeam);
     return {
       playerKey: player.playerKey,
@@ -242,8 +244,9 @@ function rowsOut(
         change: rostered.change,
       },
       yahooRank: rank,
-      gamesPlayed: totals?.gamesPlayed ?? null,
-      averages: totals ? perGameAverages(totals, categories) : {},
+      gamesPlayed: period?.gamesPlayed ?? null,
+      minutesPerGame: minutesPerGameValue(period),
+      averages: period ? perGameAverages(period, categories) : {},
       schedule: schedule
         ? {
             gamesLeftThisWeek: schedule.gamesLeftThisWeek,
@@ -268,9 +271,11 @@ export const searchPlayersTool = defineTool({
     "Up to 25 players of the league's pool in Yahoo's rank order this season, as the Players " +
     "screen pages them: playerKey, name, NBA team, positions, injury, owner (a team, waivers " +
     "with the day they clear, or free agent), Yahoo-wide rostered % and its change this week, " +
-    "Yahoo rank, per-game averages in the league's categories for the period, and NBA games " +
-    "left this scoring week, tonight and tomorrow. period picks the averages: season, last7 " +
-    "or last30 (the last 7 or 30 days, both ending yesterday). sort by a category stat id " +
+    "Yahoo rank, games played, minutes per game and per-game averages in the league's " +
+    "categories for the period, and NBA games left this scoring week, tonight and tomorrow. " +
+    "period picks those numbers: season, last7, last14 or last30 (the last 7, 14 or 30 days, " +
+    "all ending yesterday; last14 is summed from each player's game log, as Yahoo has no " +
+    "14-day period). For each game's minutes, call get_player_games. sort by a category stat id " +
     "reorders only the returned page by that average, not the whole pool; the pool is always " +
     "in Yahoo's season rank order. Filters: status, position, NBA team, name, games left, " +
     "tonight, tomorrow, freeAgentsOnly and healthyOnly. Filters other than status, position " +
@@ -313,18 +318,26 @@ export const searchPlayersTool = defineTool({
     }
     const filled = await filledPage(access, search, rowFilter(search, byTeam, filter));
     const keys = filled.page.rows.map((row) => row.player.playerKey);
-    const stats =
+    const totals =
       keys.length === 0
         ? null
-        : await getPlayerStats(access, checked.leagueKey, search.period, keys);
+        : await readPeriodTotals(
+            access,
+            checked.leagueKey,
+            { period: search.period, today: context.today() },
+            keys
+          );
     return withSource(
-      [table.fetchedAt, ...fetchedAt, ...filled.fetchedAt, ...(stats ? [stats.fetchedAt] : [])],
+      [table.fetchedAt, ...fetchedAt, ...filled.fetchedAt, ...(totals ? [totals.fetchedAt] : [])],
       {
         leagueKey: checked.leagueKey,
         period: search.period,
         categories: categoriesOut(categories),
         yahooPositions: { first: filled.page.first, last: filled.page.last },
-        players: rowsOut(filled.page, stats, byTeam, { categories, sort: search.sort }),
+        players: rowsOut(filled.page, totals, byTeam, {
+          categories,
+          sort: search.sort,
+        }),
         nextPage: filled.page.next ? `${filled.page.next.start}:${filled.page.next.skip}` : null,
       }
     );

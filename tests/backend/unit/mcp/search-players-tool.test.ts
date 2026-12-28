@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PlayerListResponse } from "../../../../shared/api/daily-stats";
-import { lineOf, measured } from "../../../../shared/domain";
+import { lineOf, measured, missingLine } from "../../../../shared/domain";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import { searchPlayersTool } from "../../../../server/mcp/tools/search-players";
@@ -75,11 +75,35 @@ function contextWith(weeks: { week: number; start: string; end: string }[]) {
       .map((key) => ({
         playerKey: key,
         gamesPlayed: 2,
-        line: lineOf({ "12": measured(key === "466.p.2" ? 40 : 20) }),
+        line: lineOf({ "2": measured(61), "12": measured(key === "466.p.2" ? 40 : 20) }),
       })),
+  }));
+  /** Each player's log: two games played in the last 14 days, one sat out, one just before them and today's. */
+  const getGameLogs = vi.fn(async (_key: string, keys: readonly string[]) => ({
+    players: keys.map((playerKey) => ({
+      playerKey,
+      nbaTeam: "BOS",
+      games: (
+        [
+          ["2026-10-27", 40, 30],
+          ["2026-10-28", 30, 12],
+          ["2026-11-05", 0, 0],
+          ["2026-11-10", 34, 18],
+          ["2026-11-11", 12, 4],
+        ] as const
+      ).map(([date, minutes, points]) => ({
+        date,
+        state: { kind: date === "2026-11-11" ? "live" : "final" },
+        line:
+          minutes === 0
+            ? missingLine("didNotPlay")
+            : lineOf({ "2": measured(minutes), "12": measured(points) }),
+      })),
+    })),
   }));
   const source = {
     getSchedule: async () => SCHEDULE,
+    getGameLogs,
     getWeeks: async () => ({ weeks }),
     listPlayers,
     getPlayerStats,
@@ -98,7 +122,7 @@ function contextWith(weeks: { week: number; start: string; end: string }[]) {
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
   };
-  return { context, listPlayers, getPlayerStats };
+  return { context, listPlayers, getPlayerStats, getGameLogs };
 }
 
 const WEEK = [{ week: 4, start: "2026-11-09", end: "2026-11-15" }];
@@ -125,10 +149,15 @@ describe("search_players", () => {
     ]);
     expect(body.players[0]).toMatchObject({
       rostered: { percent: null, underOnePercent: true },
+      gamesPlayed: 2,
+      minutesPerGame: { value: 30.5 },
       averages: { "12": { value: 20 } },
       schedule: { playsTonight: false, playsTomorrow: true, gamesLeftThisWeek: 1 },
     });
-    expect(body.players[2]).toMatchObject({ gamesPlayed: null });
+    expect(body.players[2]).toMatchObject({
+      gamesPlayed: null,
+      minutesPerGame: { value: null, reason: "unavailable" },
+    });
     expect(body.nextPage).toBeNull();
   });
 
@@ -183,5 +212,40 @@ describe("search_players", () => {
     const { context, listPlayers } = contextWith(WEEK);
     await searchPlayersTool.run(search({ page: "25:0" }), context);
     expect(listPlayers).toHaveBeenCalledWith(LEAGUE, expect.objectContaining({ start: 25 }));
+  });
+
+  it("sums the last 14 days, ending yesterday, from the game log", async () => {
+    const { context, getGameLogs, getPlayerStats } = contextWith(WEEK);
+    const body = (await searchPlayersTool.run(search({ period: "last14" }), context)) as {
+      period: string;
+      players: Json[];
+    };
+
+    expect(body.period).toBe("last14");
+    expect(body.players[0]).toMatchObject({
+      gamesPlayed: 2,
+      minutesPerGame: { value: 32 },
+      averages: { "12": { value: 15 } },
+    });
+    expect(getGameLogs).toHaveBeenCalledWith(LEAGUE, ["466.p.1", "466.p.2", "466.p.3"]);
+    expect(getPlayerStats).not.toHaveBeenCalled();
+  });
+
+  it("says did-not-play for minutes when no game in the period was played", async () => {
+    const { context, getGameLogs } = contextWith(WEEK);
+    getGameLogs.mockResolvedValueOnce({
+      players: ["466.p.1", "466.p.2", "466.p.3"].map((playerKey) => ({
+        playerKey,
+        nbaTeam: "BOS",
+        games: [],
+      })),
+    });
+    const body = (await searchPlayersTool.run(search({ period: "last14" }), context)) as {
+      players: Json[];
+    };
+    expect(body.players[0]).toMatchObject({
+      gamesPlayed: 0,
+      minutesPerGame: { value: null, reason: "did-not-play" },
+    });
   });
 });

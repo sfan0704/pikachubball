@@ -72,6 +72,8 @@ export {
   versusAverage,
 } from "./daily-stats";
 export { addDays, datesFrom, daysBetween, mondayOf, nbaDateOf } from "./nba-date";
+export type { LoggedGame } from "./recent-form";
+export { lastDays, MINUTES_STAT_ID, minutesPerGame, totalsFromGames } from "./recent-form";
 export type { ClassTimers, DailyDataset, FreshnessClass, LiveSignal } from "./freshness";
 export {
   backedOffInterval,
