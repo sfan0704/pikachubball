@@ -24,6 +24,14 @@ export interface WaiverRules {
   readonly usesFaab: boolean | null;
 }
 
+/** How an accepted trade is reviewed before it goes through, as Yahoo's settings say. */
+export interface TradeReview {
+  /** A league vote, the commissioner or nobody; null when Yahoo sent no setting the app knows. */
+  readonly by: "vote" | "commissioner" | "none" | null;
+  /** Days the review lasts; null when Yahoo sent none. */
+  readonly days: number | null;
+}
+
 /** One team's moves: adds this scoring week and this season, trades, waiver priority and budget left. */
 export interface TeamMoves {
   readonly teamKey: string;
@@ -47,6 +55,7 @@ export interface LeagueRules {
   readonly waivers: WaiverRules;
   /** The last day trades are allowed (YYYY-MM-DD); null when Yahoo sent none. */
   readonly tradeDeadline: string | null;
+  readonly tradeReview: TradeReview;
   readonly playoffStartWeek: number | null;
   readonly playoffTeams: number | null;
   readonly draftType: "auction" | "snake" | null;

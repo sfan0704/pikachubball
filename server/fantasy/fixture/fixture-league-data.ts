@@ -1,6 +1,6 @@
 /**
  * The league-level datasets of the fixture league: the player pool pages, a
- * team's moves, the draft and the scoring weeks.
+ * team's moves and pending moves, the draft and the scoring weeks.
  */
 import type { PlayerListQuery } from "../../../shared/api/daily-stats";
 import { PLAYER_PAGE_SIZE } from "../../../shared/api/daily-stats";
@@ -8,6 +8,7 @@ import { addDays, mondayOf } from "../../../shared/domain";
 import type {
   Draft,
   NamedPlace,
+  PendingMoves,
   PlayerPage,
   TransactionPage,
   TransactionQuery,
@@ -141,6 +142,50 @@ export function teamMoves(league: string, team: number, today: string): Transact
             from: { kind: "waivers" },
             to: { kind: "team", teamKey },
           },
+        ],
+      },
+    ],
+  };
+}
+
+function pendingPlayer({ player }: FixturePlayer) {
+  return { playerKey: player.playerKey, name: player.name };
+}
+
+/**
+ * The team's pending moves: a claim on the next team's dropped player that
+ * drops its slot-13 player, and a trade the next team proposed this morning.
+ */
+export function pendingMoves(league: string, team: number, today: string): PendingMoves {
+  const game = league.slice(0, league.indexOf("."));
+  const next = (team % FIXTURE_TEAM_COUNT) + 1;
+  const teamKey = `${league}.t.${team}`;
+  const nextKey = `${league}.t.${next}`;
+  return {
+    teamKey,
+    waiverClaims: [
+      {
+        transactionKey: `${league}.w.c.${team}_${droppedPlayer(game, next).number}`,
+        status: "pending",
+        add: pendingPlayer(droppedPlayer(game, next)),
+        drop: pendingPlayer(rosterPlayer(game, team, 13)),
+        faabBid: 7,
+        priority: team,
+        processesOn: addDays(today, 1),
+      },
+    ],
+    trades: [
+      {
+        transactionKey: `${league}.pt.${team}`,
+        status: "proposed",
+        proposedAt: `${today}T14:00:00.000Z`,
+        proposer: { teamKey: nextKey, teamName: teamName(next) },
+        receiver: { teamKey, teamName: teamName(team) },
+        userCanRespond: true,
+        note: null,
+        players: [
+          { ...pendingPlayer(rosterPlayer(game, next, 12)), from: nextKey, to: teamKey },
+          { ...pendingPlayer(rosterPlayer(game, team, 12)), from: teamKey, to: nextKey },
         ],
       },
     ],

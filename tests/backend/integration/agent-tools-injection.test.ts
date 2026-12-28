@@ -63,6 +63,7 @@ describe("text other people wrote, on its way to an agent", () => {
       ["get_standings", { leagueKey: AGENT_LEAGUE, scope: "current" }],
       ["get_roster", { leagueKey: AGENT_LEAGUE, teamKey: AGENT_TEAM }],
       ["get_transactions", { leagueKey: AGENT_LEAGUE }],
+      ["get_pending_moves", { leagueKey: AGENT_LEAGUE }],
     ] as const) {
       const { isError, body } = await callTool(app, tool, args);
       expect(isError).toBe(false);

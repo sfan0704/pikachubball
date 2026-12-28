@@ -110,6 +110,29 @@ describe("the fixture daily-stats source", () => {
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
+  it("has a pending claim and a trade the next team proposed, both with the team", async () => {
+    const pending = await source.getPendingMoves(LEAGUE, TEAM);
+
+    expect(pending.teamKey).toBe(TEAM);
+    expect(pending.waiverClaims).toEqual([
+      expect.objectContaining({ status: "pending", faabBid: 7, processesOn: "2026-11-12" }),
+    ]);
+    const [trade] = pending.trades;
+    expect(trade).toMatchObject({
+      status: "proposed",
+      proposer: { teamKey: `${LEAGUE}.t.12`, teamName: "Team 12" },
+      receiver: { teamKey: TEAM },
+      userCanRespond: true,
+    });
+    expect(trade?.players.map((player) => [player.from, player.to])).toEqual([
+      [`${LEAGUE}.t.12`, TEAM],
+      [TEAM, `${LEAGUE}.t.12`],
+    ]);
+    await expect(source.getPendingMoves(LEAGUE, `${LEAGUE}.t.99`)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
   it("keeps a page to trades, or to adds and drops", async () => {
     const all = await source.getTransactionPage(LEAGUE, { teamKey: null, types: "all", start: 0 });
     const trades = await source.getTransactionPage(LEAGUE, {

@@ -4,6 +4,7 @@ import type {
   DailyStatsSource,
   Draft,
   GameLogs,
+  PendingMoves,
   PlayerNames,
   PlayerPage,
   PlayerStats,
@@ -19,6 +20,7 @@ import { TRANSACTION_PAGE_SIZE } from "./daily-stats-source";
 import type { DailyStatsRequests } from "./yahoo/daily-stats-requests";
 import { parseDraft } from "./yahoo/draft-parser";
 import { parseTransactionPage, parseTransactions } from "./yahoo/transactions-parser";
+import { parsePendingMoves } from "./yahoo/pending-moves-parser";
 import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
 import { parsePlayerNames } from "./yahoo/player-names-parser";
@@ -128,6 +130,13 @@ export class YahooDailyStatsSource implements DailyStatsSource {
       start: query.start,
       size: TRANSACTION_PAGE_SIZE,
     });
+  }
+
+  /** D7 pending, one call: Yahoo lists waiver claims and pending trades for the user's own team only. */
+  async getPendingMoves(leagueKey: string, teamKey: string): Promise<PendingMoves> {
+    checkTeamKey(leagueKey, teamKey);
+    const path = `/league/${leagueKey}/transactions;types=waiver,pending_trade;team_key=${teamKey}`;
+    return parsePendingMoves(await this.requests.get("pending moves", path), teamKey);
   }
 
   async getDraft(leagueKey: string): Promise<Draft> {
