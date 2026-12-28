@@ -11,6 +11,7 @@ import { statPeriodSchema } from "../../../shared/api/daily-stats";
 import { FixtureDailyStatsSource } from "../../../server/fantasy/fixture/fixture-daily-stats-source";
 import { FreshnessProvider } from "../../../client/src/api/freshness";
 import { MatchupDayBoard } from "../../../client/src/features/daily-stats/MatchupDayBoard";
+import { cardButtonName } from "../../../client/src/features/daily-stats/matchup-board";
 import { fixedClock } from "../../support/clock";
 import { jsonResponse } from "../../support/fetch";
 import { buildLeagueSettings, buildTeamTable } from "../../support/builders";
@@ -75,13 +76,19 @@ function renderBoard(props: { showPanel: boolean; opened?: DailyPlayer | null })
   );
 }
 
+/** The full player name a card button's label carries after the short name it shows. */
+function fullName(button: HTMLElement): string {
+  const label = (button.getAttribute("aria-label") ?? "").replace(/: open player detail$/, "");
+  const shown = `${button.textContent ?? ""}, `;
+  return label.startsWith(shown) ? label.slice(shown.length) : label;
+}
+
 /** The first counted player in your column, as the row's button names them. */
 async function topOfMyColumn(): Promise<string> {
   const counted = await within(await screen.findByTestId(`column-${ME}`)).findByTestId(
     "counted-players"
   );
-  const label = within(counted).getAllByRole("button")[0].getAttribute("aria-label") ?? "";
-  return label.replace(/: open player detail$/, "");
+  return fullName(within(counted).getAllByRole("button")[0]);
 }
 
 async function expectPanelShows(name: string) {
@@ -91,7 +98,7 @@ async function expectPanelShows(name: string) {
     .getAllByRole("button", { name: /open player detail/ })
     .filter((button) => button.getAttribute("aria-current") === "true");
   expect(current.map((button) => button.getAttribute("aria-label"))).toEqual([
-    `${name}: open player detail`,
+    cardButtonName(name),
   ]);
 }
 
@@ -116,9 +123,12 @@ describe("Matchup's player details panel", () => {
 
     const other = within(screen.getByTestId(`column-${ME}`))
       .getAllByRole("button", { name: /open player detail/ })
-      .find((button) => !button.getAttribute("aria-label")?.startsWith(top));
-    const name = (other?.getAttribute("aria-label") ?? "").replace(/: open player detail$/, "");
-    await userEvent.click(other as HTMLElement);
+      .find((button) => fullName(button) !== top);
+    if (other === undefined) {
+      throw new Error("Your column has only one player");
+    }
+    const name = fullName(other);
+    await userEvent.click(other);
     await expectPanelShows(name);
   });
 

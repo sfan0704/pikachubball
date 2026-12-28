@@ -19,6 +19,7 @@ import {
   orderHint,
   playerCards,
   rosterEntry,
+  cardButtonName,
   shortName,
 } from "../../../client/src/features/daily-stats/matchup-board";
 import {
@@ -156,6 +157,8 @@ describe("Matchup board text", () => {
   it("shortens names and leaves the game out of the meta while it is unknown", async () => {
     expect(shortName("Avery Knoll Jr.")).toBe("A. Knoll Jr.");
     expect(shortName("Cher")).toBe("Cher");
+    expect(cardButtonName("Gray Knoll")).toBe("G. Knoll, Gray Knoll: open player detail");
+    expect(cardButtonName("Cher")).toBe("Cher: open player detail");
     const [first] = await todaysCards();
     expect(cardMeta({ ...first, game: undefined })).toBe(first.slot);
     expect(cardMeta({ ...first, game: null })).toBe(first.slot);
@@ -332,9 +335,7 @@ describe("PlayerColumns", () => {
     const current = screen
       .getAllByRole("button", { name: /open player detail/ })
       .filter((button) => button.getAttribute("aria-current") === "true");
-    expect(current).toEqual([
-      screen.getByRole("button", { name: `${picked.name}: open player detail` }),
-    ]);
+    expect(current).toEqual([screen.getByRole("button", { name: cardButtonName(picked.name) })]);
     expect(screen.getByTestId(`player-card-${picked.playerKey}`)).toHaveClass("border-2");
   });
 
