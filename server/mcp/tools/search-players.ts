@@ -59,7 +59,9 @@ const input = {
   playsTonight: z
     .boolean()
     .optional()
-    .describe("Only players whose NBA team plays today (US Eastern)"),
+    .describe(
+      "Only players whose NBA team plays today (US Eastern); injured players (O, INJ and others) stay in unless healthyOnly is true"
+    ),
   playsTomorrow: z.boolean().optional().describe("Only players whose NBA team plays tomorrow"),
   period: statPeriodSchema
     .default("season")

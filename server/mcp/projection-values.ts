@@ -28,6 +28,7 @@ export type ProjectionReason =
   | "no-game-tonight"
   | "not-in-basketball-monster"
   | "category-not-projected"
+  | "no-projected-attempts"
   | "unmatched"
   | "no-per-game-source"
   | "unavailable";
@@ -62,7 +63,17 @@ export function projectionLine(projection: DailyProjection): StatLine {
   );
 }
 
-/** A projection's stats in each of the league's categories; a category the file doesn't cover is `category-not-projected`. */
+/** Why a ratio has no value: zero projected attempts (a 0-minute line), or a part the file doesn't have. */
+function missingRatioReason(
+  projection: DailyProjection,
+  category: LeagueCategory
+): ProjectionReason {
+  const makeup = category.makeup;
+  const attempts = makeup.kind === "ratio" ? projection.stats[makeup.bottomStatId] : undefined;
+  return attempts === 0 ? "no-projected-attempts" : "category-not-projected";
+}
+
+/** A projection's stats in each of the league's categories; a category the file doesn't cover is `category-not-projected`, a ratio with no projected attempts `no-projected-attempts`. */
 export function projectedLine(
   projection: DailyProjection,
   categories: readonly LeagueCategory[]
@@ -72,7 +83,7 @@ export function projectedLine(
     categories.map((category) => {
       const entry = categoryEntry(line, category);
       if (entry.kind !== "value" || entry.value === null) {
-        return [category.statId, missingProjection("category-not-projected")];
+        return [category.statId, missingProjection(missingRatioReason(projection, category))];
       }
       const parts = entry.parts
         ? { numerator: entry.parts.top, denominator: entry.parts.bottom }

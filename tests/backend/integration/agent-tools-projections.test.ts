@@ -109,6 +109,11 @@ describe("get_projections", () => {
     expect(playerNamed(body, "Kawhi Leonard").tonight).toMatchObject({
       plays: false,
       injury: "Out",
+      stats: {
+        "12": { value: 0 },
+        "5": { value: null, reason: "no-projected-attempts" },
+        "8": { value: null, reason: "no-projected-attempts" },
+      },
     });
     expect(body).not.toHaveProperty("players.0.restOfWeek");
   });
