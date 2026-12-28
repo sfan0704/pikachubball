@@ -31,16 +31,28 @@ export async function setupVite(app: Express, server: Server, allowedHosts: stri
   });
 
   app.use(vite.middlewares);
+
+  // The template is read at start and again whenever Vite sees it change, so no request
+  // touches the file system and an edit still shows on the next page load.
+  const clientTemplate = path.resolve(process.cwd(), "client", "index.html");
+  let template = await fs.promises.readFile(clientTemplate, "utf-8");
+  vite.watcher.add(clientTemplate);
+  vite.watcher.on("change", (file) => {
+    if (path.resolve(file) !== clientTemplate) return;
+    fs.promises.readFile(clientTemplate, "utf-8").then(
+      (contents) => {
+        template = contents;
+      },
+      (error: unknown) => viteLogger.error(`Could not reload ${clientTemplate}: ${String(error)}`)
+    );
+  });
+
   app.use(async (req, res, next) => {
-    const url = req.originalUrl;
-
     try {
-      const clientTemplate = path.resolve(process.cwd(), "client", "index.html");
-
-      // always reload the index.html file from disk incase it changes
-      let template = await fs.promises.readFile(clientTemplate, "utf-8");
-      template = template.replace(`src="/src/main.tsx"`, `src="/src/main.tsx?v=${nanoid()}"`);
-      const page = await vite.transformIndexHtml(url, template);
+      const page = await vite.transformIndexHtml(
+        req.originalUrl,
+        template.replace(`src="/src/main.tsx"`, `src="/src/main.tsx?v=${nanoid()}"`)
+      );
       res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
@@ -70,8 +82,10 @@ export function serveStatic(
     res.status(404).type("text/plain").send("Asset not found");
   });
 
-  // fall through to index.html if the file doesn't exist
+  // Every other path is a client route: answer with the app shell, read once because a
+  // build doesn't change while the server runs.
+  const appShell = fs.readFileSync(path.resolve(distPath, "index.html"), "utf8");
   app.get("/{*path}", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+    res.type("html").send(appShell);
   });
 }
