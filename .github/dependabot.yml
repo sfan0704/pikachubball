@@ -4,14 +4,25 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The default of 5 counts majors that wait on upstream support, so a few of
+    # those stopped every other update from being proposed.
+    open-pull-requests-limit: 10
     groups:
       # Minor and patch updates arrive together; a major update is its own pull
       # request so one breaking release can't hold up the rest.
       npm-dependencies:
         update-types: ["minor", "patch"]
     ignore:
-      # typescript-eslint doesn't support TypeScript 6 yet (npm ci fails on the peer range).
+      # typescript-eslint supports TypeScript below 6.1 only.
       - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # eslint-plugin-react doesn't support ESLint 10 yet; eslint and @eslint/js move together.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      # Types follow the Node major the app runs on (.nvmrc), not the newest Node.
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /

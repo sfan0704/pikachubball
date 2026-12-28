@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { X509Certificate } from "node:crypto";
+import { SUPABASE_ROOT_CA } from "../../../../server/storage/supabase-root-ca";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   connectAsRecorder,
   PostgresProjectionCheckRecorder,
@@ -85,19 +87,48 @@ describe("PostgresProjectionCheckRecorder", () => {
 });
 
 describe("connectAsRecorder", () => {
-  it("opens one connection with the recorder's connection string and a time limit", async () => {
-    await connectAsRecorder(
-      "postgresql://projections_recorder.ref:made-up@db.example.test/postgres"
-    )();
+  const url = "postgresql://projections_recorder.ref:made-up@db.example.test:6543/postgres";
+
+  beforeEach(() => {
+    pgClients.length = 0;
+  });
+
+  it("opens one connection that checks the certificate against Supabase's root CA", async () => {
+    await connectAsRecorder(`${url}?sslmode=require`)();
     expect(pgClients).toEqual([
       {
         options: {
-          connectionString:
-            "postgresql://projections_recorder.ref:made-up@db.example.test/postgres",
+          connectionString: url,
+          ssl: { ca: SUPABASE_ROOT_CA, rejectUnauthorized: true },
           connectionTimeoutMillis: 10_000,
         },
         connected: true,
       },
     ]);
+  });
+
+  it("leaves pg with the CA, which a sslmode in the URL would replace", async () => {
+    await connectAsRecorder(`${url}?sslmode=require`)();
+    const { default: ConnectionParameters } = (await vi.importActual(
+      "pg/lib/connection-parameters.js"
+    )) as { default: new (config: unknown) => { ssl: unknown } };
+    const options = pgClients[0]?.options;
+    expect(new ConnectionParameters(options).ssl).toMatchObject({ ca: SUPABASE_ROOT_CA });
+    expect(
+      new ConnectionParameters({
+        ...(options as object),
+        connectionString: `${url}?sslmode=require`,
+      }).ssl
+    ).not.toHaveProperty("ca");
+  });
+});
+
+describe("SUPABASE_ROOT_CA", () => {
+  it("is the Supabase Root 2021 CA", () => {
+    const certificate = new X509Certificate(SUPABASE_ROOT_CA);
+    expect(certificate.subject).toContain("CN=Supabase Root 2021 CA");
+    expect(certificate.fingerprint256).toBe(
+      "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA"
+    );
   });
 });
