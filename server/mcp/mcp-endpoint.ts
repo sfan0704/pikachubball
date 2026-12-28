@@ -9,6 +9,7 @@ import { getMatchupTool } from "./tools/get-matchup";
 import { getNbaScheduleTool } from "./tools/get-nba-schedule";
 import { getPlayerGamesTool } from "./tools/get-player-games";
 import { getRosterTool } from "./tools/get-roster";
+import { getScheduleTool } from "./tools/get-schedule";
 import { getStandingsTool } from "./tools/get-standings";
 import { getTransactionsTool } from "./tools/get-transactions";
 import { listLeaguesTool } from "./tools/list-leagues";
@@ -24,6 +25,7 @@ const SERVER_INFO = { name: "pikachu-basketball", version: "1.0.0" } as const;
 export const AGENT_TOOLS: readonly AgentTool[] = [
   listLeaguesTool,
   getMatchupTool,
+  getScheduleTool,
   getRosterTool,
   searchPlayersTool,
   getPlayerGamesTool,
