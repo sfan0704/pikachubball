@@ -15,7 +15,6 @@ import {
   noTeamFits,
   teamFits,
   type PageCursor,
-  type PeriodTotals,
   type ScheduleDay,
   type TeamFilter,
   type TeamSchedule,
@@ -29,7 +28,12 @@ import {
 import { getLeagueScope } from "../../services/league-scope-service";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
-import { agentPeriodSchema, minutesPerGameValue, readPeriodTotals } from "../period-totals";
+import {
+  agentPeriodSchema,
+  minutesPerGameValue,
+  readPeriodTotals,
+  type PeriodTotalsRead,
+} from "../period-totals";
 import { categoriesOut, categoryValues, withSource } from "../tool-values";
 
 type ListedPlayer = PlayerListResponse["players"][number];
@@ -220,12 +224,12 @@ function ownerOf(ownership: ListedPlayer["ownership"]) {
 /** The page's rows with their period averages and schedule, in the order asked for. */
 function rowsOut(
   page: FilledPage<ListedPlayer>,
-  totals: ReadonlyMap<string, PeriodTotals>,
+  totals: PeriodTotalsRead | null,
   byTeam: ReadonlyMap<string, TeamSchedule>,
   { categories, sort }: { categories: readonly LeagueCategory[]; sort: string }
 ) {
   const rows = page.rows.map(({ player, ownership, rostered, rank }) => {
-    const period = totals.get(player.playerKey);
+    const period = totals?.byPlayer.get(player.playerKey);
     const schedule = byTeam.get(player.nbaTeam);
     return {
       playerKey: player.playerKey,
@@ -330,7 +334,7 @@ export const searchPlayersTool = defineTool({
         period: search.period,
         categories: categoriesOut(categories),
         yahooPositions: { first: filled.page.first, last: filled.page.last },
-        players: rowsOut(filled.page, totals?.byPlayer ?? new Map(), byTeam, {
+        players: rowsOut(filled.page, totals, byTeam, {
           categories,
           sort: search.sort,
         }),
