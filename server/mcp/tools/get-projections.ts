@@ -32,9 +32,14 @@ export const PROJECTION_RULES =
   "never share it. Players are matched to Yahoo by name and NBA team; an unmatched player " +
   "comes back flagged with up to 3 candidate rows, never dropped. Ratio categories are " +
   "projected makes over projected attempts; a category the file doesn't project (3PT% has no " +
-  "attempts column) is null with category-not-projected. Rest of week is null with " +
-  "no-per-game-source: Basketball Monster gives no per-game line beyond today, so never " +
-  "multiply today's line by games left. ";
+  "attempts column) is null with category-not-projected; a ratio with zero projected " +
+  "attempts (a 0-minute line) is null with no-projected-attempts. injury is Basketball " +
+  "Monster's own word: null (no report), Playing, Probable and Off Injury Report all mean " +
+  "expected to play; Questionable, Doubtful, Out, Out for season, Injured and G-League are " +
+  "passed on as written. Every listed player, Questionable included, is projected at " +
+  "Basketball Monster's full line: there is no discount for the chance they sit. Rest of " +
+  "week is null with no-per-game-source: Basketball Monster gives no per-game line beyond " +
+  "today, so never multiply today's line by games left. ";
 
 async function askedPlayers(
   input: { teamKey?: string; playerKeys?: string[] },
@@ -112,8 +117,11 @@ export function getProjectionsTool(access: ProjectionToolAccess) {
       "(matched, override, or unmatched with candidates; null when they have no game), and " +
       "tonight: plays (projected minutes over 0), minutes, opponent, Basketball Monster's injury " +
       "status, the Yahoo game, and a projected value in each league category; or null with " +
-      "no-game-tonight, not-in-basketball-monster or unmatched. With period restOfWeek, also " +
-      "restOfWeek (see below). " +
+      "no-game-tonight, not-in-basketball-monster or unmatched. tonight is the full-game line " +
+      "for everyone whose team plays today, even once the game has started or finished; " +
+      "get_projected_matchup counts started games from Yahoo instead. period restOfWeek adds " +
+      "a restOfWeek value to each player next to tonight; it doesn't replace tonight (see " +
+      "below). " +
       PROJECTION_RULES +
       AGENT_RULES,
     input: {
