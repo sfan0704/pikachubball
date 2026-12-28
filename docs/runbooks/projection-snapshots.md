@@ -7,7 +7,7 @@ The data is the owner's personal copy, for personal use only. It never goes in t
 ## What runs
 
 - **Supabase timer**: the `pg_cron` job `projections-check` runs `public.request_projection_check()` every 10 minutes. The function sends `POST /api/internal/projections/check` through `pg_net`, with the secret and the app address it reads from Vault. Its answers are kept for a while in `net._http_response`.
-- **Projections** workflow (`.github/workflows/projections.yml`), used for manual runs. GitHub ran almost none of its scheduled runs, so the Supabase timer replaces its schedule. It holds no secret. It asks GitHub for an OIDC token whose audience is the app, and calls `POST /api/internal/projections/check`. The job log shows only the check time and outcome.
+- **Projections** workflow (`.github/workflows/projections.yml`), for manual runs only (it has no schedule: GitHub ran almost none of its scheduled runs). It holds no secret. It asks GitHub for an OIDC token whose audience is the app, and calls `POST /api/internal/projections/check`. The job log shows only the check time and outcome.
 - **Pikachu** accepts only a token GitHub minted for that workflow file on `main` of this repository, reads the file with the owner's link (the same reader as the agent tools), and calls `record_projection_check()` as the `projections_recorder` database role. Every check adds a row to `projection_checks`; the file is saved to `projection_snapshots` (gzipped, with its SHA-256, header line and row count) only when its hash differs from the latest snapshot.
 - Outcomes: `saved`, `unchanged`, `link_rejected`, `unavailable` (recorded; the job only warns), `format_rejected`. A rejected link or format fails the job, so GitHub emails the owner.
 
@@ -39,7 +39,7 @@ select vault.create_secret('https://pikachubball.vercel.app', 'projections_app_o
 
 To rotate the secret, set the new value in Vercel and redeploy, then `select vault.update_secret((select id from vault.secrets where name = 'projections_trigger_secret'), '<new value>');`. Checks between the two steps are refused (401).
 
-Then start a fresh Deploy run (a redeploy picks up changed variables) and run **Actions → Projections → Run workflow** from `main`. The schedule runs on its own once `RELEASE_AUTOMATION` is `true`.
+Then start a fresh Deploy run (a redeploy picks up changed variables) and run **Actions → Projections → Run workflow** from `main`. The Supabase timer then checks every 10 minutes on its own.
 
 ## 2. Check it
 

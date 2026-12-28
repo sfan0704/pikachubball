@@ -7,15 +7,10 @@ name: Projections
 # ("saved", "unchanged" or why the fetch failed). The link and the database
 # credential live only in Vercel production.
 #
-# Every 10 minutes, all day. GitHub starts scheduled runs late and, at busy
-# times, skips them: in the first hours it ran 1 of 6 half-hourly slots
-# (2026-12-28), so the slots are dense enough that a skipped one costs only
-# minutes. An unchanged file adds one small row. The check record shows the
-# real times. Switched on with RELEASE_AUTOMATION=true, like
-# the other scheduled jobs; a manual run from main works before that.
+# Manual runs only. The every-10-minute checks come from the database's own
+# pg_cron timer, because GitHub ran about 1 in 20 of this workflow's
+# scheduled slots (2026-12-28).
 on:
-  schedule:
-    - cron: "3-59/10 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,7 +27,7 @@ env:
 jobs:
   check:
     name: Check the daily projections
-    if: github.ref == 'refs/heads/main' && (vars.RELEASE_AUTOMATION == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
