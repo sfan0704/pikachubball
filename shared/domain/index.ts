@@ -112,6 +112,14 @@ export type { ScheduleDay, TeamFilter } from "./schedule-filter";
 export { needsSchedule, noTeamFits, teamFits } from "./schedule-filter";
 export type { SeasonWeeks } from "./season-weeks";
 export { seasonWeekScopes } from "./season-weeks";
+export type { WeekOutcome, WeekStatus } from "./season-schedule";
+export {
+  allSeasonWeeks,
+  isSeasonWeek,
+  pairingFor,
+  weekOutcome,
+  weekStatus,
+} from "./season-schedule";
 export type {
   AllPlayRecord,
   AllPlayTable,

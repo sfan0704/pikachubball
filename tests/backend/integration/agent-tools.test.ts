@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the eleven read-only tools, each telling the agent the rules", async () => {
+  it("lists the twelve read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -39,6 +39,7 @@ describe("tools/list", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
       "list_leagues",
       "get_matchup",
+      "get_schedule",
       "get_roster",
       "search_players",
       "get_player_games",
@@ -168,6 +169,55 @@ describe("get_matchup", () => {
       countedGames: expect.any(Number),
       counted: expect.any(Object),
     });
+  });
+});
+
+describe("past and future weeks", () => {
+  it("gives a past week's categories, who won each, the score and the result, without players", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_matchup", {
+      leagueKey: AGENT_LEAGUE,
+      week: 1,
+    });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ week: 1, status: "finished", day: null, players: null });
+    const matchup = body.matchup as { result: unknown; byCategory: Record<string, Json> };
+    expect(matchup.result).toMatch(/^(win|loss|tie)$/);
+    expect(Object.values(matchup.byCategory)[0]).toMatchObject({
+      leader: expect.stringMatching(/^(mine|theirs|tied)$/),
+      mine: { value: expect.any(Number) },
+    });
+  });
+
+  it("refuses a week outside the season", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_matchup", {
+      leagueKey: AGENT_LEAGUE,
+      week: 52,
+    });
+    expect(isError).toBe(true);
+    expect(body).toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("gives the team's opponent in every week of the season", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_schedule", { leagueKey: AGENT_LEAGUE });
+
+    expect(isError).toBe(false);
+    expect(body.team).toMatchObject({ teamKey: AGENT_TEAM });
+    const weeks = list(body.weeks);
+    expect(weeks.map((week) => week.week)).toEqual(
+      Array.from({ length: weeks.length }, (_, index) => index + 1)
+    );
+    const statuses = new Set(weeks.map((week) => week.status));
+    expect(statuses).toEqual(new Set(["finished", "in-progress", "not-started"]));
+    expect(weeks[0]).toMatchObject({
+      start: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      opponent: { teamKey: expect.stringMatching(/\.t\.\d+$/) },
+      score: { wins: expect.any(Number) },
+    });
+    expect(weeks.at(-1)).toMatchObject({ status: "not-started", score: null, result: null });
   });
 });
 
