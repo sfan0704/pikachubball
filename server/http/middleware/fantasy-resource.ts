@@ -7,6 +7,11 @@ export function leagueKeyFromTeamKey(teamKey: string): string | null {
   return match?.[1] ?? null;
 }
 
+// Express 5 types a route parameter as a list when it comes from a wildcard; these routes name plain ones.
+function singleParam(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 /** Reject Yahoo resource keys that are not linked to the authenticated owner. */
 export async function requireOwnedFantasyResource(
   req: Request,
@@ -15,8 +20,9 @@ export async function requireOwnedFantasyResource(
 ): Promise<void> {
   try {
     const { storage } = getRequestContext(req);
-    const teamKey = req.params.teamKey;
-    const leagueKey = req.params.leagueKey ?? (teamKey ? leagueKeyFromTeamKey(teamKey) : null);
+    const teamKey = singleParam(req.params.teamKey);
+    const leagueKey =
+      singleParam(req.params.leagueKey) ?? (teamKey ? leagueKeyFromTeamKey(teamKey) : null);
     if (!leagueKey) {
       throw new ValidationError("A valid Yahoo league key is required");
     }
