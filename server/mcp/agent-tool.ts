@@ -23,7 +23,7 @@ export interface AgentToolDependencies {
     readonly source: BasketballMonsterSource;
     /** The owner's own limit on Basketball Monster calls, apart from the 30 tool calls. */
     readonly callLimit: AgentCallLimit;
-    /** The check `check_projections` starts; null unless the projections recorder is configured. */
+    /** The check `check_basketball_monster_projections` starts; null unless the projections recorder is configured. */
     readonly check: Pick<AgentProjectionCheck, "run"> | null;
   } | null;
 }
@@ -47,7 +47,7 @@ export interface AgentTool<Shape extends z.ZodRawShape = z.ZodRawShape> {
   readonly name: string;
   readonly title: string;
   readonly description: string;
-  /** True for the one tool that saves something (`check_projections`); every other tool only reads. */
+  /** True for the one tool that saves something (`check_basketball_monster_projections`); every other tool only reads. */
   readonly savesData?: true;
   readonly input: Shape;
   run(input: z.infer<z.ZodObject<Shape>>, context: ToolContext): Promise<object>;

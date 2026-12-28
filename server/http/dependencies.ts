@@ -54,7 +54,7 @@ export interface ServerDependencies {
   readonly features: Features;
   /** The timed projections check (FAN-191); null unless the owner's link and the recorder are configured. */
   readonly projectionCollector: Pick<ProjectionCollector, "check"> | null;
-  /** The check the owner's agent starts with `check_projections` (FAN-192); null when the collector is. */
+  /** The check the owner's agent starts with `check_basketball_monster_projections` (FAN-192); null when the collector is. */
   readonly agentProjectionCheck: Pick<AgentProjectionCheck, "run"> | null;
   /** Checks that a request carries the Supabase timer's secret. */
   readonly checkTriggerSecret: TriggerSecretCheck;

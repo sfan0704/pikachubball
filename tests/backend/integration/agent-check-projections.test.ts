@@ -61,14 +61,16 @@ async function listedTools(app: ReturnType<typeof buildAgentApp>["app"]) {
   return response.body.result.tools as { name: string; annotations: Record<string, unknown> }[];
 }
 
-describe("check_projections", () => {
+describe("check_basketball_monster_projections", () => {
   it("is listed for the owner's agent and says it saves", async () => {
     const { check } = checkOver(async () => ({ text: CSV, bytes: CSV.length }));
     const { app } = buildAgentApp(standIn, {
       projections: { fetch: csvFetch() },
       projectionCheck: check,
     });
-    const tool = (await listedTools(app)).find((entry) => entry.name === "check_projections");
+    const tool = (await listedTools(app)).find(
+      (entry) => entry.name === "check_basketball_monster_projections"
+    );
     expect(tool?.annotations).toEqual({
       readOnlyHint: false,
       destructiveHint: false,
@@ -83,8 +85,10 @@ describe("check_projections", () => {
       projections: { fetch: csvFetch(), ownerUserId: "someone-else" },
       projectionCheck: check,
     });
-    expect((await listedTools(app)).map((entry) => entry.name)).not.toContain("check_projections");
-    const { isError } = await callTool(app, "check_projections");
+    expect((await listedTools(app)).map((entry) => entry.name)).not.toContain(
+      "check_basketball_monster_projections"
+    );
+    const { isError } = await callTool(app, "check_basketball_monster_projections");
     expect(isError).toBe(true);
   });
 
@@ -95,13 +99,13 @@ describe("check_projections", () => {
       projectionCheck: check,
     });
 
-    const first = await callTool(app, "check_projections");
+    const first = await callTool(app, "check_basketball_monster_projections");
     expect(first.isError).toBe(false);
     expect(first.body).toMatchObject({ result: "changed", checkedAt: "2026-12-28T16:00:00.000Z" });
     expect(recorded.map((entry) => entry.startedBy)).toEqual(["agent"]);
     expect(JSON.stringify(first.body)).not.toContain("Schroder");
 
-    const second = await callTool(app, "check_projections");
+    const second = await callTool(app, "check_basketball_monster_projections");
     expect(second.body).toMatchObject({ result: "checked-recently", retryAfterSeconds: 300 });
     expect(recorded).toHaveLength(1);
   });
@@ -114,7 +118,7 @@ describe("check_projections", () => {
       projections: { fetch: csvFetch() },
       projectionCheck: check,
     });
-    const answer = await callTool(app, "check_projections");
+    const answer = await callTool(app, "check_basketball_monster_projections");
     expect(answer.body).toMatchObject({ result: "unavailable" });
     expect(recorded[0]).toMatchObject({ startedBy: "agent", outcome: "unavailable" });
   });

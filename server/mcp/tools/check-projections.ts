@@ -19,14 +19,14 @@ function answer(result: AgentCheckResult) {
 }
 
 /**
- * `check_projections`: the owner's agent asks Pikachu to fetch their Basketball
+ * `check_basketball_monster_projections`: the owner's agent asks Pikachu to fetch their Basketball
  * Monster daily file now and keep a copy if it changed (FAN-192). The only tool
  * that saves anything, and only to the owner's own projection history.
  */
 export function checkProjectionsTool(check: Pick<AgentProjectionCheck, "run">) {
   return defineTool({
-    name: "check_projections",
-    title: "Check for new projections",
+    name: "check_basketball_monster_projections",
+    title: "Check for new Basketball Monster projections",
     savesData: true,
     description:
       "Fetches the user's Basketball Monster daily projections file now and saves a private " +

@@ -57,7 +57,7 @@ export function projectionToolsFor(
 
 /**
  * The MCP server for one agent request: tools only, acting as the request's
- * user. All read, except the owner's `check_projections`, which saves a copy of
+ * user. All read, except the owner's `check_basketball_monster_projections`, which saves a copy of
  * their projections file and says so in its hints. A new one per request, because the endpoint is
  * stateless (any instance can answer any call).
  */

@@ -43,17 +43,17 @@ describe("projectionToolsFor", () => {
     ).toEqual(["get_projections", "get_projected_matchup"]);
   });
 
-  it("adds check_projections, marked as saving, once the recorder is configured", () => {
+  it("adds check_basketball_monster_projections, marked as saving, once the recorder is configured", () => {
     const tools = projectionToolsFor(caller(OWNER, "agent"), dependencies(true, CHECK));
     expect(tools.map((t) => t.name)).toEqual([
       "get_projections",
       "get_projected_matchup",
-      "check_projections",
+      "check_basketball_monster_projections",
     ]);
     expect(tools.map((t) => t.savesData === true)).toEqual([false, false, true]);
   });
 
-  it("never gives check_projections to another user's agent", () => {
+  it("never gives check_basketball_monster_projections to another user's agent", () => {
     expect(projectionToolsFor(caller("user-2", "agent"), dependencies(true, CHECK))).toEqual([]);
   });
 

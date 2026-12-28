@@ -1,10 +1,10 @@
 -- FAN-192: the owner's agent can also start a projections check, through the
--- check_projections tool, on its own schedule (the owner's Muse, every 30
+-- check_basketball_monster_projections tool, on its own schedule (the owner's Muse, every 30
 -- minutes). If a week of both shows the agent's checks missed no change, the
 -- database timer and its web-request feature (FAN-178 N1) can go. Each check
 -- records what started it, so the two can be compared:
 --   timer - the Supabase timer (FAN-191)
---   agent - the owner's agent, through check_projections
+--   agent - the owner's agent, through check_basketball_monster_projections
 -- Checks recorded before this (timer and GitHub workflow runs) have none.
 --
 -- Backward compatible: a nullable column, a new table and new functions; the

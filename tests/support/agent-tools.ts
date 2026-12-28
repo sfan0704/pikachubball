@@ -110,7 +110,7 @@ export interface AgentAppOptions {
   readonly names?: (name: string) => string;
   /** Turns on the Basketball Monster tools for `ownerUserId` (user-1 by default), reading the file through `fetch`. */
   readonly projections?: { readonly fetch: typeof fetch; readonly ownerUserId?: string };
-  /** The check behind `check_projections`; the tool is listed only with it and `projections`. */
+  /** The check behind `check_basketball_monster_projections`; the tool is listed only with it and `projections`. */
   readonly projectionCheck?: ServerDependencies["agentProjectionCheck"];
 }
 

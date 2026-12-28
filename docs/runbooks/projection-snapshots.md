@@ -6,7 +6,7 @@ The data is the owner's personal copy, for personal use only. It never goes in t
 
 ## What runs
 
-- **The owner's agent** (Muse) calls the `check_projections` tool every 30 minutes (FAN-192). Pikachu runs one check and answers only the result. At most one agent check runs every 5 minutes; a call sooner answers `checked-recently` and fetches nothing. The tool is listed only for the owner's agent, and only when the recorder connection is set.
+- **The owner's agent** (Muse) calls the `check_basketball_monster_projections` tool every 30 minutes (FAN-192). Pikachu runs one check and answers only the result. At most one agent check runs every 5 minutes; a call sooner answers `checked-recently` and fetches nothing. The tool is listed only for the owner's agent, and only when the recorder connection is set.
 - **Supabase timer, during the trial week only**: the `pg_cron` job `projections-check` runs `public.request_projection_check()` every 10 minutes. The function sends `POST /api/internal/projections/check` through `pg_net`, with the secret and the app address it reads from Vault. Its answers are kept for a while in `net._http_response`.
 - **Pikachu** accepts the timer's request only with its secret, reads the file with the owner's link (the same reader as the agent tools), and calls `record_projection_check()` as the `projections_recorder` database role. Every check adds a row to `projection_checks`, with `started_by` `agent` or `timer`; the file is saved to `projection_snapshots` (gzipped, with its SHA-256, header line and row count) only when its hash differs from the latest snapshot.
 - **Reading it back**: only the owner's agent token, through `read_projection_checks(from, to)` and `read_projection_snapshots(from, to, limit)`, at most 31 days and 200 snapshots a call (FAN-194). A browser session, another user or any other role gets nothing. To look at the data yourself, use the SQL editor as below.
@@ -40,7 +40,7 @@ select vault.create_secret('https://pikachubball.vercel.app', 'projections_app_o
 
 To rotate the secret, set the new value in Vercel and redeploy, then `select vault.update_secret((select id from vault.secrets where name = 'projections_trigger_secret'), '<new value>');`. Checks between the two steps are refused (401).
 
-Then start a fresh Deploy run (a redeploy picks up changed variables) and ask the owner's agent to call `check_projections` once. Schedule the agent to call it every 30 minutes; during the trial the Supabase timer also checks every 10 minutes on its own.
+Then start a fresh Deploy run (a redeploy picks up changed variables) and ask the owner's agent to call `check_basketball_monster_projections` once. Schedule the agent to call it every 30 minutes; during the trial the Supabase timer also checks every 10 minutes on its own.
 
 ## 2. Check it
 
@@ -75,7 +75,7 @@ Postgres can't decompress `body_gzip`: to read a saved file, export it (for exam
 
 ## 3. Pause it
 
-Pause the agent's checks in the agent's own schedule. Pause the timer with `select cron.alter_job((select jobid from cron.job where jobname = 'projections-check'), active := false);` (`active := true` resumes it). Or remove `PROJECTIONS_RECORDER_DATABASE_URL` from Vercel and redeploy: the endpoint then answers 404, `check_projections` disappears, and the timer's runs fail until it is set again. To stop the database accepting writes at once: `alter role projections_recorder with nologin;`.
+Pause the agent's checks in the agent's own schedule. Pause the timer with `select cron.alter_job((select jobid from cron.job where jobname = 'projections-check'), active := false);` (`active := true` resumes it). Or remove `PROJECTIONS_RECORDER_DATABASE_URL` from Vercel and redeploy: the endpoint then answers 404, `check_basketball_monster_projections` disappears, and the timer's runs fail until it is set again. To stop the database accepting writes at once: `alter role projections_recorder with nologin;`.
 
 ## 4. Delete the data
 
