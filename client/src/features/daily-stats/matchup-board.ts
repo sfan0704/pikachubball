@@ -116,6 +116,17 @@ export function shortName(name: string): string {
   return space < 1 ? name : `${name[0]}. ${name.slice(space + 1)}`;
 }
 
+/**
+ * The card button's accessible name. It starts with the short name the card
+ * shows, so voice-control users can say what they see (WCAG 2.5.3 Label in
+ * Name), and keeps the full name for screen-reader users.
+ */
+export function cardButtonName(name: string): string {
+  const shown = shortName(name);
+  const names = shown === name ? name : `${shown}, ${name}`;
+  return `${names}: open player detail`;
+}
+
 /** A total or value as the board prints it ("–" when unknown): ".482", "2.15" for A/T, or a count. */
 export function boardValueText(category: LeagueCategory, value: number | null): string {
   return value === null ? "–" : cardValueText(category, value);

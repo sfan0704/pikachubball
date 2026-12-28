@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { InjuryTag } from "./InjuryTag";
 import {
   averageText,
+  cardButtonName,
   cardMeta,
   entryText,
   isOutToday,
@@ -71,7 +72,7 @@ function CardName({
     <button
       type="button"
       onClick={() => onOpenPlayer(player)}
-      aria-label={`${player.name}: open player detail`}
+      aria-label={cardButtonName(player.name)}
       aria-current={picked ? "true" : undefined}
       className="truncate rounded-md text-left text-xs font-bold after:absolute after:inset-0 after:rounded-[10px] text-[#15181D] dark:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >

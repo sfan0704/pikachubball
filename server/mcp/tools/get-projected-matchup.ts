@@ -195,7 +195,7 @@ export function getProjectedMatchupTool(access: ProjectionToolAccess) {
       "with Basketball Monster's projections for tonight added. Per category for both teams: " +
       "countedSoFar (starting-slot stats this week, today's finished and live games included), " +
       "projectedTonight (starting-slot players today whose game hasn't started; a live game is " +
-      "counted from Yahoo only), expectedAfterTonight, and expectedFinal; plus the players with " +
+      "counted from Yahoo only, unlike get_projections, which shows every game's full line), expectedAfterTonight, and expectedFinal; plus the players with " +
       "a game still to play who couldn't be projected. matchup gives each category's expected " +
       "leader after tonight and the expected score. expectedFinal and expectedWinner are null " +
       "with no-per-game-source except on the week's last day. " +
