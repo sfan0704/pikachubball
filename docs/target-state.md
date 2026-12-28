@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2026-12-27.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2026-12-28.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -681,7 +681,7 @@ The owner's own Basketball Monster (BBM) projections, next to their Yahoo data, 
 
 The owner's own history of the Basketball Monster daily file, to learn whether and when it changes during the day and how accurate it is (discovery FAN-192, collector FAN-191). Personal use, as for the tools; the owner accepts that BBM's terms restrict keeping a database.
 
-- **Schedule.** The *Projections* workflow runs every 30 minutes from 10:00 to 24:00 US Eastern (standard time) and hourly otherwise, about 40 checks a day. GitHub runs the clock because Vercel Hobby cron runs at most once a day.
+- **Schedule.** The *Projections* workflow runs every 10 minutes, about 144 checks a day, because GitHub delays and skips scheduled runs (it ran 1 of its first 6 half-hourly slots). GitHub runs the clock because Vercel Hobby cron runs at most once a day.
 - **No secret in GitHub.** The job sends a GitHub OIDC token (audience `APP_ORIGIN`) to `POST /api/internal/projections/check`. The server accepts only a token GitHub signed for `.github/workflows/projections.yml` on `main` of this repository, from a schedule or manual run (`server/http/auth/github-actions-token.ts`). The answer is the check time and outcome only, so the public job log holds no projection data.
 - **One check.** `ProjectionCollector` (`server/services/projection-collector.ts`) reads the file with the tools' `readDailyFile` and records the check through `record_projection_check()`, which saves the file only when its SHA-256 differs from the owner's latest snapshot. A rejected link, an unavailable BBM or a format change is recorded as such; any other failure fails the job.
 - **Storage.** `projection_checks` and `projection_snapshots`, owned by `BBM_OWNER_USER_ID` and deleted with the account. No policies: no user, agent token or the Data API reads or writes them. Writes come only from the `projections_recorder` role, which can run that one function and read nothing; its password is in `PROJECTIONS_RECORDER_DATABASE_URL` and the database only. Kept for this season and the next, then revisited (FAN-192).
@@ -744,7 +744,7 @@ flowchart LR
 
 ## Operations
 
-- **Scheduled work runs in GitHub Actions:** the weekly keep-alive, the weekly schema dump, and the owner's [projection snapshots](#projection-snapshots) check about 40 times a day. None of it calls Yahoo. Apart from that check, the app does work only when a user makes a request.
+- **Scheduled work runs in GitHub Actions:** the weekly keep-alive, the weekly schema dump, and the owner's [projection snapshots](#projection-snapshots) check every 10 minutes. None of it calls Yahoo. Apart from that check, the app does work only when a user makes a request.
 - **Staying awake.** The weekly keep-alive queries the prod database so the free project doesn't pause in the off-season. It and the schema dump run unattended as a `maintenance` database role that reads no rows and can change nothing.
 - **Season rollover.** When every stored league is finished, the next visit refreshes the user's leagues from Yahoo, which picks up the new season; while Yahoo still lists only finished leagues, it asks again at most once a day. A league's stored row is removed once Yahoo no longer lists it.
 - **Observability.** Vercel keeps the function logs. Each request's line carries its request id, route, status, duration and Yahoo call count, and a failed request's line adds its error code and, for a Yahoo response that fails validation, the failing schema paths (never values), so a user's error message can be traced to its log line and its cause. Yahoo rate-limit errors and slow requests are the signals reviewed for the revisit triggers.
