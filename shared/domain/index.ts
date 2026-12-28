@@ -147,3 +147,5 @@ export { FIRST_PAGE, fillPage, MAX_YAHOO_PAGES, PLAYER_PAGE_SIZE } from "./page-
 export { OTHERS_TEXT_MAX, othersText, visibleText } from "./others-text";
 export { familyNameOf, normalizeNbaTeam, normalizePlayerName } from "./player-names";
 export { addTotals, projectedTotals } from "./projected-totals";
+export type { SlateDate, SlateMatchup, TeamGameDates } from "./slate-date";
+export { slateDateOf } from "./slate-date";
