@@ -7,6 +7,10 @@ name: Deploy
 # variable RELEASE_AUTOMATION=true; to start it for main's newest commit,
 # re-run that commit's latest Deploy run.
 #
+# Each job holds only the secret it uses, so the job that builds the app never
+# sees the database password and the job that migrates never sees the Vercel
+# token. Both meet only in the configuration check, which builds nothing.
+#
 # One run at a time, in merge order. GitHub keeps only the newest pending run
 # and cancels the ones in between, which is safe: the newest commit contains
 # every earlier one and applies all their migrations.
@@ -25,6 +29,17 @@ permissions:
 
 env:
   SHA: ${{ github.event.workflow_run.head_sha }}
+  # No package install scripts run anywhere in this workflow: not in npm ci,
+  # not when npx fetches the Vercel CLI, not in anything `vercel build`
+  # installs. The jobs here hold production secrets, and install scripts
+  # are where a compromised package runs first. CI, which holds no secrets,
+  # installs normally; nothing the app or the release scripts use needs one.
+  npm_config_ignore_scripts: "true"
+  # Neither is a secret: production's Supabase project and Vercel project.
+  SUPABASE_PROJECT_REF: fpdwtpwpmxsbgjxizuxa
+  VERCEL_ORG_ID: team_h0Yl4tlqpwkycY1Wl2ZppyOo
+  VERCEL_PROJECT_ID: prj_izIWbhRIRM77Kij7YoH8e8ciBkPT
+  VERCEL_CLI: vercel@62.2.0
 
 jobs:
   order:
@@ -62,20 +77,12 @@ jobs:
           done
           echo "newest=$newest" >> "$GITHUB_OUTPUT"
 
-  deploy:
-    name: Migrate and deploy production
+  migrate:
+    name: Check and migrate the production database
     needs: order
     if: needs.order.outputs.newest == 'true'
     runs-on: ubuntu-latest
     environment: production
-    permissions:
-      contents: write
-    env:
-      # Neither is a secret: production's Supabase project and Vercel project.
-      SUPABASE_PROJECT_REF: fpdwtpwpmxsbgjxizuxa
-      VERCEL_ORG_ID: team_h0Yl4tlqpwkycY1Wl2ZppyOo
-      VERCEL_PROJECT_ID: prj_izIWbhRIRM77Kij7YoH8e8ciBkPT
-      VERCEL_CLI: vercel@62.2.0
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -105,16 +112,45 @@ jobs:
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
+  deploy:
+    name: Deploy production
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
       # Builds and deploys this checkout, not the branch's latest commit, so a
       # newer merge whose migration hasn't run can't go live here. The token is
-      # scoped to this project and read from the environment.
-      - name: Deploy this commit to Vercel production
+      # scoped to this project; the build step, which runs the project's own
+      # build tools, doesn't get it.
+      - name: Pull the production project settings
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          npx --yes "$VERCEL_CLI" pull --yes --environment=production
-          npx --yes "$VERCEL_CLI" build --prod
-          npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --env DEPLOYED_COMMIT="$SHA"
+
+      - name: Build this commit
+        run: npx --yes "$VERCEL_CLI" build --prod
+
+      - name: Deploy this commit to Vercel production
+        run: npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --env DEPLOYED_COMMIT="$SHA"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Tag the release
         env:
@@ -133,15 +169,36 @@ jobs:
         id: deployment-smoke
         run: node scripts/smoke-check.mjs https://pikachubball.vercel.app "$SHA"
 
+      - name: Link the manual production rollback runbook
+        if: ${{ failure() && steps.deployment-smoke.outcome == 'failure' }}
+        run: bash scripts/smoke-failure-summary.sh
+
+  config:
+    name: Check production configuration
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
       # Changes nothing: the Yahoo sign-in provider (read in a read-only
       # transaction) and the Vercel variable scopes (read with decryption off).
-      # The drift check above covered the schema.
+      # The drift check covered the schema.
       - name: Check production configuration
         run: npm run release:config
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-
-      - name: Link the manual production rollback runbook
-        if: ${{ failure() && steps.deployment-smoke.outcome == 'failure' }}
-        run: bash scripts/smoke-failure-summary.sh

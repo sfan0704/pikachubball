@@ -5,6 +5,7 @@ import type {
   ProjectionCheckRecorder,
   RecordedOutcome,
 } from "../services/projection-collector";
+import { SUPABASE_ROOT_CA } from "./supabase-root-ca";
 
 const recordedOutcomeSchema = z.object({
   outcome: z.enum(["saved", "unchanged", "link_rejected", "unavailable", "format_rejected"]),
@@ -19,10 +20,20 @@ export interface RecorderConnection {
 /** Opens one database connection; a function so tests can hand in their own client. */
 export type ConnectRecorder = () => Promise<RecorderConnection>;
 
-/** A connection as the `projections_recorder` role, which can run one function and nothing else. */
+/**
+ * A connection as the `projections_recorder` role, which can run one function and nothing else.
+ * The certificate is checked against Supabase's root CA. `sslmode` is dropped from the URL
+ * because pg lets the URL's TLS settings replace the `ssl` option.
+ */
 export function connectAsRecorder(connectionString: string): ConnectRecorder {
+  const url = new URL(connectionString);
+  url.searchParams.delete("sslmode");
   return async () => {
-    const client = new pg.Client({ connectionString, connectionTimeoutMillis: 10_000 });
+    const client = new pg.Client({
+      connectionString: url.toString(),
+      ssl: { ca: SUPABASE_ROOT_CA, rejectUnauthorized: true },
+      connectionTimeoutMillis: 10_000,
+    });
     await client.connect();
     return client;
   };
