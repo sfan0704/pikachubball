@@ -52,9 +52,10 @@ select set_eq(
   array[
     'upsert_yahoo_connection', 'rotate_yahoo_tokens', 'replace_fantasy_memberships',
     'replace_user_leagues', 'disconnect_yahoo', 'delete_my_account',
-    'is_current_session_active', 'load_request_access'
+    'is_current_session_active', 'load_request_access',
+    'read_projection_checks', 'read_projection_snapshots'
   ],
-  'signed-in users can call exactly the functions covered here'
+  'signed-in users can call exactly the functions covered here and in projection_history_read_test'
 );
 
 -- A's agent token.
