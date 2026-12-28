@@ -77,7 +77,7 @@ Not chosen: a server-side cache (needs stored, shared data and the agreement che
 
 ## Call budgets
 
-Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the planned forms, so neither needs its fallback's extra calls. A D3 call returns each player's whole season log plus about 8 days ahead, about 350 KB for 25 players, so live polling moves about 0.35 MB a minute per viewer between Yahoo and the server. The request policy allows up to 3 attempts for timeouts and 5xx, so a failing minute can cost up to three times its count. A rostered team has about 15 players, so both Matchup teams together are about 30.
+Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the planned forms, so neither needs its fallback's extra calls. A D3 call returns each player's log from about two months back (the whole season early on; from 2026-10-28 when read on 2026-12-28) plus about 8 days ahead, about 350 KB for 25 players, so live polling moves about 0.35 MB a minute per viewer between Yahoo and the server. The request policy allows up to 3 attempts for timeouts and 5xx, so a failing minute can cost up to three times its count. A rostered team has about 15 players, so both Matchup teams together are about 30.
 
 **Cold start** (nothing in the browser yet):
 
@@ -105,7 +105,7 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | `get_matchup`, today or yesterday | Own team 2 + D1 1 + D2 2 + D3 2 = **7**; week: own team 2 + D1 1 + D10 1 + D2 for each day so far, both teams |
 | `get_roster` | Own team 2 (none when `teamKey` is given) + D1 1 + D2 1 + D3 1 = **5** |
 | `search_players` | D1 1 + D6 2 to 4 + D10 1 + D5 1 to 8 + D4 1 (D3 1 instead for `last14`) = **6 to 15**: **7** for the stand-in's first page; **4 to 6** (no D5 or D4) when no NBA team can fit the filters |
-| `get_player_games` | D1 1 + D3 1 = **2** |
+| `get_player_games` | D1 1 + D3 1 + names 1 = **3** (one D3 and one names call per 25 players) |
 | `get_standings`, season | Own team 2 + season table 1 + D1 for every week so far = **11** for the stand-in's week 8; a week: **3** |
 | `get_nba_schedule` | D6 **2 to 4** |
 | `get_league_rules` | Season table 1 (`/league/{L};out=settings,standings`: the settings and every team's adds, trades, waiver priority and FAAB come with it) = **1** |

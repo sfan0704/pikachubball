@@ -221,7 +221,10 @@ describe("search_players", () => {
     });
 
     expect(isError).toBe(false);
-    expect(body.period).toBe("last14");
+    expect(body).toMatchObject({
+      period: "last14",
+      periodDates: { from: "2026-10-28", to: "2026-11-10" },
+    });
     const points = list(body.categories).find((category) => category.name === "PTS");
     // Each stand-in player carries the recorded log: five finished games from 10-28 to 11-07
     // (157 minutes, 98 points); 11-10 is still live in the recording, so it isn't counted.
@@ -394,6 +397,7 @@ describe("get_player_games", () => {
     expect(body).toMatchObject({ source: "Yahoo Fantasy", leagueKey: AGENT_LEAGUE });
     const players = list(body.players);
     expect(players.map((player) => player.playerKey)).toEqual(playerKeys);
+    expect(players[0].name).toEqual(expect.any(String));
     const games = list(players[0].games);
     expect(games.map((game) => game.date)).toEqual([
       "2026-10-20",
@@ -418,6 +422,17 @@ describe("get_player_games", () => {
     expect((games.at(-1)?.stats as Record<string, Json>)[String(points?.statId)]).toEqual({
       value: 29,
     });
+  });
+
+  it("keeps only games on or after from", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { body } = await callTool(app, "get_player_games", {
+      leagueKey: AGENT_LEAGUE,
+      playerKeys: ["466.p.5432"],
+      from: "2026-11-01",
+    });
+    const games = list(list(body.players)[0].games);
+    expect(games.map((game) => game.date)).toEqual(["2026-11-02", "2026-11-04", "2026-11-07"]);
   });
 
   it("refuses more than 25 players or a repeated one, without calling Yahoo", async () => {

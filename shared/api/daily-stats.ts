@@ -143,7 +143,7 @@ export const gameLogsResponseSchema = z.object({
     z.object({
       playerKey: playerKeySchema,
       nbaTeam: nbaTeamSchema,
-      /** Every game of the player's team this season and about 8 days ahead; no entry means no game. */
+      /** The player's team's games from about two months back to about 8 days ahead; no entry means no game. */
       games: z.array(nbaGameSchema.extend({ minutes: minutesSchema, line: statLineSchema })),
     })
   ),
