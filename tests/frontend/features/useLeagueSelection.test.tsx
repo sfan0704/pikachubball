@@ -66,18 +66,13 @@ function setup(
       });
     })
   );
-  const location = memoryLocation({ path, record: true });
   // Like the browser's location: the path without the query, and the query on its own.
-  const pathHook = (): [string, typeof location.navigate] => {
-    const [current, navigate] = location.hook();
-    return [current.split("?")[0] ?? current, navigate];
-  };
-  const searchHook = () => location.hook()[0].split("?")[1] ?? "";
+  const location = memoryLocation({ path, record: true });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
       <FreshnessProvider>
-        <Router hook={pathHook} searchHook={searchHook}>
+        <Router hook={location.hook} searchHook={location.searchHook}>
           {children}
         </Router>
       </FreshnessProvider>
