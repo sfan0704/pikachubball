@@ -37,6 +37,8 @@ const rulesSettingsSchema = z.tuple([
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
+    trade_ratify_type: z.string().optional(),
+    trade_reject_time: count.optional(),
     uses_playoff: yahooFlag.optional(),
     playoff_start_week: count.optional(),
     num_playoff_teams: count.optional(),
@@ -97,6 +99,21 @@ function playoffs(settings: RulesSettings) {
   };
 }
 
+/** Yahoo's trade review codes; any other code is one the app doesn't know. */
+const TRADE_REVIEWERS: Readonly<Record<string, LeagueRules["tradeReview"]["by"]>> = {
+  vote: "vote",
+  commish: "commissioner",
+  none: "none",
+};
+
+function tradeReviewOf(settings: RulesSettings): LeagueRules["tradeReview"] {
+  const code = settings.trade_ratify_type;
+  return {
+    by: code === undefined ? null : (TRADE_REVIEWERS[code] ?? null),
+    days: settings.trade_reject_time ?? null,
+  };
+}
+
 function draftTypeOf(settings: RulesSettings): LeagueRules["draftType"] {
   if (settings.is_auction_draft === undefined) {
     return null;
@@ -107,8 +124,8 @@ function draftTypeOf(settings: RulesSettings): LeagueRules["draftType"] {
 /**
  * The league's rules and every team's moves from a
  * `/league/{key};out=settings,standings` response, the same call as the season
- * table: categories, roster slots, add caps, waivers, trade deadline,
- * playoffs, draft type, and per team adds, trades, waiver priority and FAAB.
+ * table: categories, roster slots, add caps, waivers, trade deadline and
+ * review, playoffs, draft type, and per team adds, trades, waiver priority and FAAB.
  */
 export function parseLeagueRules(response: unknown, fetchedAt: string): LeagueRules {
   // The season table checks the league and reads its categories the same way every screen does.
@@ -129,6 +146,7 @@ export function parseLeagueRules(response: unknown, fetchedAt: string): LeagueRu
       usesFaab,
     },
     tradeDeadline: settings.trade_end_date ?? null,
+    tradeReview: tradeReviewOf(settings),
     ...playoffs(settings),
     draftType: draftTypeOf(settings),
     teams: standings.teams.map(({ team }) => toMoves(team, usesFaab)),

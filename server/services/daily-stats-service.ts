@@ -81,6 +81,11 @@ export function getTransactionPage(access: DailyStatsAccess, key: string, query:
   return readInLeague(access, key, (source) => source.getTransactionPage(key, query));
 }
 
+/** D7 pending: the user's own team's waiver claims and pending trades. */
+export function getPendingMoves(access: DailyStatsAccess, key: string, team: string) {
+  return readInLeague(access, key, (source) => source.getPendingMoves(key, team));
+}
+
 /** D8: the league's draft results. */
 export function getDraft(access: DailyStatsAccess, key: string) {
   return readInLeague(access, key, (source) => source.getDraft(key));

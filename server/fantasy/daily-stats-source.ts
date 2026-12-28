@@ -71,6 +71,52 @@ export interface TransactionPage {
 /** Moves per D7 page. */
 export const TRANSACTION_PAGE_SIZE = 25;
 
+/** A player in a pending move, with the name Yahoo gave. */
+export interface PendingPlayer {
+  readonly playerKey: string;
+  readonly name: string;
+}
+
+/** One of the team's waiver claims that hasn't processed yet. */
+export interface WaiverClaim {
+  readonly transactionKey: string;
+  /** Yahoo's status for the claim, for example "pending". */
+  readonly status: string;
+  readonly add: PendingPlayer;
+  /** The player the claim drops; null when it drops none. */
+  readonly drop: PendingPlayer | null;
+  /** Null when Yahoo sent no bid. */
+  readonly faabBid: number | null;
+  /** The claim's waiver priority; null when Yahoo sent none. */
+  readonly priority: number | null;
+  /** The date the claim processes (YYYY-MM-DD); null when Yahoo sent none. */
+  readonly processesOn: string | null;
+}
+
+/** A trade with the team that hasn't gone through yet. */
+export interface PendingTrade {
+  readonly transactionKey: string;
+  /** Yahoo's status: "proposed" (not yet answered), "accepted" (in review), or another of Yahoo's. */
+  readonly status: string;
+  /** When it was proposed (ISO UTC); null when Yahoo sent no time. */
+  readonly proposedAt: string | null;
+  readonly proposer: { readonly teamKey: string; readonly teamName: string };
+  readonly receiver: { readonly teamKey: string; readonly teamName: string };
+  /** Whether the signed-in user can accept or reject it now; null when Yahoo didn't say. */
+  readonly userCanRespond: boolean | null;
+  /** The proposer's note; null when Yahoo sent none. */
+  readonly note: string | null;
+  /** Every player in the trade, with the team keys they leave and join. */
+  readonly players: readonly (PendingPlayer & { readonly from: string; readonly to: string })[];
+}
+
+/** The user's own team's waiver claims and pending trades; Yahoo shows no other team's. */
+export interface PendingMoves {
+  readonly teamKey: string;
+  readonly waiverClaims: readonly WaiverClaim[];
+  readonly trades: readonly PendingTrade[];
+}
+
 /** D8: the league's draft results. */
 export type Draft = Dataset<DraftResponse>;
 /** D10: the season's scoring weeks. */
@@ -99,6 +145,8 @@ export interface DailyStatsSource {
   getSchedule(leagueKey: string): Promise<Schedule>;
   getTransactions(leagueKey: string, teamKey: string): Promise<Transactions>;
   getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage>;
+  /** The user's own team's pending moves; Yahoo answers this for no other team. */
+  getPendingMoves(leagueKey: string, teamKey: string): Promise<PendingMoves>;
   getDraft(leagueKey: string): Promise<Draft>;
   getPlayerNames(leagueKey: string, playerKeys: readonly string[]): Promise<PlayerNames>;
   getWeeks(leagueKey: string): Promise<Weeks>;

@@ -24,6 +24,7 @@ const RECORDINGS = {
   weeks: "fan-91-week-2/game-weeks",
   transactions: "d7-transactions-own-team",
   leagueTransactions: "d7-transactions-whole-league",
+  pendingMoves: "d7-pending-moves-own-team",
   draft: "d8-draft-results",
   playerList: "d5-available",
   scheduleFirst: "d6-status-t-start-0",
@@ -199,6 +200,15 @@ export class DailyStatsRecordings {
       );
     if (moves) {
       return this.moves(moves[1], moves[2], moves[3].split(","), moves[4], moves[5]);
+    }
+    const pending =
+      /^\/league\/((\d+)\.l\.\d+)\/transactions;types=waiver,pending_trade;team_key=(\1\.t\.\d+)$/.exec(
+        path
+      );
+    if (pending) {
+      return this.inLeague("pendingMoves", pending[1], pending[2], {
+        "478.l.14822.t.10": pending[3],
+      });
     }
     const draft = /^\/league\/((\d+)\.l\.\d+)\/draftresults$/.exec(path);
     return draft ? this.inLeague("draft", draft[1], draft[2], {}) : null;
