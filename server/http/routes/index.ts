@@ -36,6 +36,7 @@ function agentToolDependencies(
     createDailyStatsSource: dependencies.createDailyStatsSource,
     projections: dependencies.basketballMonster && {
       ...dependencies.basketballMonster,
+      check: dependencies.agentProjectionCheck,
       callLimit: new AgentCallLimit(
         () => dependencies.clock.now(),
         skipLimits ? Number.POSITIVE_INFINITY : PROJECTION_CALLS_PER_MINUTE
@@ -86,7 +87,7 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
   });
   registerProjectionRoutes(app, {
     collector: dependencies.projectionCollector,
-    checkWorkflowToken: dependencies.checkWorkflowToken,
+    checkTriggerSecret: dependencies.checkTriggerSecret,
   });
   registerDailyStatsRoutes(app, {
     requireAuth,

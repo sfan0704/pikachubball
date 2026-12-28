@@ -5,7 +5,12 @@ import { projectionToolsFor } from "../../../../server/mcp/mcp-endpoint";
 
 const OWNER = "owner-1";
 
-function dependencies(projections: boolean): AgentToolDependencies {
+const CHECK = { run: async () => ({ ran: true, checkedAt: "", outcome: "unchanged" }) as const };
+
+function dependencies(
+  projections: boolean,
+  check: NonNullable<AgentToolDependencies["projections"]>["check"] = null
+): AgentToolDependencies {
   return {
     appOrigin: "https://basketball.example.test",
     callLimit: new AgentCallLimit(() => 0),
@@ -18,6 +23,7 @@ function dependencies(projections: boolean): AgentToolDependencies {
           ownerUserId: OWNER,
           source: { getDailyProjections: async () => ({ fetchedAt: "", players: [] }) },
           callLimit: new AgentCallLimit(() => 0, 10),
+          check,
         }
       : null,
   };
@@ -31,10 +37,24 @@ function caller(userId: string, agentClientId: string | null) {
 }
 
 describe("projectionToolsFor", () => {
-  it("gives the owner's agent both tools", () => {
+  it("gives the owner's agent both reading tools", () => {
     expect(
       projectionToolsFor(caller(OWNER, "agent"), dependencies(true)).map((t) => t.name)
     ).toEqual(["get_projections", "get_projected_matchup"]);
+  });
+
+  it("adds check_basketball_monster_projections, marked as saving, once the recorder is configured", () => {
+    const tools = projectionToolsFor(caller(OWNER, "agent"), dependencies(true, CHECK));
+    expect(tools.map((t) => t.name)).toEqual([
+      "get_projections",
+      "get_projected_matchup",
+      "check_basketball_monster_projections",
+    ]);
+    expect(tools.map((t) => t.savesData === true)).toEqual([false, false, true]);
+  });
+
+  it("never gives check_basketball_monster_projections to another user's agent", () => {
+    expect(projectionToolsFor(caller("user-2", "agent"), dependencies(true, CHECK))).toEqual([]);
   });
 
   it.each([

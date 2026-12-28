@@ -25,11 +25,11 @@ import {
   readDailyFile,
 } from "../fantasy/basketball-monster/http-basketball-monster-source";
 import { ProjectionCollector } from "../services/projection-collector";
+import { AgentProjectionCheck } from "../services/agent-projection-check";
 import {
   connectAsRecorder,
   PostgresProjectionCheckRecorder,
 } from "../storage/projection-check-recorder";
-import { createWorkflowTokenCheck, githubActionsKeys } from "./auth/github-actions-token";
 import { acceptTriggerSecret } from "./auth/trigger-secret";
 import type { Features } from "../../shared/api/account";
 
@@ -95,7 +95,10 @@ function basketballMonsterWiring(config: AppConfig, clock: Clock, logger: Logger
   };
 }
 
-/** The scheduled projections check, when the owner's link and the recorder connection are both set. */
+/**
+ * The projections check, started by the timer or the owner's agent, when the
+ * owner's link and the recorder connection are both set.
+ */
 function projectionCollectorWiring(config: AppConfig, clock: Clock, logger: Logger) {
   const settings = config.basketballMonster;
   const databaseUrl = config.projectionsRecorderDatabaseUrl;
@@ -103,25 +106,31 @@ function projectionCollectorWiring(config: AppConfig, clock: Clock, logger: Logg
     logger.warn(`Projections collector is off: ${config.projectionsRecorderProblem}.`);
   }
   if (settings === null || databaseUrl === null) {
-    return null;
+    return { projectionCollector: null, agentProjectionCheck: null };
   }
-  return new ProjectionCollector({
+  const recorder = new PostgresProjectionCheckRecorder(connectAsRecorder(databaseUrl));
+  const collector = new ProjectionCollector({
     ownerId: settings.ownerUserId,
     readFile: () => readDailyFile({ link: settings.projectionsLink, fetch, logger, clock }),
-    recorder: new PostgresProjectionCheckRecorder(connectAsRecorder(databaseUrl)),
+    recorder,
     clock,
     logger,
   });
+  return {
+    projectionCollector: collector,
+    agentProjectionCheck: new AgentProjectionCheck({
+      ownerId: settings.ownerUserId,
+      collector,
+      claims: recorder,
+    }),
+  };
 }
 
-function projectionTriggerWiring(config: AppConfig, clock: Clock, logger: Logger) {
+function projectionTriggerWiring(config: AppConfig, logger: Logger) {
   if (config.projectionsTriggerProblem !== null) {
     logger.warn(`Projections trigger secret is ignored: ${config.projectionsTriggerProblem}.`);
   }
-  return acceptTriggerSecret(
-    config.projectionsTriggerSecret,
-    createWorkflowTokenCheck(githubActionsKeys(), config.auth.appOrigin, clock)
-  );
+  return acceptTriggerSecret(config.projectionsTriggerSecret);
 }
 
 /**
@@ -145,8 +154,8 @@ export function createServerDependencies(
     clock,
     ...dailyStatsWiring(config, clock),
     basketballMonster: basketballMonsterWiring(config, clock, logger),
-    projectionCollector: projectionCollectorWiring(config, clock, logger),
-    checkWorkflowToken: projectionTriggerWiring(config, clock, logger),
+    ...projectionCollectorWiring(config, clock, logger),
+    checkTriggerSecret: projectionTriggerWiring(config, logger),
     createSupabaseClient: (req: Request, res: Response): SupabaseClient =>
       createSupabaseRequestClient(req, res, config.auth),
     createAgentSupabaseClient: (accessToken) =>
