@@ -1,16 +1,16 @@
 # Projection snapshots (Basketball Monster)
 
-Use this to switch the scheduled Basketball Monster check on, to check it, to pause it, or to delete what it saved. It keeps the owner's personal history of the Basketball Monster daily projections file for the discovery questions in FAN-192 (does the file change during the day, and when; how accurate it is). The design is in the [target state](../target-state.md#projection-snapshots) (FAN-191).
+Use this to switch the Basketball Monster check on, to check it, to pause it, or to delete what it saved. It keeps the owner's personal history of the Basketball Monster daily projections file for the discovery questions in FAN-192 (does the file change during the day, and when; how accurate it is). The design is in the [target state](../target-state.md#projection-snapshots) (FAN-191).
 
 The data is the owner's personal copy, for personal use only. It never goes in the repository, a job log, an artifact, a ticket or chat. The link is a credential: it lives only in Vercel production.
 
 ## What runs
 
-- **Supabase timer**: the `pg_cron` job `projections-check` runs `public.request_projection_check()` every 10 minutes. The function sends `POST /api/internal/projections/check` through `pg_net`, with the secret and the app address it reads from Vault. Its answers are kept for a while in `net._http_response`.
-- **Projections** workflow (`.github/workflows/projections.yml`), for manual runs only (it has no schedule: GitHub ran almost none of its scheduled runs). It holds no secret. It asks GitHub for an OIDC token whose audience is the app, and calls `POST /api/internal/projections/check`. The job log shows only the check time and outcome.
-- **Pikachu** accepts only a token GitHub minted for that workflow file on `main` of this repository, reads the file with the owner's link (the same reader as the agent tools), and calls `record_projection_check()` as the `projections_recorder` database role. Every check adds a row to `projection_checks`; the file is saved to `projection_snapshots` (gzipped, with its SHA-256, header line and row count) only when its hash differs from the latest snapshot.
+- **The owner's agent** (Muse) calls the `check_projections` tool every 30 minutes (FAN-192). Pikachu runs one check and answers only the result. At most one agent check runs every 5 minutes; a call sooner answers `checked-recently` and fetches nothing. The tool is listed only for the owner's agent, and only when the recorder connection is set.
+- **Supabase timer, during the trial week only**: the `pg_cron` job `projections-check` runs `public.request_projection_check()` every 10 minutes. The function sends `POST /api/internal/projections/check` through `pg_net`, with the secret and the app address it reads from Vault. Its answers are kept for a while in `net._http_response`.
+- **Pikachu** accepts the timer's request only with its secret, reads the file with the owner's link (the same reader as the agent tools), and calls `record_projection_check()` as the `projections_recorder` database role. Every check adds a row to `projection_checks`, with `started_by` `agent` or `timer`; the file is saved to `projection_snapshots` (gzipped, with its SHA-256, header line and row count) only when its hash differs from the latest snapshot.
 - **Reading it back**: only the owner's agent token, through `read_projection_checks(from, to)` and `read_projection_snapshots(from, to, limit)`, at most 31 days and 200 snapshots a call (FAN-194). A browser session, another user or any other role gets nothing. To look at the data yourself, use the SQL editor as below.
-- Outcomes: `saved`, `unchanged`, `link_rejected`, `unavailable` (recorded; the job only warns), `format_rejected`. A rejected link or format fails the job, so GitHub emails the owner.
+- Outcomes: `saved`, `unchanged`, `link_rejected`, `unavailable`, `format_rejected`. The tool answers them as `changed`, `unchanged`, `link-rejected`, `unavailable` and `format-changed`.
 
 ## 1. Switch it on
 
@@ -40,20 +40,29 @@ select vault.create_secret('https://pikachubball.vercel.app', 'projections_app_o
 
 To rotate the secret, set the new value in Vercel and redeploy, then `select vault.update_secret((select id from vault.secrets where name = 'projections_trigger_secret'), '<new value>');`. Checks between the two steps are refused (401).
 
-Then start a fresh Deploy run (a redeploy picks up changed variables) and run **Actions → Projections → Run workflow** from `main`. The Supabase timer then checks every 10 minutes on its own.
+Then start a fresh Deploy run (a redeploy picks up changed variables) and ask the owner's agent to call `check_projections` once. Schedule the agent to call it every 30 minutes; during the trial the Supabase timer also checks every 10 minutes on its own.
 
 ## 2. Check it
 
-1. The manual run passes and its log shows `"outcome":"saved"` (the first check always saves).
+1. The agent's first call answers `"result":"changed"` (the first check always saves).
 2. In the production SQL editor (as `postgres`):
 
    ```sql
-   select checked_at, outcome, byte_size from public.projection_checks order by checked_at desc limit 5;
+   select checked_at, started_by, outcome, byte_size from public.projection_checks order by checked_at desc limit 5;
    select fetched_at, row_count, byte_size, octet_length(body_gzip) from public.projection_snapshots order by fetched_at desc limit 5;
    ```
 
-3. A second manual run soon after shows `unchanged`, unless the file changed in between.
-4. The timer's runs and the app's answers:
+3. A second call within 5 minutes answers `checked-recently`; one after that shows `unchanged`, unless the file changed in between.
+4. To compare the agent with the timer during the trial, list each snapshot with what saw it first:
+
+   ```sql
+   select s.fetched_at, c.started_by from public.projection_snapshots s
+   join public.projection_checks c on c.snapshot_id = s.id and c.outcome = 'saved'
+   order by s.fetched_at desc limit 20;
+   ```
+
+   A snapshot the timer saved shows how long after it the agent first saw the same file: `select min(checked_at) from public.projection_checks where snapshot_id = '<id>' and started_by = 'agent';`.
+5. The timer's runs and the app's answers:
 
    ```sql
    select start_time, status, return_message from cron.job_run_details
@@ -66,7 +75,7 @@ Postgres can't decompress `body_gzip`: to read a saved file, export it (for exam
 
 ## 3. Pause it
 
-Pause the timer with `select cron.alter_job((select jobid from cron.job where jobname = 'projections-check'), active := false);` (`active := true` resumes it). Or remove `PROJECTIONS_RECORDER_DATABASE_URL` from Vercel and redeploy: the endpoint then answers 404 and the job fails until it is set again. To stop the database accepting writes at once: `alter role projections_recorder with nologin;`.
+Pause the agent's checks in the agent's own schedule. Pause the timer with `select cron.alter_job((select jobid from cron.job where jobname = 'projections-check'), active := false);` (`active := true` resumes it). Or remove `PROJECTIONS_RECORDER_DATABASE_URL` from Vercel and redeploy: the endpoint then answers 404, `check_projections` disappears, and the timer's runs fail until it is set again. To stop the database accepting writes at once: `alter role projections_recorder with nologin;`.
 
 ## 4. Delete the data
 

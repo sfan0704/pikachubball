@@ -9,6 +9,7 @@ import type { DailyStatsAccess } from "../services/daily-stats-service";
 import type { AgentCallLimit } from "./agent-call-limit";
 import { cleanToolValue, OTHERS_TEXT_NOTICE } from "./others-text-step";
 import type { BasketballMonsterSource } from "../services/projections-service";
+import type { AgentProjectionCheck } from "../services/agent-projection-check";
 
 /** What the agent tools need from the composition root. */
 export interface AgentToolDependencies {
@@ -22,6 +23,8 @@ export interface AgentToolDependencies {
     readonly source: BasketballMonsterSource;
     /** The owner's own limit on Basketball Monster calls, apart from the 30 tool calls. */
     readonly callLimit: AgentCallLimit;
+    /** The check `check_projections` starts; null unless the projections recorder is configured. */
+    readonly check: Pick<AgentProjectionCheck, "run"> | null;
   } | null;
 }
 
@@ -39,11 +42,13 @@ export interface ToolContext {
   today(): string;
 }
 
-/** One read-only tool: its name, what it tells the agent, its input and what it does. */
+/** One tool: its name, what it tells the agent, its input and what it does. */
 export interface AgentTool<Shape extends z.ZodRawShape = z.ZodRawShape> {
   readonly name: string;
   readonly title: string;
   readonly description: string;
+  /** True for the one tool that saves something (`check_projections`); every other tool only reads. */
+  readonly savesData?: true;
   readonly input: Shape;
   run(input: z.infer<z.ZodObject<Shape>>, context: ToolContext): Promise<object>;
 }
