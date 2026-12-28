@@ -15,7 +15,9 @@ test("clicking a card away from the name opens that player", async ({ page }, te
   const card = page
     .getByTestId(MY_COLUMN)
     .getByRole("listitem")
-    .filter({ has: page.getByRole("button", { name: "Jordan Knoll: open player detail" }) });
+    .filter({
+      has: page.getByRole("button", { name: "J. Knoll, Jordan Knoll: open player detail" }),
+    });
   await expect(card).toBeVisible();
   // Not the top contributor, which the lg panel shows before any pick.
   // The value at the card's right edge, well away from the name.

@@ -11,6 +11,7 @@ import {
   expect,
   test,
 } from "./support";
+import { cardButtonName } from "../../client/src/features/daily-stats/matchup-board";
 
 /**
  * Matchup from the lg breakpoint (FAN-152): score card and day bar across the
@@ -40,20 +41,22 @@ function pickedRows(page: Page): Locator {
 
 /** The first counted player in your column, as its row names them. */
 async function topOfMyColumn(page: Page): Promise<string> {
-  const label = await page
+  const button = page
     .getByTestId(MY_COLUMN)
     .getByTestId("counted-players")
     .getByRole("button")
-    .first()
-    .getAttribute("aria-label");
-  return (label ?? "").replace(/: open player detail$/, "");
+    .first();
+  const label = (await button.getAttribute("aria-label")) ?? "";
+  const shown = `${await button.textContent()}, `;
+  const names = label.replace(/: open player detail$/, "");
+  return names.startsWith(shown) ? names.slice(shown.length) : names;
 }
 
 async function expectPanelShows(page: Page, name: string): Promise<void> {
   await expect(panelName(page)).toHaveText(name);
   await expect(panel(page).getByTestId("player-detail-stats")).toBeVisible();
   await expect(pickedRows(page)).toHaveCount(1);
-  await expect(pickedRows(page)).toHaveAccessibleName(`${name}: open player detail`);
+  await expect(pickedRows(page)).toHaveAccessibleName(cardButtonName(name));
 }
 
 test(
@@ -248,7 +251,7 @@ test(
     await signIn(phonePage, "a", "Matchup");
     await phonePage
       .getByTestId(MY_COLUMN)
-      .getByRole("button", { name: `${shown}: open player detail` })
+      .getByRole("button", { name: cardButtonName(shown ?? "") })
       .click();
     await expect(phonePage.getByRole("dialog").getByTestId("player-detail-stats")).toBeVisible();
     await phonePage.waitForLoadState("networkidle");
