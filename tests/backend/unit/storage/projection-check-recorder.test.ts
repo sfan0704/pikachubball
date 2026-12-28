@@ -27,6 +27,7 @@ const CHECK: ProjectionCheck = {
   ownerId: "owner-1",
   source: "basketball-monster-daily",
   checkedAt: new Date("2026-12-28T15:07:00.000Z"),
+  startedBy: "agent",
   outcome: "fetched",
   durationMs: 250,
   byteSize: 60,
@@ -56,6 +57,7 @@ describe("PostgresProjectionCheckRecorder", () => {
       2,
       "id,team",
       Buffer.from([1, 2]),
+      "agent",
     ]);
     expect(client.end).toHaveBeenCalled();
   });
@@ -75,6 +77,7 @@ describe("PostgresProjectionCheckRecorder", () => {
       null,
       null,
       null,
+      "agent",
     ]);
   });
 
@@ -82,6 +85,26 @@ describe("PostgresProjectionCheckRecorder", () => {
     const client = clientAnswering([{ outcome: "maybe" }]);
     const recorder = new PostgresProjectionCheckRecorder(async () => client);
     await expect(recorder.record(CHECK)).rejects.toThrow();
+    expect(client.end).toHaveBeenCalled();
+  });
+});
+
+describe("PostgresProjectionCheckRecorder.claimAgentCheck", () => {
+  it("asks the claim function with the interval in seconds and returns its answer", async () => {
+    const client = clientAnswering([{ claimed: true }]);
+    const recorder = new PostgresProjectionCheckRecorder(async () => client);
+    await expect(recorder.claimAgentCheck("owner-1", 600_000)).resolves.toBe(true);
+    expect(client.query).toHaveBeenCalledWith(
+      expect.stringContaining("claim_agent_projection_check"),
+      ["owner-1", "basketball-monster-daily", 600]
+    );
+    expect(client.end).toHaveBeenCalled();
+  });
+
+  it("refuses an answer that isn't a yes or no and still closes the connection", async () => {
+    const client = clientAnswering([{ claimed: null }]);
+    const recorder = new PostgresProjectionCheckRecorder(async () => client);
+    await expect(recorder.claimAgentCheck("owner-1", 600_000)).rejects.toThrow();
     expect(client.end).toHaveBeenCalled();
   });
 });

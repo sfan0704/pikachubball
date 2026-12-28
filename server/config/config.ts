@@ -96,7 +96,7 @@ export interface AppConfig {
   readonly projectionsRecorderProblem: string | null;
   /**
    * The shared secret the Supabase timer sends to start a projections check.
-   * Null leaves only the GitHub workflow able to start one.
+   * Null means only the owner's agent can start one.
    */
   readonly projectionsTriggerSecret: string | null;
   /** Why the trigger secret was set but ignored; logged once at startup, never with its value. */

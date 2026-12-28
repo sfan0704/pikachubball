@@ -10,6 +10,9 @@ export interface ProjectionFile {
   readonly bytes: number;
 }
 
+/** What started a check: the Supabase timer or the owner's agent (FAN-192). */
+export type CheckStarter = "timer" | "agent";
+
 /** What one check found: a file to compare, or why there was none. */
 export type CheckOutcome = "fetched" | "link_rejected" | "unavailable" | "format_rejected";
 
@@ -18,6 +21,7 @@ export interface ProjectionCheck {
   readonly ownerId: string;
   readonly source: "basketball-monster-daily";
   readonly checkedAt: Date;
+  readonly startedBy: CheckStarter;
   readonly outcome: CheckOutcome;
   readonly durationMs: number;
   readonly byteSize: number | null;
@@ -36,6 +40,12 @@ export type RecordedOutcome = "saved" | "unchanged" | Exclude<CheckOutcome, "fet
 export interface ProjectionCheckRecorder {
   /** Records the check; for a fetched file, saves it only if it differs from the latest snapshot. */
   record(check: ProjectionCheck): Promise<RecordedOutcome>;
+}
+
+/** Shares the right to run an agent-started check across every server instance. */
+export interface ProjectionCheckClaims {
+  /** True when the owner's agent claimed no check in the last `minIntervalMs`; claims it. */
+  claimAgentCheck(ownerId: string, minIntervalMs: number): Promise<boolean>;
 }
 
 /** The collector's answer, safe to show in a public job log: no projection data. */
@@ -75,7 +85,7 @@ export function describeFile(text: string): NonNullable<ProjectionCheck["file"]>
 }
 
 /**
- * One scheduled check of the owner's daily projections (FAN-191): read the
+ * One check of the owner's daily projections (FAN-191, FAN-192): read the
  * file, record the check, and keep the file only when it changed. A failed
  * read is recorded too, so gaps in the history are visible; any other error
  * (storage down, a bug) is thrown so the job fails loudly.
@@ -83,8 +93,8 @@ export function describeFile(text: string): NonNullable<ProjectionCheck["file"]>
 export class ProjectionCollector {
   constructor(private readonly dependencies: ProjectionCollectorDependencies) {}
 
-  /** Runs one check and says what was recorded. */
-  async check(): Promise<CollectorResult> {
+  /** Runs one check, recording what started it, and says what was recorded. */
+  async check(startedBy: CheckStarter): Promise<CollectorResult> {
     const { clock, recorder, ownerId, logger } = this.dependencies;
     const startedAt = clock.now();
     const read = await this.readFile();
@@ -92,13 +102,14 @@ export class ProjectionCollector {
       ownerId,
       source: "basketball-monster-daily",
       checkedAt: new Date(startedAt),
+      startedBy,
       outcome: read.outcome,
       durationMs: Math.max(0, clock.now() - startedAt),
       byteSize: read.byteSize,
       file: read.file,
     };
     const outcome = await recorder.record(check);
-    logger.info("projections check", { outcome, durationMs: check.durationMs });
+    logger.info("projections check", { outcome, startedBy, durationMs: check.durationMs });
     return { checkedAt: check.checkedAt.toISOString(), outcome };
   }
 
