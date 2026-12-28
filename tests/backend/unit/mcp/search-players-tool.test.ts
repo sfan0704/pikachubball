@@ -159,6 +159,7 @@ describe("search_players", () => {
       minutesPerGame: { value: null, reason: "unavailable" },
     });
     expect(body.nextPage).toBeNull();
+    expect(body).toMatchObject({ periodDates: null });
   });
 
   it("keeps an NBA team's players with enough games left", async () => {
@@ -218,10 +219,12 @@ describe("search_players", () => {
     const { context, getGameLogs, getPlayerStats } = contextWith(WEEK);
     const body = (await searchPlayersTool.run(search({ period: "last14" }), context)) as {
       period: string;
+      periodDates: unknown;
       players: Json[];
     };
 
     expect(body.period).toBe("last14");
+    expect(body.periodDates).toEqual({ from: "2026-10-28", to: "2026-11-10" });
     expect(body.players[0]).toMatchObject({
       gamesPlayed: 2,
       minutesPerGame: { value: 32 },
