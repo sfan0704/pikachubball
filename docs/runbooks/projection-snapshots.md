@@ -20,6 +20,8 @@ Vercel production variables (`vercel.com` → project → Settings → Environme
 | `BBM_OWNER_USER_ID` | The owner's Pikachu (Supabase) user id | Plain |
 | `PROJECTIONS_RECORDER_DATABASE_URL` | `postgresql://projections_recorder.<project-ref>:<password>@<pooler-host>:6543/postgres?sslmode=require` (the transaction pooler) | Sensitive |
 
+The server checks the database certificate against the Supabase Root 2021 CA kept in `server/storage/supabase-root-ca.ts` (valid until 2031-04-26; replace it before then, or when Supabase changes its CA), whatever `sslmode` the URL names.
+
 Give the role its password once, in the production SQL editor, with a long random value used nowhere else, and put the same value in `PROJECTIONS_RECORDER_DATABASE_URL`:
 
 ```sql
