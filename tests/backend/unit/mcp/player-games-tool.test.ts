@@ -62,7 +62,10 @@ function contextWithLogs() {
   const getGameLogs = vi.fn(async (_key: string, keys: readonly string[]) => ({
     players: keys.map((playerKey) => ({ playerKey, nbaTeam: "BOS", games: GAMES })),
   }));
-  const source = { getGameLogs } as unknown as DailyStatsSource;
+  const getPlayerNames = vi.fn(async (_key: string, keys: readonly string[]) => ({
+    players: keys.map((playerKey) => ({ playerKey, name: `Name of ${playerKey}` })),
+  }));
+  const source = { getGameLogs, getPlayerNames } as unknown as DailyStatsSource;
   const context: ToolContext = {
     storage,
     clock,
@@ -90,7 +93,7 @@ describe("get_player_games", () => {
 
     expect(getGameLogs).toHaveBeenCalledWith(LEAGUE, ["466.p.7"]);
     const [player] = body.players;
-    expect(player.playerKey).toBe("466.p.7");
+    expect(player).toMatchObject({ playerKey: "466.p.7", name: "Name of 466.p.7" });
     expect(player.games.map((game) => game.date)).toEqual([
       "2026-11-06",
       "2026-11-08",
@@ -108,5 +111,19 @@ describe("get_player_games", () => {
       result: "W",
       score: "110-100",
     });
+  });
+
+  it("keeps only games on or after from", async () => {
+    const { context } = contextWithLogs();
+    const body = (await getPlayerGamesTool.run(
+      { leagueKey: LEAGUE, playerKeys: ["466.p.7", "466.p.8"], from: "2026-11-08" } as never,
+      context
+    )) as { players: { name: string; games: Json[] }[] };
+
+    expect(body.players.map((player) => player.name)).toEqual([
+      "Name of 466.p.7",
+      "Name of 466.p.8",
+    ]);
+    expect(body.players[1].games.map((game) => game.date)).toEqual(["2026-11-08", "2026-11-10"]);
   });
 });

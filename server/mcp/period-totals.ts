@@ -25,7 +25,7 @@ export interface PeriodTotalsRead {
 /**
  * The listed players' totals over a period: Yahoo's totals for season, last 7
  * and last 30; the last 14 days (ending yesterday, like Yahoo's) summed from
- * each player's game log, which reaches back to the season's first game.
+ * each player's game log, which reaches back about two months.
  */
 export async function readPeriodTotals(
   access: DailyStatsAccess,
@@ -48,6 +48,17 @@ export async function readPeriodTotals(
       logs.players.map((log) => [log.playerKey, totalsFromGames(log.games, dates)])
     ),
   };
+}
+
+/**
+ * The dates a period covers, for a result to say: last14 is Pikachu's own sum,
+ * so its dates are known; Yahoo sends no dates with its own periods, so those are null.
+ */
+export function periodDates(
+  period: AgentPeriod,
+  today: string
+): { from: string; to: string } | null {
+  return period === "last14" ? lastDays(today, 14) : null;
 }
 
 /** Minutes per game played as a tool value: null with did-not-play for no games, unavailable when unknown. */

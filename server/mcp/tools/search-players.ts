@@ -31,6 +31,7 @@ import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
 import {
   agentPeriodSchema,
   minutesPerGameValue,
+  periodDates,
   readPeriodTotals,
   type PeriodTotalsRead,
 } from "../period-totals";
@@ -275,7 +276,9 @@ export const searchPlayersTool = defineTool({
     "categories for the period, and NBA games left this scoring week, tonight and tomorrow. " +
     "period picks those numbers: season, last7, last14 or last30 (the last 7, 14 or 30 days, " +
     "all ending yesterday; last14 is summed from each player's game log, as Yahoo has no " +
-    "14-day period). For each game's minutes, call get_player_games. sort by a category stat id " +
+    "14-day period; periodDates gives its first and last date, null for Yahoo's own " +
+    "periods, whose dates Yahoo doesn't send). For each game's minutes, call " +
+    "get_player_games with from set to periodDates.from. sort by a category stat id " +
     "reorders only the returned page by that average, not the whole pool; the pool is always " +
     "in Yahoo's season rank order. Filters: status, position, NBA team, name, games left, " +
     "tonight, tomorrow, freeAgentsOnly and healthyOnly. Filters other than status, position " +
@@ -310,6 +313,7 @@ export const searchPlayersTool = defineTool({
       return withSource([table.fetchedAt, ...fetchedAt], {
         leagueKey: checked.leagueKey,
         period: search.period,
+        periodDates: periodDates(search.period, context.today()),
         categories: categoriesOut(categories),
         players: [],
         nextPage: null,
@@ -332,6 +336,7 @@ export const searchPlayersTool = defineTool({
       {
         leagueKey: checked.leagueKey,
         period: search.period,
+        periodDates: periodDates(search.period, context.today()),
         categories: categoriesOut(categories),
         yahooPositions: { first: filled.page.first, last: filled.page.last },
         players: rowsOut(filled.page, totals, byTeam, {
