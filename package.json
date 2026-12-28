@@ -87,7 +87,7 @@
     "@eslint/js": "^9.39.2",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/express": "5.0.6",
@@ -99,8 +99,8 @@
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "@vitest/coverage-v8": "^4.0.15",
-    "@vitest/ui": "^4.0.13",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
@@ -118,7 +118,7 @@
     "tsx": "^4.23.16",
     "typescript": "5.9.3",
     "vite": "^8.4.6",
-    "vitest": "^4.0.13"
+    "vitest": "^5.1.2"
   },
   "optionalDependencies": {
     "bufferutil": "^4.3.0"
