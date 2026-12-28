@@ -69,7 +69,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cookie": "1.0.2",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "express": "^4.22.3",
     "express-rate-limit": "^8.7.6",
     "jose": "5.10.0",
