@@ -7,15 +7,15 @@ name: Projections
 # ("saved", "unchanged" or why the fetch failed). The link and the database
 # credential live only in Vercel production.
 #
-# Every 30 minutes from 10:00 to 24:00 US Eastern (standard time; an hour
-# later in summer), when news breaks and games tip off, and hourly overnight.
-# GitHub may start a scheduled run late or, at busy times, skip it; the check
-# record shows the real times. Switched on with RELEASE_AUTOMATION=true, like
+# Every 10 minutes, all day. GitHub starts scheduled runs late and, at busy
+# times, skips them: in the first hours it ran 1 of 6 half-hourly slots
+# (2026-12-28), so the slots are dense enough that a skipped one costs only
+# minutes. An unchanged file adds one small row. The check record shows the
+# real times. Switched on with RELEASE_AUTOMATION=true, like
 # the other scheduled jobs; a manual run from main works before that.
 on:
   schedule:
-    - cron: "7,37 0-4,15-23 * * *"
-    - cron: "7 5-14 * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
 
 permissions:

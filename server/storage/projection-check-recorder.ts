@@ -42,7 +42,7 @@ export function connectAsRecorder(connectionString: string): ConnectRecorder {
 /**
  * Records checks through `record_projection_check`, which compares the hash
  * with the owner's latest snapshot and saves the file only when it changed.
- * One connection per check: the job runs about 40 times a day.
+ * One connection per check: the job runs about 144 times a day.
  */
 export class PostgresProjectionCheckRecorder implements ProjectionCheckRecorder {
   constructor(private readonly connect: ConnectRecorder) {}

@@ -6,7 +6,7 @@ The data is the owner's personal copy, for personal use only. It never goes in t
 
 ## What runs
 
-- **Projections** workflow (`.github/workflows/projections.yml`): every 30 minutes from 10:00 to 24:00 US Eastern and hourly overnight. It holds no secret. It asks GitHub for an OIDC token whose audience is the app, and calls `POST /api/internal/projections/check`. The job log shows only the check time and outcome.
+- **Projections** workflow (`.github/workflows/projections.yml`): every 10 minutes (GitHub skips some scheduled runs, so the slots are dense). It holds no secret. It asks GitHub for an OIDC token whose audience is the app, and calls `POST /api/internal/projections/check`. The job log shows only the check time and outcome.
 - **Pikachu** accepts only a token GitHub minted for that workflow file on `main` of this repository, reads the file with the owner's link (the same reader as the agent tools), and calls `record_projection_check()` as the `projections_recorder` database role. Every check adds a row to `projection_checks`; the file is saved to `projection_snapshots` (gzipped, with its SHA-256, header line and row count) only when its hash differs from the latest snapshot.
 - Outcomes: `saved`, `unchanged`, `link_rejected`, `unavailable` (recorded; the job only warns), `format_rejected`. A rejected link or format fails the job, so GitHub emails the owner.
 
