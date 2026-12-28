@@ -23,7 +23,7 @@ The app's own limits (`server/http/middleware/rate-limiter.ts` and `server/mcp/a
 - Real traffic (Vercel request metrics, 2026-12-26/27): about 1,000 server requests a day in all; the busiest single IP in any minute made 8.
 - A browser user stays under the app's 60 data requests a minute plus a few session calls.
 - An agent may make 30 tool calls a minute, about 3 requests each (~90 a minute). Meta Muse sends from many rotating `104.29.x` addresses, so its users seldom share one.
-- The projections collector (FAN-191) calls once every 10 minutes from GitHub.
+- The projections collector (FAN-191) calls once every 10 minutes from Supabase's timer (from Supabase's addresses, not GitHub's).
 
 300 a minute leaves room for three busy agents or several browser users behind one shared address.
 

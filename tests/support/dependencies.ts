@@ -47,6 +47,8 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     basketballMonsterProblem: null,
     projectionsRecorderDatabaseUrl: null,
     projectionsRecorderProblem: null,
+    projectionsTriggerSecret: null,
+    projectionsTriggerProblem: null,
     ...overrides,
   };
 }
