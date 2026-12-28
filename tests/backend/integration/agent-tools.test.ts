@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the nine read-only tools, each telling the agent the rules", async () => {
+  it("lists the ten read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -41,6 +41,7 @@ describe("tools/list", () => {
       "get_matchup",
       "get_roster",
       "search_players",
+      "get_player_games",
       "get_standings",
       "get_nba_schedule",
       "get_league_rules",
@@ -212,6 +213,41 @@ describe("search_players", () => {
     expect(body.nextPage).toBe("25:0");
   });
 
+  it("gives games played and minutes per game for the last 14 days, from the game log", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      period: "last14",
+    });
+
+    expect(isError).toBe(false);
+    expect(body.period).toBe("last14");
+    const points = list(body.categories).find((category) => category.name === "PTS");
+    // Each stand-in player carries the recorded log: five finished games from 10-28 to 11-07
+    // (157 minutes, 98 points); 11-10 is still live in the recording, so it isn't counted.
+    const [first] = list(body.players);
+    expect(first).toMatchObject({ gamesPlayed: 5, minutesPerGame: { value: 31.4 } });
+    expect((first.averages as Record<string, Json>)[String(points?.statId)]).toEqual({
+      value: 19.6,
+    });
+    const asked = await standIn.requests();
+    expect(asked.some((path) => path.endsWith(";out=game_log"))).toBe(true);
+    expect(asked.some((path) => path.includes("/stats;type="))).toBe(false);
+  });
+
+  it("gives minutes per game for Yahoo's own periods", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      period: "last7",
+    });
+    const [first] = list(body.players);
+    expect(first).toMatchObject({
+      gamesPlayed: expect.any(Number),
+      minutesPerGame: { value: expect.any(Number) },
+    });
+  });
+
   it("keeps only players whose team plays tonight, and sorts by a category", async () => {
     const { app } = buildAgentApp(standIn);
     const all = await callTool(app, "search_players", { leagueKey: AGENT_LEAGUE });
@@ -343,6 +379,69 @@ describe("get_standings", () => {
       expect(Object.values(teams[0].categories as Record<string, Json>)[0]).toHaveProperty("rank");
     }
   );
+});
+
+describe("get_player_games", () => {
+  it("gives each player's finished games, oldest first, with minutes and the league's categories", async () => {
+    const { app } = buildAgentApp(standIn);
+    const playerKeys = ["466.p.5432", "466.p.5471"];
+    const { isError, body } = await callTool(app, "get_player_games", {
+      leagueKey: AGENT_LEAGUE,
+      playerKeys,
+    });
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ source: "Yahoo Fantasy", leagueKey: AGENT_LEAGUE });
+    const players = list(body.players);
+    expect(players.map((player) => player.playerKey)).toEqual(playerKeys);
+    const games = list(players[0].games);
+    expect(games.map((game) => game.date)).toEqual([
+      "2026-10-20",
+      "2026-10-23",
+      "2026-10-25",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-04",
+      "2026-11-07",
+    ]);
+    const points = list(body.categories).find((category) => category.name === "PTS");
+    expect(games.at(-1)).toMatchObject({
+      opponent: "CLE",
+      home: false,
+      state: "final",
+      result: "W",
+      score: "109-97",
+      minutes: { value: 34 },
+    });
+    expect((games.at(-1)?.stats as Record<string, Json>)[String(points?.statId)]).toEqual({
+      value: 29,
+    });
+  });
+
+  it("refuses more than 25 players or a repeated one, without calling Yahoo", async () => {
+    const { app } = buildAgentApp(standIn);
+    const many = Array.from({ length: 26 }, (_, index) => `466.p.${index + 1}`);
+    for (const playerKeys of [many, ["466.p.1", "466.p.1"]]) {
+      const { isError } = await callTool(app, "get_player_games", {
+        leagueKey: AGENT_LEAGUE,
+        playerKeys,
+      });
+      expect(isError).toBe(true);
+    }
+    expect(await standIn.requests()).toEqual([]);
+  });
+
+  it("refuses players of another season", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "get_player_games", {
+      leagueKey: AGENT_LEAGUE,
+      playerKeys: ["428.p.5432"],
+    });
+    expect(isError).toBe(true);
+    expect(body.code).toBe("VALIDATION_ERROR");
+  });
 });
 
 describe("get_league_rules", () => {
