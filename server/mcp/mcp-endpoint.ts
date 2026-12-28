@@ -7,6 +7,7 @@ import { getDraftResultsTool } from "./tools/get-draft-results";
 import { getLeagueRulesTool } from "./tools/get-league-rules";
 import { getMatchupTool } from "./tools/get-matchup";
 import { getNbaScheduleTool } from "./tools/get-nba-schedule";
+import { getPendingMovesTool } from "./tools/get-pending-moves";
 import { getPlayerGamesTool } from "./tools/get-player-games";
 import { getRosterTool } from "./tools/get-roster";
 import { getStandingsTool } from "./tools/get-standings";
@@ -31,6 +32,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getLeagueRulesTool,
   getDraftResultsTool,
   getTransactionsTool,
+  getPendingMovesTool,
 ];
 
 /**

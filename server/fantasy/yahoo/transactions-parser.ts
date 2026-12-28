@@ -128,8 +128,8 @@ function involves(transaction: Transaction, teamKey: string): boolean {
   );
 }
 
-/** The feed's entries, as Yahoo lists them. */
-function entriesOf(response: unknown): readonly unknown[][] {
+/** The feed's entries, as Yahoo lists them: each entry's header first, then its players. */
+export function entriesOf(response: unknown): readonly unknown[][] {
   const [, { transactions }] = parseYahoo(responseSchema, response).fantasy_content.league;
   return transactions.map(({ transaction }) => transaction);
 }

@@ -5,6 +5,7 @@ import type {
   DailyStatsSource,
   Draft,
   GameLogs,
+  PendingMoves,
   PlayerNames,
   PlayerPage,
   PlayerStats,
@@ -36,6 +37,7 @@ import {
 } from "./fixture-players";
 import {
   leagueMoves,
+  pendingMoves,
   playerPage,
   scoringWeeks,
   snakeDraft,
@@ -154,6 +156,10 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
       teamNumber(query.teamKey);
     }
     return leagueMoves(leagueKey, query, this.today());
+  }
+
+  async getPendingMoves(leagueKey: string, teamKey: string): Promise<PendingMoves> {
+    return pendingMoves(leagueKey, teamNumber(teamKey), this.today());
   }
 
   async getDraft(leagueKey: string): Promise<Draft> {

@@ -29,6 +29,7 @@ export type {
   RosterSlot,
   RosterSlotKind,
   TeamMoves,
+  TradeReview,
   WaiverRules,
 } from "./league-rules";
 export {

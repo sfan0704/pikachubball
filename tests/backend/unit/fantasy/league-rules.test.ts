@@ -28,6 +28,7 @@ describe("league rules from the season standings response", () => {
       weeklyAddCap: 4,
       waivers: { type: "FR", days: 1, usesFaab: true },
       tradeDeadline: "2026-03-05",
+      tradeReview: { by: "vote", days: 2 },
       playoffStartWeek: 20,
       playoffTeams: 8,
       draftType: "auction",
@@ -90,6 +91,8 @@ describe("league rules from the season standings response", () => {
       "waiver_time",
       "uses_faab",
       "trade_end_date",
+      "trade_ratify_type",
+      "trade_reject_time",
       "playoff_start_week",
       "num_playoff_teams",
       "is_auction_draft",
@@ -103,6 +106,7 @@ describe("league rules from the season standings response", () => {
       weeklyAddCap: null,
       waivers: { type: null, days: null, usesFaab: null },
       tradeDeadline: null,
+      tradeReview: { by: null, days: null },
       playoffStartWeek: null,
       playoffTeams: null,
       draftType: null,
@@ -121,6 +125,20 @@ describe("league rules from the season standings response", () => {
 
     expect(other).toMatchObject({ playoffStartWeek: null, playoffTeams: null, draftType: "snake" });
     expect(other.teams.every((team) => team.faabLeft === null)).toBe(true);
+  });
+
+  it("tells a commissioner's review, no review, and a review code it doesn't know", () => {
+    const reviewer = (code: string) => {
+      const response = fixture("league-season");
+      settingsOf(response).trade_ratify_type = code;
+      return parseLeagueRules(response, FETCHED_AT).tradeReview.by;
+    };
+
+    expect([reviewer("commish"), reviewer("none"), reviewer("panel")]).toEqual([
+      "commissioner",
+      "none",
+      null,
+    ]);
   });
 
   it("refuses roster slots it can't read", () => {
