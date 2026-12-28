@@ -77,3 +77,4 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-12-27 · Projection tools: a ratio with zero projected attempts is null with `no-projected-attempts`; descriptions explain Basketball Monster's injury words, full lines for Questionable players, started games and restOfWeek · FAN-203
 - 2026-12-28 · Projection snapshots checked every 10 minutes instead of about 40 times a day, because GitHub skipped most of the first half-hourly scheduled runs · FAN-191
 - 2026-12-28 · Projection snapshots are started by a Supabase `pg_cron` timer every 10 minutes (`request_projection_check()` through `pg_net`), with `PROJECTIONS_TRIGGER_SECRET` kept only in Vault and Vercel, because GitHub ran almost none of its scheduled runs; the workflow stays for manual runs · FAN-191
+- 2026-12-28 · The *Projections* workflow has no schedule any more, only manual runs; the Supabase timer starts every scheduled check · FAN-191
