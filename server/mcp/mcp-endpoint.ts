@@ -15,6 +15,7 @@ import { listLeaguesTool } from "./tools/list-leagues";
 import { searchPlayersTool } from "./tools/search-players";
 import { getProjectedMatchupTool } from "./tools/get-projected-matchup";
 import { getProjectionsTool } from "./tools/get-projections";
+import { checkProjectionsTool } from "./tools/check-projections";
 
 /** How Pikachu introduces itself to agents. */
 const SERVER_INFO = { name: "pikachu-basketball", version: "1.0.0" } as const;
@@ -50,12 +51,14 @@ export function projectionToolsFor(
     return [];
   }
   const access = { ...projections, userId: request.user.userId };
-  return [getProjectionsTool(access), getProjectedMatchupTool(access)];
+  const tools = [getProjectionsTool(access), getProjectedMatchupTool(access)];
+  return projections.check === null ? tools : [...tools, checkProjectionsTool(projections.check)];
 }
 
 /**
- * The MCP server for one agent request: tools only, all read-only, acting as
- * the request's user. A new one per request, because the endpoint is
+ * The MCP server for one agent request: tools only, acting as the request's
+ * user. All read, except the owner's `check_basketball_monster_projections`, which saves a copy of
+ * their projections file and says so in its hints. A new one per request, because the endpoint is
  * stateless (any instance can answer any call).
  */
 export function createMcpServer(
@@ -71,7 +74,7 @@ export function createMcpServer(
         description: tool.description,
         inputSchema: tool.input,
         annotations: {
-          readOnlyHint: true,
+          readOnlyHint: tool.savesData !== true,
           destructiveHint: false,
           idempotentHint: true,
           openWorldHint: true,

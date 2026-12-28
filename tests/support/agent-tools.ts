@@ -25,6 +25,7 @@ import type {
   StoredYahooToken,
 } from "../../server/storage/yahoo-token-storage";
 import type { Logger } from "../../server/utils/logger";
+import type { ServerDependencies } from "../../server/http/dependencies";
 import { fixedClock } from "./clock";
 import {
   buildTestConfig,
@@ -109,6 +110,8 @@ export interface AgentAppOptions {
   readonly names?: (name: string) => string;
   /** Turns on the Basketball Monster tools for `ownerUserId` (user-1 by default), reading the file through `fetch`. */
   readonly projections?: { readonly fetch: typeof fetch; readonly ownerUserId?: string };
+  /** The check behind `check_basketball_monster_projections`; the tool is listed only with it and `projections`. */
+  readonly projectionCheck?: ServerDependencies["agentProjectionCheck"];
 }
 
 /** The test projections link; the key is made up. */
@@ -194,6 +197,7 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
     createDailyStatsSource: ({ yahooClient, logger }) =>
       new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
     basketballMonster: projectionsWiring(options, clock),
+    agentProjectionCheck: options.projectionCheck ?? null,
   });
   const app = createApp(dependencies);
   app.use(createAppErrorHandler(dependencies));

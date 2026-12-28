@@ -68,7 +68,7 @@ describe("createServerDependencies", () => {
     const dependencies = createServerDependencies(
       buildTestConfig({ projectionsTriggerSecret: secret })
     );
-    await expect(dependencies.checkWorkflowToken(secret)).resolves.toBeUndefined();
+    await expect(dependencies.checkTriggerSecret(secret)).resolves.toBeUndefined();
   });
 
   it("builds the projections collector only with the owner's link and the recorder connection", () => {

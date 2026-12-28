@@ -90,8 +90,9 @@ export function buildTestDependencies(
     },
     revokeYahooGrant: async () => false,
     projectionCollector: null,
-    checkWorkflowToken: async () => {
-      throw new Error("checkWorkflowToken was not provided by this test");
+    agentProjectionCheck: null,
+    checkTriggerSecret: async () => {
+      throw new Error("checkTriggerSecret was not provided by this test");
     },
     createDailyStatsSource: null,
     projectionSource: null,

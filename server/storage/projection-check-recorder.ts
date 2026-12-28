@@ -2,10 +2,13 @@ import pg from "pg";
 import { z } from "zod";
 import type {
   ProjectionCheck,
+  ProjectionCheckClaims,
   ProjectionCheckRecorder,
   RecordedOutcome,
 } from "../services/projection-collector";
 import { SUPABASE_ROOT_CA } from "./supabase-root-ca";
+
+const claimSchema = z.object({ claimed: z.boolean() });
 
 const recordedOutcomeSchema = z.object({
   outcome: z.enum(["saved", "unchanged", "link_rejected", "unavailable", "format_rejected"]),
@@ -41,18 +44,35 @@ export function connectAsRecorder(connectionString: string): ConnectRecorder {
 
 /**
  * Records checks through `record_projection_check`, which compares the hash
- * with the owner's latest snapshot and saves the file only when it changed.
- * One connection per check: the job runs about 144 times a day.
+ * with the owner's latest snapshot and saves the file only when it changed,
+ * and claims agent-started checks through `claim_agent_projection_check`. One
+ * connection per call: a few hundred a day at most.
  */
-export class PostgresProjectionCheckRecorder implements ProjectionCheckRecorder {
+export class PostgresProjectionCheckRecorder
+  implements ProjectionCheckRecorder, ProjectionCheckClaims
+{
   constructor(private readonly connect: ConnectRecorder) {}
+
+  /** Claims the owner's agent's next check; false when its last one was too recent. */
+  async claimAgentCheck(ownerId: string, minIntervalMs: number): Promise<boolean> {
+    const client = await this.connect();
+    try {
+      const result = await client.query(
+        `select public.claim_agent_projection_check($1, $2, $3) as claimed`,
+        [ownerId, "basketball-monster-daily", Math.round(minIntervalMs / 1000)]
+      );
+      return claimSchema.parse(result.rows[0]).claimed;
+    } finally {
+      await client.end();
+    }
+  }
 
   /** Records one check and returns what the database did with it. */
   async record(check: ProjectionCheck): Promise<RecordedOutcome> {
     const client = await this.connect();
     try {
       const result = await client.query(
-        `select public.record_projection_check($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) as outcome`,
+        `select public.record_projection_check($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) as outcome`,
         [
           check.ownerId,
           check.source,
@@ -64,6 +84,7 @@ export class PostgresProjectionCheckRecorder implements ProjectionCheckRecorder 
           check.file?.rowCount ?? null,
           check.file?.header ?? null,
           check.file?.bodyGzip ?? null,
+          check.startedBy,
         ]
       );
       return recordedOutcomeSchema.parse(result.rows[0]).outcome;
