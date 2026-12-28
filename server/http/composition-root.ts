@@ -30,6 +30,7 @@ import {
   PostgresProjectionCheckRecorder,
 } from "../storage/projection-check-recorder";
 import { createWorkflowTokenCheck, githubActionsKeys } from "./auth/github-actions-token";
+import { acceptTriggerSecret } from "./auth/trigger-secret";
 import type { Features } from "../../shared/api/account";
 
 /** What the Yahoo daily-stats source gets from each request. */
@@ -113,6 +114,16 @@ function projectionCollectorWiring(config: AppConfig, clock: Clock, logger: Logg
   });
 }
 
+function projectionTriggerWiring(config: AppConfig, clock: Clock, logger: Logger) {
+  if (config.projectionsTriggerProblem !== null) {
+    logger.warn(`Projections trigger secret is ignored: ${config.projectionsTriggerProblem}.`);
+  }
+  return acceptTriggerSecret(
+    config.projectionsTriggerSecret,
+    createWorkflowTokenCheck(githubActionsKeys(), config.auth.appOrigin, clock)
+  );
+}
+
 /**
  * The one place that turns configuration into concrete collaborators.
  * Everything below receives what it needs through these dependencies.
@@ -135,7 +146,7 @@ export function createServerDependencies(
     ...dailyStatsWiring(config, clock),
     basketballMonster: basketballMonsterWiring(config, clock, logger),
     projectionCollector: projectionCollectorWiring(config, clock, logger),
-    checkWorkflowToken: createWorkflowTokenCheck(githubActionsKeys(), config.auth.appOrigin, clock),
+    checkWorkflowToken: projectionTriggerWiring(config, clock, logger),
     createSupabaseClient: (req: Request, res: Response): SupabaseClient =>
       createSupabaseRequestClient(req, res, config.auth),
     createAgentSupabaseClient: (accessToken) =>

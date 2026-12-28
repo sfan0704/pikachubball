@@ -94,6 +94,13 @@ export interface AppConfig {
   readonly projectionsRecorderDatabaseUrl: string | null;
   /** Why the recorder connection was set but left off; logged once at startup, never with its value. */
   readonly projectionsRecorderProblem: string | null;
+  /**
+   * The shared secret the Supabase timer sends to start a projections check.
+   * Null leaves only the GitHub workflow able to start one.
+   */
+  readonly projectionsTriggerSecret: string | null;
+  /** Why the trigger secret was set but ignored; logged once at startup, never with its value. */
+  readonly projectionsTriggerProblem: string | null;
 }
 
 const hexKey = z
@@ -136,6 +143,8 @@ const environmentSchema = z.object({
   BBM_PROJECTIONS_URL: optionalTrimmed,
   // Never echoed either: it holds the recorder role's password.
   PROJECTIONS_RECORDER_DATABASE_URL: optionalTrimmed,
+  // Never echoed: it starts a projections check.
+  PROJECTIONS_TRIGGER_SECRET: optionalTrimmed,
   YAHOO_PROVIDER_REDIRECT_URI: z
     .string()
     .url()
@@ -311,6 +320,24 @@ function projectionsRecorder(
     : off(problem);
 }
 
+/**
+ * The Supabase timer's secret: at least 32 URL-safe characters, so it can't be
+ * guessed and travels in a header unchanged. Anything else is ignored with a reason.
+ */
+function projectionsTrigger(
+  values: z.infer<typeof environmentSchema>
+): Pick<AppConfig, "projectionsTriggerSecret" | "projectionsTriggerProblem"> {
+  const value = values.PROJECTIONS_TRIGGER_SECRET;
+  if (value === null || /^[A-Za-z0-9_-]{32,}$/.test(value)) {
+    return { projectionsTriggerSecret: value, projectionsTriggerProblem: null };
+  }
+  return {
+    projectionsTriggerSecret: null,
+    projectionsTriggerProblem:
+      "PROJECTIONS_TRIGGER_SECRET must be at least 32 letters, digits, '-' or '_'",
+  };
+}
+
 /** Local mode's daily-stats source: the fixture unless the load test asks for the stand-in. */
 function localDailyStats(values: z.infer<typeof environmentSchema>): AppConfig["localDailyStats"] {
   if (!values.LOCAL_STACK) {
@@ -376,5 +403,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     basketballMonster: projections.config,
     basketballMonsterProblem: projections.problem,
     ...projectionsRecorder(values),
+    ...projectionsTrigger(values),
   };
 }

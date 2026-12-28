@@ -53,6 +53,24 @@ describe("createServerDependencies", () => {
     warn.mockRestore();
   });
 
+  it("warns once when the trigger secret is set but ignored", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    createServerDependencies(
+      buildTestConfig({ projectionsTriggerProblem: "PROJECTIONS_TRIGGER_SECRET must be longer" })
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("Projections trigger secret is ignored");
+    warn.mockRestore();
+  });
+
+  it("lets the configured trigger secret start a projections check", async () => {
+    const secret = "made-up-trigger-secret-0123456789abcdef";
+    const dependencies = createServerDependencies(
+      buildTestConfig({ projectionsTriggerSecret: secret })
+    );
+    await expect(dependencies.checkWorkflowToken(secret)).resolves.toBeUndefined();
+  });
+
   it("builds the projections collector only with the owner's link and the recorder connection", () => {
     const basketballMonster = {
       ownerUserId: "4f6c2a1e-8b3d-4e5f-9a0b-1c2d3e4f5a6b",
