@@ -5,6 +5,7 @@ import {
   addDays,
   biggestMovers,
   checkGaps,
+  diffLabel,
   datesFrom,
   daysBetween,
   easternDayOf,
@@ -13,6 +14,7 @@ import {
   projectionChanges,
   tipOffTimings,
   type CheckGap,
+  type DiffLabel,
   type GameTiming,
   type Move,
   type PlayerChange,
@@ -125,6 +127,7 @@ function changeOut(change: ProjectionChange) {
   const updateHead = {
     ...head,
     ...(change.kind === "undated" ? { previousSlate: change.previousSlate } : {}),
+    label: diffLabel(diff),
     playersChanged: diff.changed.length,
   };
   return {
@@ -176,6 +179,17 @@ function countOutcomes(checks: readonly TimelineCheck[]): Record<string, number>
   return counts;
 }
 
+/** A day's same-slate updates counted by label: news, a shift in other stats only, or none. */
+function countLabels(changes: readonly ProjectionChange[]): Record<DiffLabel, number> {
+  const counts: Record<DiffLabel, number> = { news: 0, shift: 0, none: 0 };
+  for (const { kind, diff } of changes) {
+    if ((kind === "update" || kind === "undated") && diff !== null) {
+      counts[diffLabel(diff)] += 1;
+    }
+  }
+  return counts;
+}
+
 /** The day a gap is listed under: the day it starts on (a missing stretch whole, even past midnight). */
 function gapDay(gap: CheckGap): string {
   return easternDayOf(gap.kind === "failed" ? gap.at : gap.from);
@@ -201,6 +215,7 @@ function dayOut(date: string, history: ChangeHistory) {
     date,
     checks: { total: checks.length, byOutcome: countOutcomes(checks) },
     updates: changes.filter((change) => change.kind !== "new-slate").length,
+    updatesByLabel: countLabels(changes),
     slateSwitches: changes
       .filter((change) => change.kind === "new-slate")
       .map((change) => ({
@@ -212,7 +227,7 @@ function dayOut(date: string, history: ChangeHistory) {
       .filter((gap) => gapDay(gap) === date || (gapDay(gap) < date && date === history.firstDay))
       .map(gapOut),
     games: history.timings.filter((timing) => timing.date === date).map(gameOut),
-    mostChanged: mostChangedPlayers(changes),
+    mostNews: mostChangedPlayers(changes),
     changes: history.detail === "summary" ? changes.map(changeLine) : changes.map(changeOut),
   };
 }
@@ -314,9 +329,12 @@ export const getProjectionChangesTool = defineTool({
     "(minutesBeforeTipOff) and how many came after; and changes, each change seen that day with its " +
     "window (from the last check that read the file to the check that saw it, US Eastern " +
     "times), the slate (the night its games are on), and for an update the players added, " +
-    "removed and changed. detail summary (the default) gives each change as one line (window, kind, " +
-    "players changed, injury changes, added, removed, and the biggest points move, else minutes) and " +
-    "mostChanged, the 5 players changed in the most updates that day; detail players " +
+    "removed and changed. Each update is labelled news (a player's minutes, injury status or " +
+    "opponent moved, or a player was added or removed), shift (only other stats moved: the file " +
+    "often swings a whole team's stats 2-3% back and forth, which is not news) or none; " +
+    "updatesByLabel counts them per day, and mostNews lists the 5 players with news in the most " +
+    "updates. detail summary (the default) gives each change as one line (window, label, the news " +
+    "or the teams that shifted, and the biggest points move, else minutes); detail players " +
     `(at most ${MAX_DETAIL_DAYS} days) lists every player added, removed and changed (only the ` +
     "parts that changed, before and after) and the 3 biggest movers per stat. A gap is listed " +
     "once, under the day it starts on, whole even past midnight. The precision is each " +

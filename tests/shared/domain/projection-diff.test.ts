@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   biggestMovers,
+  diffLabel,
+  diffNews,
   diffProjections,
+  hasPlayerNews,
   teamsTouched,
   type ProjectionRow,
 } from "../../../shared/domain";
@@ -130,5 +133,37 @@ describe("teamsTouched", () => {
       row({ bbmId: "4", nbaTeam: "DEN" }),
     ];
     expect([...teamsTouched(diffProjections(before, after))].sort()).toEqual(["BOS", "LAL", "MIA"]);
+  });
+});
+
+describe("diffLabel and diffNews", () => {
+  const other = row({ bbmId: "2", nbaTeam: "NYK", opponent: "BOS" });
+  const base = [row({ bbmId: "1" }), other];
+
+  it("calls a move in other stats only a shift", () => {
+    const next = [row({ bbmId: "1", stats: { "2": 30, "12": 20.5 } }), other];
+    const diff = diffProjections(base, next);
+    expect(diffLabel(diff)).toBe("shift");
+    expect(diffNews(diff)).toEqual({ minutes: 0, injuries: 0, opponents: 0, added: 0, removed: 0 });
+    expect(diff.changed.every(hasPlayerNews)).toBe(false);
+  });
+
+  it("calls minutes, injury, opponent, added and removed news, and counts each", () => {
+    const next = [
+      row({ bbmId: "1", stats: { "2": 0, "12": 0 }, injury: "O" }),
+      row({ bbmId: "3", opponent: "NYK" }),
+    ];
+    const withOpponent = [row({ bbmId: "1", opponent: "NYK" }), other];
+    const diff = diffProjections(base, next);
+    expect(diffLabel(diff)).toBe("news");
+    expect(diffNews(diff)).toEqual({ minutes: 1, injuries: 1, opponents: 0, added: 1, removed: 1 });
+    expect(diff.changed.every(hasPlayerNews)).toBe(true);
+    const opponentDiff = diffProjections(base, withOpponent);
+    expect(diffNews(opponentDiff).opponents).toBe(1);
+    expect(diffLabel(opponentDiff)).toBe("news");
+  });
+
+  it("calls a diff with nothing changed none", () => {
+    expect(diffLabel(diffProjections(base, base))).toBe("none");
   });
 });

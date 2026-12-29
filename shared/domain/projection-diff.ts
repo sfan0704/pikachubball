@@ -161,3 +161,53 @@ export function biggestMovers(
 export function teamsTouched(diff: ProjectionDiff): Set<string> {
   return new Set([...diff.added, ...diff.removed, ...diff.changed].map((player) => player.nbaTeam));
 }
+
+/** Yahoo's stat id for minutes: a minutes move is news, not a team-wide shift. */
+const MINUTES_STAT_ID = "2";
+
+/** How many players' minutes, injury status or opponent moved, and how many joined or left. */
+export interface DiffNews {
+  readonly minutes: number;
+  readonly injuries: number;
+  readonly opponents: number;
+  readonly added: number;
+  readonly removed: number;
+}
+
+/**
+ * What kind of update a diff is: `news` when anyone's minutes, injury status
+ * or opponent moved or someone joined or left; `shift` when only other stats
+ * moved (the file's team-wide 2–3% swings); `none` when nothing the file is
+ * read for changed.
+ */
+export type DiffLabel = "news" | "shift" | "none";
+
+/** Whether this player's own line carries news: minutes, injury status or opponent. */
+export function hasPlayerNews(change: PlayerChange): boolean {
+  return (
+    change.injury !== undefined ||
+    change.opponent !== undefined ||
+    change.stats[MINUTES_STAT_ID] !== undefined
+  );
+}
+
+/** The news in a diff, counted. */
+export function diffNews(diff: ProjectionDiff): DiffNews {
+  const count = (test: (change: PlayerChange) => boolean) => diff.changed.filter(test).length;
+  return {
+    minutes: count((change) => change.stats[MINUTES_STAT_ID] !== undefined),
+    injuries: count((change) => change.injury !== undefined),
+    opponents: count((change) => change.opponent !== undefined),
+    added: diff.added.length,
+    removed: diff.removed.length,
+  };
+}
+
+/** Labels a diff as news, a shift in other stats only, or none. */
+export function diffLabel(diff: ProjectionDiff): DiffLabel {
+  const news = diffNews(diff);
+  if (news.minutes + news.injuries + news.opponents + news.added + news.removed > 0) {
+    return "news";
+  }
+  return diff.changed.length > 0 ? "shift" : "none";
+}
