@@ -43,7 +43,8 @@ select is(
     'connection', jsonb_build_object(
       'access_token_ciphertext', 'v1.a.access', 'refresh_token_ciphertext', 'v1.a.refresh',
       'token_expires_at', 1800000000, 'token_version', 3
-    )
+    ),
+    'features', '[]'::jsonb
   ),
   'a live session gets its identity, its league and its own tokens in one call'
 );
