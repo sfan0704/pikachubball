@@ -47,6 +47,7 @@ function selection(overrides: Partial<Selection>): Selection {
     screen: "league",
     scope: "current",
     day: "today",
+    opponent: null,
     board: DEFAULT_BOARD,
     ...overrides,
   };
@@ -67,6 +68,18 @@ describe("selection paths", () => {
     [
       selection({ screen: "matchup", day: "week", scope: 4 }),
       "/leagues/466.l.1/teams/466.l.1.t.3/matchup/week/4",
+    ],
+    [
+      selection({ screen: "matchup", day: "2026-11-05" }),
+      "/leagues/466.l.1/teams/466.l.1.t.3/matchup/day/2026-11-05",
+    ],
+    [
+      selection({ screen: "matchup", day: "2026-11-05", opponent: "466.l.1.t.8" }),
+      "/leagues/466.l.1/teams/466.l.1.t.3/matchup/day/2026-11-05?vs=466.l.1.t.8",
+    ],
+    [
+      selection({ screen: "matchup", day: "week", scope: 4, opponent: "466.l.1.t.8" }),
+      "/leagues/466.l.1/teams/466.l.1.t.3/matchup/week/4?vs=466.l.1.t.8",
     ],
     [selection({ screen: "players" }), "/leagues/466.l.1/teams/466.l.1.t.3/players"],
     [
@@ -113,6 +126,18 @@ describe("selection paths", () => {
     ).toEqual(DEFAULT_BOARD);
   });
 
+  it("reads a past date and a picked opponent", () => {
+    expect(
+      parseSelectionPath("/leagues/466.l.1/teams/466.l.1.t.3/matchup/day/2026-11-05?vs=466.l.1.t.8")
+    ).toMatchObject({ screen: "matchup", day: "2026-11-05", opponent: "466.l.1.t.8" });
+  });
+
+  it("reads an empty vs as Yahoo's opponent", () => {
+    expect(
+      parseSelectionPath("/leagues/466.l.1/teams/466.l.1.t.3/matchup/today?vs=")?.opponent
+    ).toBeNull();
+  });
+
   it("ignores a trailing slash", () => {
     expect(parseSelectionPath("/leagues/466.l.1/teams/466.l.1.t.3/matchup/today/")?.day).toBe(
       "today"
@@ -133,6 +158,12 @@ describe("selection paths", () => {
     "/leagues/a/teams/b/matchup/week/season",
     "/leagues/a/teams/b/matchup/week/0",
     "/leagues/a/teams/b/matchup/week/4/extra",
+    "/leagues/a/teams/b/matchup/day",
+    "/leagues/a/teams/b/matchup/day/2026-02-30",
+    "/leagues/a/teams/b/matchup/day/2026-11-5",
+    "/leagues/a/teams/b/matchup/day/today",
+    "/leagues/a/teams/b/matchup/day/2026-11-05/extra",
+    "/leagues/a/teams/b/matchup/today/2026-11-05",
     "/leagues/a/teams/b/players/1",
     "/leagues/a/teams/b/season/1",
   ])("does not read %s as a selection", (path) => {
@@ -259,6 +290,17 @@ describe("changing the selection", () => {
   it("resets League's board in another league, where the category may not exist", () => {
     const next = applyChange(selection({ board }), { leagueKey: OLD.leagueKey }, [CURRENT, OLD]);
     expect(next).toMatchObject({ teamKey: OLD.teamKey, board: DEFAULT_BOARD });
+  });
+
+  it("drops a picked opponent in another league, whose teams are all different", () => {
+    const picked = selection({ screen: "matchup", opponent: "466.l.1.t.8" });
+    expect(applyChange(picked, { leagueKey: OLD.leagueKey }, [CURRENT, OLD]).opponent).toBeNull();
+  });
+
+  it("keeps a picked opponent when the day changes, and clears it when asked", () => {
+    const picked = selection({ screen: "matchup", opponent: "466.l.1.t.8" });
+    expect(applyChange(picked, { day: "2026-11-05" }, [CURRENT]).opponent).toBe("466.l.1.t.8");
+    expect(applyChange(picked, { opponent: null }, [CURRENT]).opponent).toBeNull();
   });
 
   it("opens League's board on Standings from the tab bar", () => {

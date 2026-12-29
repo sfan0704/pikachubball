@@ -84,7 +84,11 @@ export function playerCards(
   });
 }
 
-/** The opponent shown: the one the user picked, else Yahoo's, else the first other team on a bye. */
+/**
+ * The opponent shown: the one the user picked when it is another team in the
+ * league, else Yahoo's, else the first other team on a bye. A picked team from
+ * a link is used before the table arrives, so both rosters load at once.
+ */
 export function shownOpponent(
   table: TeamTable | undefined,
   teamKey: string,
@@ -94,8 +98,12 @@ export function shownOpponent(
     return { opponentKey: picked, realOpponentKey: null };
   }
   const realOpponentKey = opponentOf(table, teamKey);
-  const fallback = table.teams.find((team) => team.teamKey !== teamKey)?.teamKey ?? null;
-  return { opponentKey: picked ?? realOpponentKey ?? fallback, realOpponentKey };
+  const others = table.teams.filter((team) => team.teamKey !== teamKey);
+  const pickedTeam = others.find((team) => team.teamKey === picked)?.teamKey;
+  return {
+    opponentKey: pickedTeam ?? realOpponentKey ?? others.at(0)?.teamKey ?? null,
+    realOpponentKey,
+  };
 }
 
 /** Until the league's table loads, its categories aren't known. */

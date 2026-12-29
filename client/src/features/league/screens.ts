@@ -3,10 +3,14 @@ import type { Features } from "@shared/api/account";
 /** The three daily-stats screens; League holds the rankings and the views built on them. */
 export type Screen = "matchup" | "players" | "league";
 
-/** Which day Matchup shows. */
+/** The Matchup periods named by a word; any other day is named by its date. */
 export const MATCHUP_DAYS = ["today", "yesterday", "week"] as const;
 
-export type MatchupDay = (typeof MATCHUP_DAYS)[number];
+/** A US Eastern calendar date, for example "2026-11-05". */
+export type IsoDate = `${number}-${number}-${number}`;
+
+/** Which day Matchup shows: today, yesterday, the week, or one past date. */
+export type MatchupDay = (typeof MATCHUP_DAYS)[number] | IsoDate;
 
 /** The screens this server has wired, in navigation order. League is always there. */
 export function availableScreens(features: Features): readonly Screen[] {
@@ -27,11 +31,4 @@ export const SCREEN_LABELS: Readonly<Record<Screen, string>> = {
   matchup: "Matchup",
   players: "Players",
   league: "League",
-};
-
-/** The Matchup day names as the day bar shows them. */
-export const DAY_LABELS: Readonly<Record<MatchupDay, string>> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  week: "Week",
 };

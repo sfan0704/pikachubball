@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLeagueScope, useRetryFailedLeagueTables } from "@/api/hooks";
 import { useWeeks } from "@/api/daily-stats-hooks";
 import { weekFor, weekLabel } from "@/features/daily-stats/week-board";
+import { shownDate, weekOfDate } from "@/features/daily-stats/matchup-period";
 import { ShellSlot } from "@/features/shell/shell-slots";
 import { selectionPath, type Selection } from "./selection";
 import { TableBoundary } from "./TableBoundary";
@@ -100,13 +101,19 @@ function LeagueScreen({ selection, onSelect, onPickLeague, query, myTeamKey }: L
   );
 }
 
-/** The header's period for Matchup and Players: the week shown, as "Week 3 · Nov 2–8". */
+/**
+ * The header's period for Matchup and Players: the week shown, as "Week 3 ·
+ * Nov 2–8". A Matchup day shows the week holding that day.
+ */
 function WeekContext({ selection }: { selection: Selection }) {
-  const now = useNow();
-  const weeks = useWeeks(selection.leagueKey);
-  const scope =
-    selection.screen === "matchup" && selection.day === "week" ? selection.scope : "current";
-  const week = weeks.data ? weekFor(weeks.data.weeks, scope, nbaDateOf(now)) : undefined;
+  const today = nbaDateOf(useNow());
+  const weeks = useWeeks(selection.leagueKey).data?.weeks;
+  const date = selection.screen === "matchup" ? shownDate(selection.day, today) : today;
+  const week = !weeks
+    ? undefined
+    : date === null
+      ? weekFor(weeks, selection.scope, today)
+      : weekOfDate(weeks, date);
   return week ? <ShellSlot name="context">{weekLabel(week)}</ShellSlot> : null;
 }
 

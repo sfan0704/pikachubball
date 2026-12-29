@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { LeagueScope } from "@shared/api/league-scope";
 import type { DailyPlayer } from "@shared/api/daily-stats-values";
 import {
   closestLostCategory,
@@ -31,6 +32,13 @@ interface MatchupDayBoardProps {
   teamKey: string;
   /** The US Eastern date the player columns show. */
   date: string;
+  /** The week holding the date: "current" for this week, else its number. */
+  scope: LeagueScope;
+  /** The totals grid's title: "Week to date" this week, "Week 4 total" for a finished one. */
+  totalsTitle: string;
+  /** The opponent the user picked, from the URL, or null for Yahoo's. */
+  pickedOpponent: string | null;
+  onPickOpponent: (teamKey: string) => void;
   isToday: boolean;
   /** How the date reads on screen, for example "Today" or "Wed, Nov 11". */
   dateLabel: string;
@@ -42,7 +50,7 @@ interface MatchupDayBoardProps {
   openPlayer: DailyPlayer | null;
   /** Whether the player details stay open in a panel beside the columns (lg) rather than a sheet. */
   showPanel: boolean;
-  /** The Yesterday / Today / Week bar, which sticks with the score card. */
+  /** The period control, which sticks with the score card. */
   dayBar: ReactNode;
 }
 
@@ -52,10 +60,10 @@ function playerKeysOf(...days: ReturnType<typeof useTeamDay>[]): string[] {
 }
 
 /** The board's datasets and the opponent and category on show. */
-function useMatchupDay(leagueKey: string, teamKey: string, date: string) {
-  const [pickedOpponent, setPickedOpponent] = useState<string | null>(null);
+function useMatchupDay(props: MatchupDayBoardProps) {
+  const { leagueKey, teamKey, date, scope, pickedOpponent } = props;
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
-  const table = useLeagueScope(leagueKey, "current");
+  const table = useLeagueScope(leagueKey, scope);
   const { opponentKey, realOpponentKey } = shownOpponent(table.data, teamKey, pickedOpponent);
   const myDay = useTeamDay(leagueKey, teamKey, date);
   const theirDay = useTeamDay(leagueKey, opponentKey, date);
@@ -86,10 +94,7 @@ function useMatchupDay(leagueKey: string, teamKey: string, date: string) {
     theirCards: theirDay.data ? playerCards(theirDay.data, logs.data, season.data, categories) : [],
     queries: [table, myDay, theirDay, logs, season],
     pickCategory: setPickedCategory,
-    pickOpponent: (key: string) => {
-      setPickedOpponent(key);
-      setPickedCategory(null);
-    },
+    pickOpponent: props.onPickOpponent,
   };
 }
 
@@ -206,13 +211,13 @@ function panelPlayer(
 }
 
 /**
- * Matchup on one day: the sticky score card and day bar, the week's totals
+ * Matchup on one day: the sticky score card and period control, the week's totals
  * grid against the chosen opponent, then both rosters' cards for the date in
  * the selected category. Each dataset loads and fails on its own.
  */
 export function MatchupDayBoard(props: MatchupDayBoardProps) {
   const { leagueKey, teamKey, date, now, onPickLeague, dayBar, showPanel } = props;
-  const board = useMatchupDay(leagueKey, teamKey, date);
+  const board = useMatchupDay(props);
   const { me, opponent, comparison } = board;
   const picked = showPanel ? panelPlayer(board, props.openPlayer, board.category) : null;
   return (
@@ -239,7 +244,7 @@ export function MatchupDayBoard(props: MatchupDayBoardProps) {
         {me && opponent && comparison && board.category && (
           <BoardCard
             label="Team totals"
-            title="Week to date"
+            title={props.totalsTitle}
             hint="Tap a category to compare below"
           >
             <TotalsGrid

@@ -61,7 +61,8 @@ function Router() {
       <Route path="/leagues/:leagueKey/teams/:teamKey/matchup/:day">
         <ProtectedRoute component={LeaguePage} />
       </Route>
-      <Route path="/leagues/:leagueKey/teams/:teamKey/matchup/week/:week">
+      {/* `week/<n>` for a past week, `day/<date>` for a past day. */}
+      <Route path="/leagues/:leagueKey/teams/:teamKey/matchup/:period/:detail">
         <ProtectedRoute component={LeaguePage} />
       </Route>
       <Route path="/">

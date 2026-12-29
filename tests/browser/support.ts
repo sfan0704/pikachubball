@@ -181,3 +181,21 @@ export async function boxOf(locator: Locator) {
   }
   return found;
 }
+
+/** The opponent Matchup shows: the team in the second player column. */
+export async function shownOpponentKey(page: Page): Promise<string> {
+  const column = page.getByTestId(/^column-/).nth(1);
+  const testId = await column.getAttribute("data-testid");
+  if (testId === null) {
+    throw new Error("Matchup shows no opponent column.");
+  }
+  return testId.replace(/^column-/, "");
+}
+
+/** Picks a team by name in Matchup's opponent control; the list closes on picking. */
+export async function pickOpponent(page: Page, teamName: string): Promise<void> {
+  await page.getByTestId("opponent-button").click();
+  const list = page.getByRole("dialog", { name: "Compare with" });
+  await list.getByRole("button", { name: new RegExp(`^${teamName}\\b`) }).click();
+  await expect(list).toHaveCount(0);
+}

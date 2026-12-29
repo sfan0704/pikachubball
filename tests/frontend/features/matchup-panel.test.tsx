@@ -53,6 +53,10 @@ function Board({ showPanel, opened = null }: { showPanel: boolean; opened?: Dail
       leagueKey={LEAGUE}
       teamKey={ME}
       date={TODAY}
+      scope="current"
+      totalsTitle="Week to date"
+      pickedOpponent={null}
+      onPickOpponent={vi.fn()}
       isToday
       dateLabel="Today"
       now={Date.parse(AT)}

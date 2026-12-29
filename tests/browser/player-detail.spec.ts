@@ -72,10 +72,7 @@ test("shows no game today for a player whose team is off", PHONE, async ({ page 
 
 test("never shows the injury tag on yesterday's view", PHONE, async ({ page }) => {
   await signIn(page, "a", "Matchup");
-  await page
-    .getByRole("navigation", { name: "Day" })
-    .getByRole("link", { name: "Yesterday" })
-    .click();
+  await page.getByRole("link", { name: "Previous day" }).click();
 
   const roster = page.getByTestId(MY_COLUMN);
   await expect(roster.getByRole("listitem")).toHaveCount(13);

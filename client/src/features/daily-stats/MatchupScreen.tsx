@@ -1,92 +1,66 @@
 import { useState, type ReactNode } from "react";
 import type { WeeksResponse } from "@shared/api/daily-stats";
 import type { DailyPlayer } from "@shared/api/daily-stats-values";
-import { addDays, nbaDateOf } from "@shared/domain";
+import { nbaDateOf } from "@shared/domain";
 import { useLocation } from "wouter";
 import { useWeeks } from "@/api/daily-stats-hooks";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { DAY_LABELS, type MatchupDay } from "@/features/league/screens";
 import { selectionPath, type Selection } from "@/features/league/selection";
 import { useNow } from "@/features/league/useNow";
 import { DatasetState } from "./DatasetState";
-import { LinkBar } from "./LinkBar";
+import { boardDateLabel, dateProblem, shownDate, weekOfDate } from "./matchup-period";
 import { MatchupDayBoard } from "./MatchupDayBoard";
 import { MatchupTop } from "./MatchupTop";
 import { MatchupWeekBoard } from "./MatchupWeekBoard";
-import { weekFor, weekLabel, type ScoringWeek } from "./week-board";
+import { PeriodControl } from "./PeriodControl";
 import { PlayerDetailSheet } from "./PlayerDetailSheet";
-
-/** The day bar reads in time order. */
-const DAY_ORDER: readonly MatchupDay[] = ["yesterday", "today", "week"];
+import { weekFor } from "./week-board";
 
 interface MatchupScreenProps {
   selection: Selection;
   onPickLeague: () => void;
 }
 
-/** A US Eastern date as the viewer reads it, for example "Wed, Nov 11". */
-function formatDate(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
+type Weeks = WeeksResponse["weeks"];
 
-interface WeekViewProps {
+/** What every view of the screen shares: the period control and how to pick an opponent. */
+interface ViewProps {
   selection: Selection;
-  weeks: WeeksResponse["weeks"];
+  /** The season's scoring weeks, or undefined while they load (only Today shows meanwhile). */
+  weeks: Weeks | undefined;
   today: string;
   now: number;
   onPickLeague: () => void;
-  dayBar: ReactNode;
+  periodControl: ReactNode;
+  onPickOpponent: (teamKey: string) => void;
 }
 
-/** The week picker: weeks that have started, newest first. Each choice is a URL. */
-function WeekPicker({
-  selection,
-  weeks,
-  shown,
-  current,
-  today,
-}: {
-  selection: Selection;
-  weeks: WeeksResponse["weeks"];
-  shown: ScoringWeek | undefined;
-  current: ScoringWeek | undefined;
-  today: string;
-}) {
-  const [, navigate] = useLocation();
-  const started = weeks.filter((week) => week.start <= today).reverse();
-  const pick = (value: string) => {
-    const week = Number(value);
-    navigate(selectionPath({ ...selection, scope: week === current?.week ? "current" : week }));
-  };
+/** The period control's place while the weeks load, so the sticky block keeps its height. */
+function PeriodLoading() {
   return (
-    <div className="flex items-center justify-end">
-      <label htmlFor="matchup-week" className="sr-only">
-        Week
-      </label>
-      <select
-        id="matchup-week"
-        value={shown?.week ?? ""}
-        onChange={(event) => pick(event.target.value)}
-        className="min-h-[34px] max-w-full rounded-[10px] border border-[#D1D5DB] bg-white px-2 text-[13px] font-semibold text-[#15181D] dark:border-border dark:bg-background dark:text-foreground"
-      >
-        {shown === undefined && <option value="">Pick a week</option>}
-        {started.map((week) => (
-          <option key={week.week} value={week.week}>
-            {weekLabel(week)}
-          </option>
-        ))}
-      </select>
+    <div
+      className="h-[86px] animate-pulse rounded-[10px] bg-[#E5E7EB] lg:h-9 dark:bg-muted"
+      role="status"
+      aria-label="Loading"
+    />
+  );
+}
+
+/** The sticky block and a message where a board would be, for a day or week that has none. */
+function NoBoard({ periodControl, message }: { periodControl: ReactNode; message: string }) {
+  return (
+    <div className="space-y-5">
+      <MatchupTop>{periodControl}</MatchupTop>
+      <p className="text-sm text-muted-foreground" role="status" data-testid="matchup-week">
+        {message}
+      </p>
     </div>
   );
 }
 
-/** The Week view: the chosen week's board, or the day bar, picker and why there is none. */
-function WeekView({ selection, weeks, today, now, onPickLeague, dayBar }: WeekViewProps) {
+/** The Week view: the chosen week's board, or why there is none. */
+function WeekView(props: ViewProps & { weeks: Weeks }) {
+  const { selection, weeks, today } = props;
   const current = weekFor(weeks, "current", today);
   const shown = weekFor(weeks, selection.scope, today);
   const missing =
@@ -97,109 +71,130 @@ function WeekView({ selection, weeks, today, now, onPickLeague, dayBar }: WeekVi
       : shown.start > today
         ? `Week ${shown.week} hasn't started.`
         : null;
-  const picker = (
-    <WeekPicker
-      selection={selection}
-      weeks={weeks}
-      shown={missing === null ? shown : undefined}
-      current={current}
-      today={today}
-    />
-  );
   if (missing !== null || shown === undefined) {
-    return (
-      <div className="space-y-5">
-        <MatchupTop>{dayBar}</MatchupTop>
-        {picker}
-        <p className="text-sm text-muted-foreground" role="status" data-testid="matchup-week">
-          {missing}
-        </p>
-      </div>
-    );
+    return <NoBoard periodControl={props.periodControl} message={missing ?? ""} />;
   }
   return (
     <MatchupWeekBoard
-      key={shown.week}
+      key={`${shown.week}|${selection.opponent}`}
       leagueKey={selection.leagueKey}
       teamKey={selection.teamKey}
       week={shown}
       isCurrentWeek={shown.week === current?.week}
       today={today}
-      now={now}
-      onPickLeague={onPickLeague}
-      dayBar={dayBar}
-      weekPicker={picker}
+      now={props.now}
+      onPickLeague={props.onPickLeague}
+      dayBar={props.periodControl}
+      pickedOpponent={selection.opponent}
+      onPickOpponent={props.onPickOpponent}
     />
   );
 }
 
-/** Yesterday, Today and Week as links; as wide as the screen on a phone, a fixed width from lg. */
-function DayBar({ selection }: { selection: Selection }) {
+interface DayViewProps extends ViewProps {
+  date: string;
+  openPlayer: DailyPlayer | null;
+  onOpenPlayer: (player: DailyPlayer) => void;
+  showPanel: boolean;
+}
+
+/** Which table a date's board reads, and its totals title; null when the date has no board. */
+function dayWeek(weeks: Weeks | undefined, date: string, today: string) {
+  // Today is always in the current week's table, so its board needn't wait for the weeks.
+  if (date === today && weeks === undefined) {
+    return { scope: "current", totalsTitle: "Week to date" } as const;
+  }
+  const week =
+    weeks && dateProblem(weeks, date, today) === null ? weekOfDate(weeks, date) : undefined;
+  if (weeks === undefined || week === undefined) {
+    return null;
+  }
+  const isCurrentWeek = week.week === weekOfDate(weeks, today)?.week;
+  return isCurrentWeek
+    ? ({ scope: "current", totalsTitle: "Week to date" } as const)
+    : { scope: week.week, totalsTitle: `Week ${week.week} total` };
+}
+
+/** The Day view: one date's board in the week holding it, or why there is none. */
+function DayView(props: DayViewProps) {
+  const { selection, weeks, today, date } = props;
+  const shown = dayWeek(weeks, date, today);
+  if (shown === null) {
+    const problem = weeks ? dateProblem(weeks, date, today) : null;
+    return problem === null ? (
+      <MatchupTop>{props.periodControl}</MatchupTop>
+    ) : (
+      <NoBoard periodControl={props.periodControl} message={problem} />
+    );
+  }
   return (
-    <div className="lg:w-[420px]">
-      <LinkBar
-        label="Day"
-        testId="matchup-days"
-        items={DAY_ORDER.map((item) => ({
-          key: item,
-          label: DAY_LABELS[item],
-          href: selectionPath({ ...selection, day: item }),
-          current: item === selection.day,
-        }))}
-      />
-    </div>
+    <MatchupDayBoard
+      key={`${date}|${selection.opponent}`}
+      leagueKey={selection.leagueKey}
+      teamKey={selection.teamKey}
+      date={date}
+      scope={shown.scope}
+      totalsTitle={shown.totalsTitle}
+      isToday={date === today}
+      dateLabel={boardDateLabel(date, today)}
+      now={props.now}
+      onPickLeague={props.onPickLeague}
+      onOpenPlayer={props.onOpenPlayer}
+      openPlayer={props.openPlayer}
+      showPanel={props.showPanel}
+      dayBar={props.periodControl}
+      pickedOpponent={selection.opponent}
+      onPickOpponent={props.onPickOpponent}
+    />
   );
 }
 
-/** Matchup: the board for Today or Yesterday, or the week, each with the day bar in its sticky top. */
+/**
+ * Matchup: one day's board or one week's, under the period control. The day,
+ * week and a picked opponent are all in the URL, so stepping keeps the opponent.
+ */
 export function MatchupScreen({ selection, onPickLeague }: MatchupScreenProps) {
   const now = useNow();
   const today = nbaDateOf(now);
-  const { leagueKey, teamKey, day } = selection;
-  const weeks = useWeeks(day === "week" ? leagueKey : null);
-  const date = day === "today" ? today : addDays(today, -1);
+  const [, navigate] = useLocation();
+  const weeks = useWeeks(selection.leagueKey);
+  const date = shownDate(selection.day, today);
   const [openPlayer, setOpenPlayer] = useState<DailyPlayer | null>(null);
   const breakpoint = useBreakpoint();
-  const dayBar = <DayBar selection={selection} />;
+  const view: ViewProps = {
+    selection,
+    weeks: weeks.data?.weeks,
+    today,
+    now,
+    onPickLeague,
+    periodControl: (
+      <DatasetState query={weeks} onPickLeague={onPickLeague} loading={<PeriodLoading />}>
+        {(data) => <PeriodControl selection={selection} weeks={data.weeks} today={today} />}
+      </DatasetState>
+    ),
+    onPickOpponent: (teamKey) => navigate(selectionPath({ ...selection, opponent: teamKey })),
+  };
   return (
     <div>
-      {day !== "week" ? (
-        <MatchupDayBoard
-          leagueKey={leagueKey}
-          teamKey={teamKey}
+      {date !== null ? (
+        <DayView
+          {...view}
           date={date}
-          isToday={day === "today"}
-          dateLabel={day === "today" ? "Today" : formatDate(date)}
-          now={now}
-          onPickLeague={onPickLeague}
-          onOpenPlayer={setOpenPlayer}
           openPlayer={openPlayer}
+          onOpenPlayer={setOpenPlayer}
           showPanel={breakpoint === "lg"}
-          dayBar={dayBar}
         />
-      ) : weeks.data ? (
-        <WeekView
-          selection={selection}
-          weeks={weeks.data.weeks}
-          today={today}
-          now={now}
-          onPickLeague={onPickLeague}
-          dayBar={dayBar}
-        />
+      ) : view.weeks ? (
+        <WeekView {...view} weeks={view.weeks} />
       ) : (
-        <div className="space-y-5">
-          <MatchupTop>{dayBar}</MatchupTop>
-          <DatasetState query={weeks} onPickLeague={onPickLeague}>
-            {() => null}
-          </DatasetState>
-        </div>
+        <MatchupTop>{view.periodControl}</MatchupTop>
       )}
       {/* From lg the day board shows the details in its panel instead. */}
       <PlayerDetailSheet
-        leagueKey={leagueKey}
+        leagueKey={selection.leagueKey}
         player={breakpoint === "lg" ? null : openPlayer}
         side={breakpoint === "phone" ? "bottom" : "right"}
-        viewDate={day === "week" ? today : date}
+        viewDate={date ?? today}
         onClose={() => setOpenPlayer(null)}
         onPickLeague={onPickLeague}
       />
