@@ -2,7 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
-- 2026-12-29 · `search_players` `rankPeriod`: the whole pool in Yahoo's rank order over the last 7 or 30 days (`sort_type=lastweek|lastmonth`), agent tools only · FAN-213 (PR pending)
+- 2026-12-29 · `search_players` `rankPeriod`: the whole pool in Yahoo's rank order over the last 7 or 30 days (`sort_type=lastweek|lastmonth`), agent tools only · FAN-213 (PR #291)
 - 2026-12-29 · Feature access: `feature_access`, `app_admins` and `admin_activity` (no access rules, functions only), the `require_app_admin()` guard and five admin functions, and `features` in `load_request_access`; the admin is added only by runbook SQL. Nothing is checked yet (FAN-211) · FAN-209 (PR pending)
 - 2026-12-27 · Agents connect with a setup prompt the user pastes into the agent; the address and steps move under Advanced setup. The consent page shows Pikachu's name and icon and the signed-in Yahoo account · FAN-180 (PR pending)
 - 2026-11-21 · Leaving doesn't sign back in as the same Yahoo account: sign-in sends `prompt=login`, and disconnect ends the session like account deletion; both removals report their result on the sign-in page · FAN-160 (PR pending)
