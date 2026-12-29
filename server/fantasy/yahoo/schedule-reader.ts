@@ -21,7 +21,8 @@ const leagueDateSchema = z.object({
   }),
 });
 
-function schedulePage(leagueKey: string, start: number): string {
+/** One page of the league's rostered players (`status=T`) with each one's game log. */
+export function rosteredPlayersPage(leagueKey: string, start: number): string {
   return `/league/${leagueKey}/players;status=T;start=${start};count=${PLAYER_KEYS_PER_CALL};out=game_log`;
 }
 
@@ -36,7 +37,7 @@ export async function readSchedule(
   requests: DailyStatsRequests,
   leagueKey: string
 ): Promise<Schedule> {
-  const firstPage = await requests.get("schedule", schedulePage(leagueKey, 0));
+  const firstPage = await requests.get("schedule", rosteredPlayersPage(leagueKey, 0));
   const leagueDate = parseYahoo(leagueDateSchema, firstPage).fantasy_content.league[0].current_date;
   const byTeam = new Map<string, GameLogPlayer>();
   let body = firstPage;
@@ -51,7 +52,10 @@ export async function readSchedule(
     if (done || page === MAX_SCHEDULE_PAGES) {
       break;
     }
-    body = await requests.get("schedule", schedulePage(leagueKey, page * PLAYER_KEYS_PER_CALL));
+    body = await requests.get(
+      "schedule",
+      rosteredPlayersPage(leagueKey, page * PLAYER_KEYS_PER_CALL)
+    );
   }
   return { teams: teamGames([...byTeam.values()], addDays(leagueDate, -1)) };
 }

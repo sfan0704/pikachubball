@@ -79,6 +79,9 @@ function contextWithLogs() {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
+    projectionHistory: () => {
+      throw new Error("not used");
+    },
   };
   return { context, getGameLogs };
 }

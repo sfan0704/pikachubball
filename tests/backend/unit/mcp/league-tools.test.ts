@@ -55,6 +55,9 @@ function contextWith(options: {
     },
     dailyStats: () => ({ storage, clock, source: (options.source ?? {}) as DailyStatsSource }),
     today: () => "2026-01-15",
+    projectionHistory: () => {
+      throw new Error("not used");
+    },
   };
 }
 

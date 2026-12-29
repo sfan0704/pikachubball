@@ -4,6 +4,7 @@ import type { AppConfig } from "../config/config";
 import type { Logger } from "../utils/logger";
 import type { YahooClientCreator } from "./request-context";
 import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
+import type { ProjectionHistory } from "../storage/projection-history";
 import type { Clock } from "../utils/clock";
 import type { FantasyDataSource } from "../fantasy/fantasy-data-source";
 import type { YahooClientProvider } from "./request-context";
@@ -31,6 +32,8 @@ export interface ServerDependencies {
   createAgentSupabaseClient(accessToken: string): SupabaseClient;
   /** The agent grants of the user a browser client is signed in as. */
   createAgentGrants(client: SupabaseClient): AgentGrants;
+  /** The projection history an agent token's client reads; only the owner's has rows. */
+  createProjectionHistory(client: SupabaseClient): ProjectionHistory;
   /** Owner-scoped storage for one signed-in user. */
   createOwnerStorage(client: SupabaseClient, ownerId: string): OwnerScopedStorage;
   /** A Yahoo API client for one user, reading tokens from their storage; `onRequest` runs for each HTTP attempt. */

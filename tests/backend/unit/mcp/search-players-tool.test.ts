@@ -121,6 +121,9 @@ function contextWith(weeks: { week: number; start: string; end: string }[]) {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
+    projectionHistory: () => {
+      throw new Error("not used");
+    },
   };
   return { context, listPlayers, getPlayerStats, getGameLogs };
 }

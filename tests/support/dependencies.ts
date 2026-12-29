@@ -88,6 +88,14 @@ export function buildTestDependencies(
     createOwnerStorage: () => {
       throw new Error("createOwnerStorage was not provided by this test");
     },
+    createProjectionHistory: () => ({
+      readChecks: async () => {
+        throw new Error("readChecks was not provided by this test");
+      },
+      readSnapshots: async () => {
+        throw new Error("readSnapshots was not provided by this test");
+      },
+    }),
     revokeYahooGrant: async () => false,
     projectionCollector: null,
     agentProjectionCheck: null,

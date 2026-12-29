@@ -51,6 +51,11 @@ export function getGameLogs(access: DailyStatsAccess, key: string, players: read
   return readInLeague(access, key, (source) => source.getGameLogs(key, players));
 }
 
+/** D3 for every player rostered in the league now. */
+export function getRosteredGameLogs(access: DailyStatsAccess, key: string) {
+  return readInLeague(access, key, (source) => source.getRosteredGameLogs(key));
+}
+
 /** D4: the listed players' totals for a period. */
 export function getPlayerStats(
   access: DailyStatsAccess,

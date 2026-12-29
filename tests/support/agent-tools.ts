@@ -112,6 +112,8 @@ export interface AgentAppOptions {
   readonly projections?: { readonly fetch: typeof fetch; readonly ownerUserId?: string };
   /** The check behind `check_basketball_monster_projections`; the tool is listed only with it and `projections`. */
   readonly projectionCheck?: ServerDependencies["agentProjectionCheck"];
+  /** The owner's saved projection history, as the agent token's client reads it. */
+  readonly projectionHistory?: ServerDependencies["createProjectionHistory"];
 }
 
 /** The test projections link; the key is made up. */
@@ -198,6 +200,7 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
       new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
     basketballMonster: projectionsWiring(options, clock),
     agentProjectionCheck: options.projectionCheck ?? null,
+    ...(options.projectionHistory ? { createProjectionHistory: options.projectionHistory } : {}),
   });
   const app = createApp(dependencies);
   app.use(createAppErrorHandler(dependencies));

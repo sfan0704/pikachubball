@@ -68,6 +68,9 @@ function context(): ToolContext {
     leagues: {} as ToolContext["leagues"],
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
+    projectionHistory: () => {
+      throw new Error("not used");
+    },
   };
 }
 

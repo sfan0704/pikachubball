@@ -1,4 +1,7 @@
-import type { BasketballMonsterSource } from "../fantasy/basketball-monster/basketball-monster-source";
+import type {
+  BasketballMonsterSource,
+  DailyProjection,
+} from "../fantasy/basketball-monster/basketball-monster-source";
 import { NAME_OVERRIDES } from "../fantasy/basketball-monster/name-overrides";
 import {
   ProjectionIndex,
@@ -45,4 +48,16 @@ export async function projectPlayers(
       teamInFile: index.hasTeam(player.nbaTeam),
     })),
   };
+}
+
+/**
+ * Finds players in one saved projections file; the index is built once, so
+ * a report can match every rostered player against the same file cheaply.
+ */
+export function projectionMatcher(
+  projections: readonly DailyProjection[],
+  overrides: Readonly<Record<string, string>> = NAME_OVERRIDES
+): (player: AskedPlayer) => ProjectionMatch {
+  const index = new ProjectionIndex(projections, overrides);
+  return (player) => index.match(player);
 }

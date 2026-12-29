@@ -167,3 +167,6 @@ export class SupabaseProjectionHistory {
     };
   }
 }
+
+/** What the report tools read the owner's history through. */
+export type ProjectionHistory = Pick<SupabaseProjectionHistory, "readChecks" | "readSnapshots">;

@@ -36,6 +36,9 @@ function contextWith(draft: Draft) {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-01-15",
+    projectionHistory: () => {
+      throw new Error("not used");
+    },
   };
   return { context, getSeason, getPlayerNames };
 }

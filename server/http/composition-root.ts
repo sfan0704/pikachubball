@@ -26,6 +26,7 @@ import {
 } from "../fantasy/basketball-monster/http-basketball-monster-source";
 import { ProjectionCollector } from "../services/projection-collector";
 import { AgentProjectionCheck } from "../services/agent-projection-check";
+import { SupabaseProjectionHistory } from "../storage/projection-history";
 import {
   connectAsRecorder,
   PostgresProjectionCheckRecorder,
@@ -161,6 +162,7 @@ export function createServerDependencies(
     createAgentSupabaseClient: (accessToken) =>
       createSupabaseBearerClient(accessToken, config.auth),
     createAgentGrants: createSupabaseAgentGrants,
+    createProjectionHistory: (client) => new SupabaseProjectionHistory(client),
     createOwnerStorage: (client, ownerId) => createSupabaseOwnerStorage(client, ownerId, cipher),
     revokeYahooGrant: (refreshToken) =>
       revokeYahooToken(

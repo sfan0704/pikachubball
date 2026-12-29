@@ -56,6 +56,9 @@ function contextWith(pending: Omit<PendingMoves, "teamKey">, tradeReview: TradeR
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-01-15",
+    projectionHistory: () => {
+      throw new Error("not used");
+    },
   };
   return { context, getPendingMoves };
 }

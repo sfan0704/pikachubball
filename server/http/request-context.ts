@@ -4,6 +4,7 @@ import type { FailureLogFields } from "./failure-log-fields";
 import type { YahooSessionIdentity } from "./auth/supabase-auth";
 import type { YahooApiClient } from "../fantasy/yahoo/yahoo-api-client";
 import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
+import type { ProjectionHistory } from "../storage/projection-history";
 import type { Clock } from "../utils/clock";
 import type { Logger } from "../utils/logger";
 
@@ -25,6 +26,8 @@ export interface RequestContext extends RequestScope {
   readonly clock: Clock;
   /** The OAuth client of the agent making this request; null for the browser. */
   readonly agentClientId: string | null;
+  /** The owner's projection history as this agent token reads it; null for the browser. */
+  readonly projectionHistory: ProjectionHistory | null;
   /** The request's one Yahoo client, created on first use so a request that never calls Yahoo never reads tokens. */
   yahooClient(): Promise<YahooApiClient>;
 }
@@ -63,6 +66,8 @@ export function createRequestContext(options: {
   createYahooClient: YahooClientCreator;
   /** Set only by the agent sign-in check. */
   agentClientId?: string;
+  /** Set only by the agent sign-in check. */
+  projectionHistory?: ProjectionHistory;
 }): RequestContext {
   const { scope, user, storage, clock, createYahooClient } = options;
   let client: Promise<YahooApiClient> | undefined;
@@ -72,6 +77,7 @@ export function createRequestContext(options: {
     storage,
     clock,
     agentClientId: options.agentClientId ?? null,
+    projectionHistory: options.projectionHistory ?? null,
     yahooClient: () => {
       client ??= createYahooClient(user.userId, storage, () => {
         scope.yahooCalls.count += 1;

@@ -158,3 +158,19 @@ export { familyNameOf, normalizeNbaTeam, normalizePlayerName } from "./player-na
 export { addTotals, projectedTotals } from "./projected-totals";
 export type { SlateDate, SlateMatchup, TeamGameDates } from "./slate-date";
 export { slateDateOf } from "./slate-date";
+export type { Baselines } from "./projection-baselines";
+export { baselinesBefore, RECENT_GAMES } from "./projection-baselines";
+export type {
+  BaselineComparison,
+  CategoryAccuracy,
+  GamePrediction,
+  JudgedGame,
+  ProjectedGameLine,
+  ProjectionAccuracy,
+  SatOutGame,
+  SatOutRate,
+  StatAccuracy,
+  UnprojectedGame,
+  UnprojectedReason,
+} from "./projection-accuracy";
+export { judgeProjections, SMALL_SAMPLE_GAMES } from "./projection-accuracy";
