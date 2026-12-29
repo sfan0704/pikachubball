@@ -5,9 +5,10 @@ Yahoo opens a new fantasy season each autumn with new league keys. The app picks
 1. Sign in with the owner's account and open the league picker.
 2. Confirm the new season's leagues are listed and the previous season's leagues show as finished (or are gone).
 3. Open a new-season league and check that its standings and matchup load.
-4. In the Supabase SQL editor, confirm the stored pairs match what the picker shows:
+4. In the Supabase SQL editor, confirm the owner's stored leagues match what the picker shows:
    ```sql
-   select league_key, team_key from public.fantasy_memberships order by league_key;
+   select league_key, team_key, season, status from public.user_leagues
+   where owner_id = '<owner user id>' order by season desc, league_key;
    ```
    A league Yahoo no longer lists must not remain.
 5. Re-check the Yahoo app registration from the [infrastructure inventory](../reference/infrastructure-inventory.md): app IDs, redirect URIs and scopes still match, and the app still has Fantasy read access.

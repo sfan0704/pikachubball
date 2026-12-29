@@ -18,8 +18,16 @@ with relations as (
     -- Event-trigger functions here (such as rls_auto_enable) come from the
     -- platform; no migration of ours creates one.
     and p.prorettype <> 'event_trigger'::regtype
+), default_privileges as (
+  -- What postgres's new objects in public get (supabase/roles.sql), so a
+  -- loosened default in production shows up before it reaches a new object.
+  select d.defaclobjtype as "objectType",
+    coalesce((select jsonb_agg(a::text order by a::text) from unnest(d.defaclacl) a), '[]'::jsonb) as acl
+  from pg_default_acl d
+  where d.defaclrole = 'postgres'::regrole and d.defaclnamespace = 'public'::regnamespace
 )
 select encode(sha256(convert_to(jsonb_build_object(
+  'defaultPrivileges', coalesce((select jsonb_agg(to_jsonb(p) order by p."objectType") from default_privileges p), '[]'::jsonb),
   'relations', coalesce((select jsonb_agg(to_jsonb(r) - 'oid' order by r.relname) from relations r), '[]'::jsonb),
   'columns', coalesce((select jsonb_agg(jsonb_build_object(
     'table', r.relname, 'name', a.attname, 'position', a.attnum,

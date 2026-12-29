@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(11);
+select plan(10);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, created_at, updated_at
@@ -28,11 +28,10 @@ select ok((select 1) = 1, 'the maintenance role can run the keep-alive query');
 select is((select count(*)::integer from public.user_leagues), 0, 'it reads no leagues');
 select is((select count(*)::integer from public.user_preferences), 0, 'it reads no preferences');
 select is((select count(*)::integer from public.yahoo_connections), 0, 'it reads no Yahoo connections');
-select is((select count(*)::integer from public.fantasy_memberships), 0, 'it reads no memberships');
 
 select lives_ok(
-  $$lock table public.user_leagues, public.user_preferences, public.yahoo_connections,
-    public.fantasy_memberships in access share mode$$,
+  $$lock table public.user_leagues, public.user_preferences, public.yahoo_connections
+    in access share mode$$,
   'it can take the locks a schema dump takes'
 );
 

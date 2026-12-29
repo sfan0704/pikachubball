@@ -219,8 +219,10 @@ function checkKeys(values: z.infer<typeof environmentSchema>, production: boolea
       "Invalid configuration: ENCRYPTION_KEY_PREVIOUS needs ENCRYPTION_KEY_VERSION of 2 or more"
     );
   }
+  // A legacy eyJ… key can be the service-role key, which the server must never
+  // hold; production's legacy keys are disabled, so only the new format is valid.
   const key = values.SUPABASE_PUBLISHABLE_KEY;
-  if (production && !key.startsWith("sb_publishable_") && !key.startsWith("eyJ")) {
+  if (production && !key.startsWith("sb_publishable_")) {
     throw new Error("Invalid configuration: SUPABASE_PUBLISHABLE_KEY has an unsupported format");
   }
 }

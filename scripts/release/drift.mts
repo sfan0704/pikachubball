@@ -105,6 +105,8 @@ export function writeReplayStack(
   const wanted = new Set(versions);
   const chosen = migrationFiles.filter((name) => wanted.has(name.split("_")[0] ?? ""));
   if (chosen.length !== wanted.size) throw new Error("A recorded migration has no file");
+  // Production's default privileges, applied before the migrations as in every local stack.
+  copyFileSync(join(ws.root, "supabase", "roles.sql"), join(target, "roles.sql"));
   for (const name of chosen) {
     copyFileSync(join(ws.root, "supabase", "migrations", name), join(target, "migrations", name));
   }

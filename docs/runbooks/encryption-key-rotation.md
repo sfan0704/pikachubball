@@ -2,7 +2,7 @@
 
 Stored Yahoo tokens are encrypted with `ENCRYPTION_KEY`. Each row records the key version it was written with. Rotation raises the version by one: the old key becomes `ENCRYPTION_KEY_PREVIOUS`, new writes use the new key, and each token moves to the new key at its next refresh. Only the current key and the one before it are held at a time.
 
-Use it on a schedule, and immediately if a key may have leaked.
+Rotate once a year, in December (the first is due December 2027, FAN-215), and immediately if a key may have leaked. Each rotation tickets the next one.
 
 ## Rotate
 

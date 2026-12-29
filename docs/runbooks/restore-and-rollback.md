@@ -17,7 +17,7 @@ Supabase Free has no backups, and the app is designed so none are needed:
 | Lost | Recovery |
 | --- | --- |
 | Yahoo tokens | The user signs in again. |
-| League list (`fantasy_memberships`) | Fetched again from Yahoo on the user's next visit. |
+| League list (`user_leagues`) | Fetched again from Yahoo on the user's next visit. |
 | Preferences | The user chooses their league again. |
 | Whole database or project | Create a project, apply `supabase/migrations` in order (`supabase db push`), recreate the `yahoo` provider ([runbook](yahoo-sign-in-provider.md)), update `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, redeploy. Every user signs in again. |
 

@@ -124,6 +124,7 @@ describe("the replay stack", () => {
     root = mkdtempSync(join(tmpdir(), "replay-"));
     mkdirSync(join(root, "supabase", "migrations"), { recursive: true });
     writeFileSync(join(root, "supabase", "config.toml"), 'project_id = "pikachubball"\n');
+    writeFileSync(join(root, "supabase", "roles.sql"), "-- defaults\n");
     for (const name of ["20261019000000_baseline.sql", "20261101000000_next.sql"]) {
       writeFileSync(join(root, "supabase", "migrations", name), `-- ${name}\n`);
     }
@@ -139,6 +140,7 @@ describe("the replay stack", () => {
     expect(readFileSync(join(workdir, "supabase", "config.toml"), "utf8")).toContain(
       `project_id = "${ws.projectId}"`
     );
+    expect(readFileSync(join(workdir, "supabase", "roles.sql"), "utf8")).toBe("-- defaults\n");
   });
 
   it("refuses a recorded version with no migration file", () => {

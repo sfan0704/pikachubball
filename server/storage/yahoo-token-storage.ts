@@ -27,11 +27,6 @@ export interface YahooConnectionInput extends YahooTokenInput {
   email: string | null;
 }
 
-export interface FantasyMembership {
-  leagueKey: string;
-  teamKey: string;
-}
-
 /** What a request's opening database call proves about the signed-in caller. */
 export interface RequestAccess {
   /** The `sub` of the caller's Yahoo sign-in identity. */
@@ -47,8 +42,6 @@ export interface OwnerScopedStorage extends YahooTokenStorage {
    */
   openRequest(leagueKey: string | null): Promise<RequestAccess>;
   saveYahooConnection(connection: YahooConnectionInput): Promise<StoredYahooToken>;
-  replaceFantasyMemberships(memberships: FantasyMembership[]): Promise<void>;
-  ownsFantasyResource(leagueKey: string, teamKey?: string): Promise<boolean>;
   /** Deletes the signed-in user's account and everything stored for it. */
   deleteAccount(): Promise<void>;
   /** The user's saved choices; empty choices when none were ever saved. */

@@ -69,11 +69,14 @@ select ok(
 select set_config('request.jwt.claims', '{"sub":"23f99d06-30ff-4767-8c41-21510b7fd5d0"}', true);
 select is(public.load_request_access('466.l.1'), '{"active": false}'::jsonb, 'absent session identifier fails closed');
 
--- A disconnected Yahoo account: the session is live, the tokens and leagues are gone.
+-- A live session whose tokens and leagues are gone.
+reset role;
+delete from public.yahoo_connections where owner_id = '23f99d06-30ff-4767-8c41-21510b7fd5d0';
+delete from public.user_leagues where owner_id = '23f99d06-30ff-4767-8c41-21510b7fd5d0';
+set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"23f99d06-30ff-4767-8c41-21510b7fd5d0","session_id":"5161f00d-25bf-4cd8-92c6-0f3c325af11b"}', true);
-select public.disconnect_yahoo();
-select ok(public.load_request_access(null) -> 'connection' = 'null'::jsonb, 'a disconnected account has no tokens');
-select is(public.load_request_access('466.l.1') ->> 'owns_league', 'false', 'a disconnected account has no leagues');
+select ok(public.load_request_access(null) -> 'connection' = 'null'::jsonb, 'an account without stored tokens gets none');
+select is(public.load_request_access('466.l.1') ->> 'owns_league', 'false', 'an account without stored leagues owns none');
 
 -- Logout deletes the session; copied claims for it get nothing back (CAR-132).
 reset role;
