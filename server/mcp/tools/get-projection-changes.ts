@@ -26,6 +26,7 @@ import { requireAgentLeague } from "../agent-access";
 import { defineTool, type ToolContext } from "../agent-tool";
 import { PROJECTION_SOURCE } from "../projection-values";
 import { withSource } from "../tool-values";
+import { changeLine, mostChangedPlayers, tidy } from "./projection-change-summary";
 import { readAllChecks, readAllSnapshots, slateSchedule } from "./projection-history-reads";
 
 /** The most days one call covers: with the day before it, a read stays within the history's 31 days. */
@@ -84,8 +85,17 @@ function named({ name, nbaTeam }: ProjectionPlayer) {
   return { name, nbaTeam };
 }
 
+function tidyOrNull(value: number | null): number | null {
+  return value === null ? null : tidy(value);
+}
+
 function statsOut(stats: PlayerChange["stats"]): Record<string, Move<number | null>> {
-  return Object.fromEntries(Object.entries(stats).map(([id, move]) => [statName(id), move]));
+  return Object.fromEntries(
+    Object.entries(stats).map(([id, { from, to }]) => [
+      statName(id),
+      { from: tidyOrNull(from), to: tidyOrNull(to) },
+    ])
+  );
 }
 
 function playerOut(change: PlayerChange) {
@@ -97,8 +107,8 @@ function playerOut(change: PlayerChange) {
   };
 }
 
-/** One change: its window in US Eastern time, and for a same-slate update, who moved and by how much. */
-function changeOut(change: ProjectionChange, detail: Detail) {
+/** One change in full: its window in US Eastern time, and for a same-slate update, who moved and by how much. */
+function changeOut(change: ProjectionChange) {
   const window = {
     from: easternOrNull(change.windowStart),
     to: eastern(change.seenAt),
@@ -117,20 +127,6 @@ function changeOut(change: ProjectionChange, detail: Detail) {
     ...(change.kind === "undated" ? { previousSlate: change.previousSlate } : {}),
     playersChanged: diff.changed.length,
   };
-  if (detail === "summary") {
-    return {
-      ...updateHead,
-      added: diff.added.length,
-      removed: diff.removed.length,
-      injuryChanges: diff.changed.filter((player) => player.injury !== undefined).length,
-      biggestMover: Object.fromEntries(
-        Object.entries(biggestMovers(diff.changed, 1)).map(([id, [top]]) => [
-          statName(id),
-          top === undefined ? null : `${top.name} (${top.nbaTeam}) ${top.from} → ${top.to}`,
-        ])
-      ),
-    };
-  }
   return {
     ...updateHead,
     added: diff.added.map(named),
@@ -139,7 +135,12 @@ function changeOut(change: ProjectionChange, detail: Detail) {
     biggestMovers: Object.fromEntries(
       Object.entries(biggestMovers(diff.changed, MOVERS_PER_STAT)).map(([id, movers]) => [
         statName(id),
-        movers.map(({ name, nbaTeam, from, to }) => ({ name, nbaTeam, from, to })),
+        movers.map(({ name, nbaTeam, from, to }) => ({
+          name,
+          nbaTeam,
+          from: tidy(from),
+          to: tidy(to),
+        })),
       ])
     ),
   };
@@ -211,7 +212,8 @@ function dayOut(date: string, history: ChangeHistory) {
       .filter((gap) => gapDay(gap) === date || (gapDay(gap) < date && date === history.firstDay))
       .map(gapOut),
     games: history.timings.filter((timing) => timing.date === date).map(gameOut),
-    changes: changes.map((change) => changeOut(change, history.detail)),
+    mostChanged: mostChangedPlayers(changes),
+    changes: history.detail === "summary" ? changes.map(changeLine) : changes.map(changeOut),
   };
 }
 
@@ -291,7 +293,7 @@ async function report(
     to,
     detail: input.detail,
     precision:
-      "A change happened somewhere in its window, not at its end: window.minutes is the precision. " +
+      "A change happened somewhere in its window, not at its end: the window's minutes are the precision. " +
       `Checks run every 10 to 30 minutes; a stretch over ${MAX_CHECK_INTERVAL_MINUTES} minutes with none is a gap`,
     days,
   });
@@ -312,8 +314,9 @@ export const getProjectionChangesTool = defineTool({
     "(minutesBeforeTipOff) and how many came after; and changes, each change seen that day with its " +
     "window (from the last check that read the file to the check that saw it, US Eastern " +
     "times), the slate (the night its games are on), and for an update the players added, " +
-    "removed and changed. detail summary (the default) gives an update's counts (playersChanged, " +
-    "added, removed, injuryChanges) and each stat's biggest mover as one line; detail players " +
+    "removed and changed. detail summary (the default) gives each change as one line (window, kind, " +
+    "players changed, injury changes, added, removed, and the biggest points move, else minutes) and " +
+    "mostChanged, the 5 players changed in the most updates that day; detail players " +
     `(at most ${MAX_DETAIL_DAYS} days) lists every player added, removed and changed (only the ` +
     "parts that changed, before and after) and the 3 biggest movers per stat. A gap is listed " +
     "once, under the day it starts on, whole even past midnight. The precision is each " +
