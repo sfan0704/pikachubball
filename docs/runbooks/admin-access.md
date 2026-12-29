@@ -39,7 +39,7 @@ select
   (select count(*) from public.feature_access where user_id = '<id>') as owner_grants;
 ```
 
-Expect `1` and `1`. **Admin** then appears in the admin's Account menu (sign out and in again if the page was already open).
+Expect `1` and `1`. **Admin** then appears in the admin's Account menu (reload the page if it was already open).
 
 ## Remove
 
