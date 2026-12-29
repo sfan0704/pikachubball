@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2026-12-29 · `search_players` `rankPeriod`: the whole pool in Yahoo's rank order over the last 7 or 30 days (`sort_type=lastweek|lastmonth`), agent tools only · FAN-213 (PR #291)
 - 2026-12-29 · Feature access: `feature_access`, `app_admins` and `admin_activity` (no access rules, functions only), the `require_app_admin()` guard and five admin functions, and `features` in `load_request_access`; the admin is added only by runbook SQL. Nothing is checked yet (FAN-211) · FAN-209 (PR pending)
 - 2026-12-27 · Agents connect with a setup prompt the user pastes into the agent; the address and steps move under Advanced setup. The consent page shows Pikachu's name and icon and the signed-in Yahoo account · FAN-180 (PR pending)
 - 2026-11-21 · Leaving doesn't sign back in as the same Yahoo account: sign-in sends `prompt=login`, and disconnect ends the session like account deletion; both removals report their result on the sign-in page · FAN-160 (PR pending)
@@ -91,4 +92,5 @@ One line per change to [the target state](target-state.md): the date, what chang
 - 2026-12-29 · `get_projection_changes` summarises each update by default (counts and each stat's biggest mover); per-player detail is opt-in for up to 2 days; a gap past midnight is listed once, under the day it starts on; the precision is each window's length · FAN-206
 - 2026-12-29 · `get_standings` returns each team's `managerName` (the first manager's Yahoo nickname, null when hidden); no extra Yahoo call, and it is other people's text under the FAN-188 rules · FAN-207
 - 2026-12-29 · `get_projection_changes` summary gives each change as one line and each day's 5 most often changed players, so a week stays well under 100 KB; projections shown to three decimals · FAN-206
+- 2026-12-29 · `get_projection_changes` labels each update news, shift or none, counts them per day, and lists the players with the most news (`mostNews` replaces `mostChanged`), so the file's team-wide 2–3% swings don't read as news · FAN-212
 - 2026-12-29 · Admin console: `/admin` People and Activity tabs, the Account menu's Admin item (`isAdmin` on `GET /api/me`, from new `is_app_admin()`), `/api/admin` routes over the admin functions (refusals answer `NOT_FOUND`), and `admin_list_people()` returns each account's leagues with its team so the league picker can show nicknames read live from Yahoo · FAN-210

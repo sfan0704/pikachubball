@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { PlayerListResponse } from "../../../../shared/api/daily-stats";
 import { lineOf, measured, missingLine } from "../../../../shared/domain";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
@@ -129,7 +130,14 @@ function contextWith(weeks: { week: number; start: string; end: string }[]) {
 
 const WEEK = [{ week: 4, start: "2026-11-09", end: "2026-11-15" }];
 const search = (args: Json) =>
-  ({ leagueKey: LEAGUE, status: "available", period: "season", sort: "rank", ...args }) as never;
+  ({
+    leagueKey: LEAGUE,
+    status: "available",
+    period: "season",
+    rankPeriod: "season",
+    sort: "rank",
+    ...args,
+  }) as never;
 
 describe("search_players", () => {
   it("tells owners apart and sorts by a category, unknown averages last", async () => {
@@ -215,6 +223,28 @@ describe("search_players", () => {
     const { context, listPlayers } = contextWith(WEEK);
     await searchPlayersTool.run(search({ page: "25:0" }), context);
     expect(listPlayers).toHaveBeenCalledWith(LEAGUE, expect.objectContaining({ start: 25 }));
+  });
+
+  it("orders the pool by Yahoo's season rank unless a recent rank period is asked for", async () => {
+    const { context, listPlayers } = contextWith(WEEK);
+    await searchPlayersTool.run(search({}), context);
+    expect(listPlayers).toHaveBeenLastCalledWith(
+      LEAGUE,
+      expect.objectContaining({ sort: "actualRank", rankPeriod: "season" })
+    );
+
+    await searchPlayersTool.run(search({ rankPeriod: "last30", playsTonight: true }), context);
+    expect(listPlayers).toHaveBeenLastCalledWith(
+      LEAGUE,
+      expect.objectContaining({ sort: "actualRank", rankPeriod: "last30" })
+    );
+  });
+
+  it("offers no last14 rank period, which Yahoo has no ranking for", () => {
+    const input = z.object(searchPlayersTool.input);
+    const base = { leagueKey: LEAGUE };
+    expect(input.safeParse({ ...base, rankPeriod: "last14" }).success).toBe(false);
+    expect(input.parse(base).rankPeriod).toBe("season");
   });
 
   it("sums the last 14 days, ending yesterday, from the game log", async () => {

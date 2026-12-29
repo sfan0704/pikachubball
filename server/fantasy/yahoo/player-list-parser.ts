@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { PLAYER_PAGE_SIZE, type PlayerListQuery } from "../../../shared/api/daily-stats";
+import type { PlayerPage, PlayerPoolQuery } from "../daily-stats-source";
 import {
   dateSchema,
   nbaTeamSchema,
   playerKeySchema,
   teamKeySchema,
 } from "../../../shared/api/daily-stats-values";
-import type { PlayerPage } from "../daily-stats-source";
 import { fragments, indexed, leagueSection, parseYahoo } from "../yahoo-shapes";
+import { YAHOO_PERIOD } from "./player-period-totals";
 
 /*
  * D5: one page of `/league/{L}/players;…;out=ownership,percent_owned,ranks`,
@@ -24,13 +25,18 @@ function plainLetters(text: string): string {
   return text.normalize("NFD").replace(/\p{Mark}/gu, "");
 }
 
-/** The Yahoo path for one page of the player list. */
-export function playerListPath(leagueKey: string, query: PlayerListQuery): string {
+/**
+ * The Yahoo path for one page of the player list. A season ranking sends no
+ * `sort_type`, so the screens' path stays as FAN-149 recorded it.
+ */
+export function playerListPath(leagueKey: string, query: PlayerPoolQuery): string {
+  const period = query.rankPeriod ?? "season";
   const filters = [
     `status=${STATUS[query.status]}`,
     query.position === undefined ? null : `position=${query.position}`,
     query.search === undefined ? null : `search=${encodeURIComponent(plainLetters(query.search))}`,
     `sort=${SORT[query.sort]}`,
+    period === "season" ? null : `sort_type=${YAHOO_PERIOD[period]}`,
     `start=${query.start}`,
     `count=${PLAYER_PAGE_SIZE}`,
     "out=ownership,percent_owned,ranks",

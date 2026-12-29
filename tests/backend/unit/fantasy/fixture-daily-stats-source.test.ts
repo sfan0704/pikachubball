@@ -199,6 +199,27 @@ describe("the fixture daily-stats source", () => {
     expect(overall).not.toEqual(actual);
   });
 
+  it("orders the pool by a recent period's rank, still showing the season rank", async () => {
+    const keysAndRanks = async (rankPeriod: "season" | "last7" | "last30") =>
+      (
+        await source.listPlayers(LEAGUE, {
+          status: "available",
+          sort: "actualRank",
+          rankPeriod,
+          start: 0,
+        })
+      ).players.map((row) => ({ key: row.player.playerKey, rank: row.rank }));
+
+    const season = await keysAndRanks("season");
+    const week = await keysAndRanks("last7");
+    const month = await keysAndRanks("last30");
+
+    expect(week.map(({ key }) => key)).not.toEqual(season.map(({ key }) => key));
+    expect(month.map(({ key }) => key)).not.toEqual(week.map(({ key }) => key));
+    const ranked = month.map(({ rank }) => rank).filter((rank) => rank !== null);
+    expect(ranked).not.toEqual([...ranked].sort((a, b) => a - b));
+  });
+
   it("pages owned players by 25, filtered by position and search", async () => {
     const first = await source.listPlayers(LEAGUE, {
       status: "owned",
