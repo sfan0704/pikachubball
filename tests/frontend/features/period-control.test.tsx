@@ -181,9 +181,7 @@ describe("the opponent control", () => {
     resizeTo(390);
     const onPick = renderCard(8);
     expect(screen.queryByTestId("not-your-matchup")).not.toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: "vs Team 8. Pick another team" })
-    );
+    await userEvent.click(screen.getByRole("button", { name: "vs Team 8. Pick another team" }));
     const list = await screen.findByRole("dialog", { name: "Compare with" });
     const teams = within(list).getAllByRole("button", { name: /^Team/ });
     expect(teams.map((button) => button.textContent)).toEqual([
