@@ -153,9 +153,9 @@ test("changing the day keeps the panel in step with the board", DESKTOP, async (
     .getByRole("button", { name: /Casey Knoll/ })
     .click();
   await expectPanelShows(page, "Casey Knoll");
-  const days = page.getByRole("navigation", { name: "Day" });
+  const days = page.getByRole("navigation", { name: "Day or week" });
 
-  await days.getByRole("link", { name: "Yesterday" }).click();
+  await page.getByRole("link", { name: "Previous day" }).click();
   await expect(page.getByTestId(MY_COLUMN).getByRole("listitem")).toHaveCount(13);
   await expectPanelShows(page, "Casey Knoll");
   await expect(panel(page).getByTestId("injury-tag")).toHaveCount(0);
@@ -199,15 +199,22 @@ test(
 );
 
 test(
-  "from md the opponent picker keeps its own width instead of filling the score card",
+  "from md the opponent control keeps its own width and opens a popover under it",
   DESKTOP,
   async ({ page }) => {
     await signIn(page, "a", "Matchup");
     for (const width of [900, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const picker = await boxOf(page.getByLabel("Opponent"));
-      expect(picker.width, `at ${width}px`).toBeLessThanOrEqual(260);
+      const control = await boxOf(page.getByTestId("opponent-button"));
+      expect(control.width, `at ${width}px`).toBeLessThanOrEqual(260);
     }
+    await page.getByTestId("opponent-button").click();
+    const list = await boxOf(page.getByRole("dialog", { name: "Compare with" }));
+    const control = await boxOf(page.getByTestId("opponent-button"));
+    expect(list.y).toBeGreaterThan(control.y + control.height);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Compare with" })).toHaveCount(0);
+    await expect(page.getByTestId("opponent-button")).toBeFocused();
   }
 );
 

@@ -95,6 +95,7 @@ describe("useLeagueSelection", () => {
       screen: "league",
       scope: 3,
       day: "today",
+      opponent: null,
       board: { view: "standings", sort: "record", category: null },
     });
     expect(location.history).toEqual(["/leagues/454.l.9/teams/454.l.9.t.7/3"]);

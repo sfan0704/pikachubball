@@ -80,6 +80,7 @@ describe("App routing", () => {
     "/leagues/466.l.1/teams/466.l.1.t.1/players",
     "/leagues/466.l.1/teams/466.l.1.t.1/matchup/2026-11-13",
     "/leagues/466.l.1/teams/466.l.1.t.1/matchup/week/3",
+    "/leagues/466.l.1/teams/466.l.1.t.1/matchup/day/2026-11-05",
   ])("shows the league page for a signed-in visitor at %s", (url) => {
     authState.user = signedIn;
 

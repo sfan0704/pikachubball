@@ -26,18 +26,18 @@ test("opens on Matchup and keeps the screen and day through refresh and back", a
   await signIn(page, "a", "Matchup");
   await expect(page.getByTestId("player-columns").getByRole("listitem")).toHaveCount(26);
 
-  const days = page.getByRole("navigation", { name: "Day" });
-  await days.getByRole("link", { name: "Yesterday" }).click();
-  await expect(page).toHaveURL(`${base}/matchup/yesterday`);
+  const period = page.getByTestId("period-label");
+  await page.getByRole("link", { name: "Previous day" }).click();
+  await expect(page).toHaveURL(`${base}/matchup/day/2026-11-10`);
   await page.reload();
-  await expect(days.getByRole("link", { name: "Yesterday" })).toHaveAttribute(
-    "aria-current",
-    "page"
-  );
+  await expect(period).toHaveText("Yesterday · Nov 10");
   await expect(page.getByTestId("player-columns")).toBeVisible();
 
-  await days.getByRole("link", { name: "Week" }).click();
-  await expect(page.getByLabel("Week")).toHaveValue("5");
+  await page
+    .getByRole("navigation", { name: "Day or week" })
+    .getByRole("link", { name: "Week" })
+    .click();
+  await expect(period).toHaveText("Week 5 · Nov 9–15");
 
   await openScreen(page, "Players");
   await expect(page).toHaveURL(`${base}/players`);
@@ -54,11 +54,8 @@ test("opens on Matchup and keeps the screen and day through refresh and back", a
   await page.goBack();
   await expect(page).toHaveURL(`${base}/matchup/week`);
   await page.goBack();
-  await expect(page).toHaveURL(`${base}/matchup/yesterday`);
-  await expect(days.getByRole("link", { name: "Yesterday" })).toHaveAttribute(
-    "aria-current",
-    "page"
-  );
+  await expect(page).toHaveURL(`${base}/matchup/day/2026-11-10`);
+  await expect(period).toHaveText("Yesterday · Nov 10");
 });
 
 test("keeps the selection in the URL: a deep link, another period, and back", async ({ page }) => {

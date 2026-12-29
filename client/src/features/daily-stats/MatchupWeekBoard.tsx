@@ -30,10 +30,11 @@ interface MatchupWeekBoardProps {
   today: string;
   now: number;
   onPickLeague: () => void;
-  /** The Yesterday / Today / Week bar, which sticks with the score card. */
+  /** The period control, which sticks with the score card. */
   dayBar: ReactNode;
-  /** The week picker, under the sticky block. */
-  weekPicker: ReactNode;
+  /** The opponent the user picked, from the URL, or null for Yahoo's. */
+  pickedOpponent: string | null;
+  onPickOpponent: (teamKey: string) => void;
 }
 
 /** A finished week's games are all final; the current week's live state isn't read here. */
@@ -42,8 +43,7 @@ const CURRENT_WEEK_GAMES: readonly [undefined] = [undefined];
 
 /** The board's datasets: the week's table for names and the opponent, and both teams' days. */
 function useMatchupWeek(props: MatchupWeekBoardProps) {
-  const { leagueKey, teamKey, week, isCurrentWeek, today } = props;
-  const [pickedOpponent, setPickedOpponent] = useState<string | null>(null);
+  const { leagueKey, teamKey, week, isCurrentWeek, today, pickedOpponent } = props;
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
   const scope: LeagueScope = isCurrentWeek ? "current" : week.week;
   const table = useLeagueScope(leagueKey, scope);
@@ -78,10 +78,7 @@ function useMatchupWeek(props: MatchupWeekBoardProps) {
       comparison && closestLostCategory(comparison)
     ),
     pickCategory: setPickedCategory,
-    pickOpponent: (key: string) => {
-      setPickedOpponent(key);
-      setPickedCategory(null);
-    },
+    pickOpponent: props.onPickOpponent,
   };
 }
 
@@ -210,14 +207,13 @@ function SideBySide({
 }
 
 /**
- * Matchup over one scoring week: the sticky score card and day bar, the week
- * picker, the score and grid from counted totals only (starting-slot days on
+ * Matchup over one scoring week: the sticky score card and period control, the score and grid from counted totals only (starting-slot days on
  * the roster), then each team's players' weeks side by side. Each team's days
  * load and fail on their own (its earlier days together, today alone), and a
  * failed request shows its error above the days that loaded.
  */
 export function MatchupWeekBoard(props: MatchupWeekBoardProps) {
-  const { teamKey, now, onPickLeague, isCurrentWeek, dayBar, weekPicker } = props;
+  const { teamKey, now, onPickLeague, isCurrentWeek, dayBar } = props;
   const board = useMatchupWeek(props);
   const names = new Map(board.table.data?.teams.map((team) => [team.teamKey, team.teamName]));
   return (
@@ -234,7 +230,6 @@ export function MatchupWeekBoard(props: MatchupWeekBoardProps) {
       <MatchupColumns
         players={<SideBySide board={board} category={board.category} names={names} props={props} />}
       >
-        {weekPicker}
         <CountedGrid
           board={board}
           opponentName={names.get(board.opponentKey ?? "") ?? "Opponent"}

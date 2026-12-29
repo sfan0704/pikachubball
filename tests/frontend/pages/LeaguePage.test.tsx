@@ -160,7 +160,7 @@ describe("LeaguePage", () => {
     expect(await screen.findByTestId("header-context")).toHaveTextContent(/^Week \d+ · /);
 
     await userEvent.click(screen.getByRole("link", { name: "Week" }));
-    expect(await screen.findByLabelText("Week")).toHaveValue("5");
+    expect(await screen.findByTestId("period-label")).toHaveTextContent(/^Week 5 · /);
     expect(await screen.findByTestId(`column-${MY_TEAM}`)).toHaveTextContent("A. Knoll");
 
     await userEvent.click(within(nav).getByRole("link", { name: "Players" }));

@@ -1,7 +1,8 @@
 import { leagueScopeSchema, type LeagueScope } from "@shared/api/league-scope";
 import type { Preferences } from "@shared/api/account";
 import type { UserLeague } from "@shared/api/leagues";
-import { MATCHUP_DAYS, openingScreen, type MatchupDay, type Screen } from "./screens";
+import { dateSchema } from "@shared/api/daily-stats-values";
+import { MATCHUP_DAYS, openingScreen, type IsoDate, type MatchupDay, type Screen } from "./screens";
 import { boardQuery, DEFAULT_BOARD, parseBoard, type LeagueBoardState } from "./league-board-state";
 
 /** What the user is looking at: a league, a team in it, a screen, and that screen's scope or day. */
@@ -13,6 +14,8 @@ export interface Selection {
   readonly scope: LeagueScope;
   /** The Matchup day; other screens keep today. */
   readonly day: MatchupDay;
+  /** The team Matchup compares with when the user picked one, else null for Yahoo's opponent. */
+  readonly opponent: string | null;
   /** League's view, sort and picked category; other screens keep the default. */
   readonly board: LeagueBoardState;
 }
@@ -24,7 +27,8 @@ const PATH = /^\/leagues\/([^/]+)\/teams\/([^/]+)\/(.+?)\/?$/;
 
 /**
  * The URL that holds a selection, so refresh, back and shared links all work:
- * `…/matchup/<day>` (`…/matchup/week/<n>` for a past week), `…/players`, or
+ * `…/matchup/<day>` (`…/matchup/week/<n>` for a past week, `…/matchup/day/<date>`
+ * for a past date, `?vs=<team>` for a picked opponent), `…/players`, or
  * `…/<scope>` for League, as before daily stats, with League's view, sort and
  * category in the query string when they differ from the default.
  */
@@ -34,45 +38,97 @@ export function selectionPath({
   screen,
   scope,
   day,
+  opponent,
   board,
 }: Selection): string {
   const base = `/leagues/${encodeURIComponent(leagueKey)}/teams/${encodeURIComponent(teamKey)}`;
   if (screen === "matchup") {
-    const week = day === "week" && typeof scope === "number" ? `/${scope}` : "";
-    return `${base}/matchup/${day}${week}`;
+    const vs = opponent === null ? "" : `?vs=${encodeURIComponent(opponent)}`;
+    return `${base}/matchup/${matchupPart(day, scope)}${vs}`;
   }
   return screen === "players" ? `${base}/players` : `${base}/${scope}${boardQuery(board)}`;
 }
 
-type ScreenPart = Pick<Selection, "screen" | "scope" | "day" | "board">;
+/** Matchup's part of the path: the day's word, `week/<n>` for a past week or `day/<date>`. */
+function matchupPart(day: MatchupDay, scope: LeagueScope): string {
+  if (day === "week") {
+    return typeof scope === "number" ? `week/${scope}` : "week";
+  }
+  return isIsoDate(day) ? `day/${day}` : day;
+}
 
-/** `<day>`, or `week/<n>` for one scoring week. */
-function parseMatchup(day: string | undefined, week: string | undefined): ScreenPart | null {
+/** Whether a string is a real calendar date written as YYYY-MM-DD. */
+export function isIsoDate(value: string): value is IsoDate {
+  if (!dateSchema.safeParse(value).success) {
+    return false;
+  }
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
+type ScreenPart = Pick<Selection, "screen" | "scope" | "day" | "opponent" | "board">;
+
+/** `<day>`, `week/<n>` for one scoring week, or `day/<date>` for one date; `?vs=` names a picked opponent. */
+function parseMatchup(
+  day: string | undefined,
+  detail: string | undefined,
+  search: string
+): ScreenPart | null {
+  const opponent = new URLSearchParams(search).get("vs") || null;
+  const matchup = (found: MatchupDay, scope: LeagueScope): ScreenPart => ({
+    screen: "matchup",
+    scope,
+    day: found,
+    opponent,
+    board: DEFAULT_BOARD,
+  });
+  if (day === "day") {
+    return detail !== undefined && isIsoDate(detail) ? matchup(detail, "current") : null;
+  }
+  return parseNamedDay(day, detail, matchup);
+}
+
+/** `today`, `yesterday`, `week` or `week/<n>`. */
+function parseNamedDay(
+  day: string | undefined,
+  detail: string | undefined,
+  matchup: (found: MatchupDay, scope: LeagueScope) => ScreenPart
+): ScreenPart | null {
   const found = MATCHUP_DAYS.find((candidate) => candidate === day);
-  if (!found || (week !== undefined && found !== "week")) {
+  if (!found || (detail !== undefined && found !== "week")) {
     return null;
   }
-  const scope = week === undefined ? "current" : leagueScopeSchema.safeParse(week).data;
-  return typeof scope === "number" || scope === "current"
-    ? { screen: "matchup", scope, day: found, board: DEFAULT_BOARD }
-    : null;
+  const scope = detail === undefined ? "current" : leagueScopeSchema.safeParse(detail).data;
+  return typeof scope === "number" || scope === "current" ? matchup(found, scope) : null;
 }
 
 /** The screen, scope and day that the rest of the path names, or null; League's board comes from the query. */
 function parseScreen(rest: string, search: string): ScreenPart | null {
   const [first, second, third, ...extra] = rest.split("/");
   if (first === "matchup") {
-    return extra.length > 0 ? null : parseMatchup(second, third);
+    return extra.length > 0 ? null : parseMatchup(second, third, search);
   }
   if (second !== undefined || third !== undefined) {
     return null;
   }
   if (first === "players") {
-    return { screen: "players", scope: "current", day: "today", board: DEFAULT_BOARD };
+    return {
+      screen: "players",
+      scope: "current",
+      day: "today",
+      opponent: null,
+      board: DEFAULT_BOARD,
+    };
   }
   const scope = leagueScopeSchema.safeParse(first);
   return scope.success
-    ? { screen: "league", scope: scope.data, day: "today", board: parseBoard(search) }
+    ? {
+        screen: "league",
+        scope: scope.data,
+        day: "today",
+        opponent: null,
+        board: parseBoard(search),
+      }
     : null;
 }
 
@@ -123,7 +179,13 @@ function openingScope(screen: Screen): LeagueScope {
 /** Where a visit to a league starts: the opening screen and its period, today. */
 function opening(screens: readonly Screen[]): ScreenPart {
   const screen = openingScreen(screens);
-  return { screen, scope: openingScope(screen), day: "today", board: DEFAULT_BOARD };
+  return {
+    screen,
+    scope: openingScope(screen),
+    day: "today",
+    opponent: null,
+    board: DEFAULT_BOARD,
+  };
 }
 
 /** The selection after opening another screen from the tab bar; League starts on the season standings. */
@@ -147,11 +209,11 @@ export function resolveSelection(
 ): Selection | null {
   const fromUrl = leagues.find((league) => league.leagueKey === requested?.leagueKey);
   if (fromUrl && requested) {
-    const { screen, scope, day, board } = requested;
+    const { screen, scope, day, opponent, board } = requested;
     return {
       leagueKey: fromUrl.leagueKey,
       teamKey: teamIn(fromUrl, requested.teamKey),
-      ...(screens.includes(screen) ? { screen, scope, day, board } : opening(screens)),
+      ...(screens.includes(screen) ? { screen, scope, day, opponent, board } : opening(screens)),
     };
   }
   const saved = leagues.find((league) => league.leagueKey === preferences.selectedLeagueKey);
@@ -169,8 +231,8 @@ export function resolveSelection(
 
 /**
  * The selection after the user changes part of it. Choosing another league
- * moves to the user's own team there and resets League's board, whose picked
- * category may not exist there; otherwise the team stays unless changed.
+ * moves to the user's own team there and resets League's board and Matchup's
+ * opponent, which may not exist there; otherwise the team stays unless changed.
  */
 export function applyChange(
   current: Selection,
@@ -185,6 +247,12 @@ export function applyChange(
     ...change,
     leagueKey,
     board: leagueChanged ? DEFAULT_BOARD : (change.board ?? current.board),
+    // Another league's teams are all different, so a picked opponent can't carry over.
+    opponent: leagueChanged
+      ? null
+      : change.opponent === undefined
+        ? current.opponent
+        : change.opponent,
     teamKey: leagueChanged
       ? (league?.teamKey ?? current.teamKey)
       : (change.teamKey ?? current.teamKey),

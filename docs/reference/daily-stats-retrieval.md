@@ -20,7 +20,7 @@ Inputs: the Linear page "Daily stats data reference (source of truth)" (final fo
 | # | Dataset | Yahoo call | Calls | Used by | Freshness class |
 |---|---|---|---|---|---|
 | D1 | Week table: every team's totals, pairings, games left | `/league/{L};out=settings/scoreboard;week={W}` (the existing scope call; it gains `remaining_games`, `live_games`, `completed_games`) | 1 | Matchup grid, score, games left, opponent picker; League week ranks | Current week: Live. Past week: Settled |
-| D2 | Team day: one team's roster on a date with each player's slot and stats that date | `/team/{T}/roster;date={D}/players/stats;type=date;date={D}` | 1 per team per date | Matchup Today, Yesterday and Week player cards | Today: Live. Yesterday and the day before: Recent (stat corrections). Older: Settled |
+| D2 | Team day: one team's roster on a date with each player's slot and stats that date | `/team/{T}/roster;date={D}/players/stats;type=date;date={D}` | 1 per team per date | Matchup player cards for any day or week | Today: Live. Yesterday and the day before: Recent (stat corrections). Older: Settled |
 | D3 | Game logs: each player's NBA games (date, opponent, home/away, tip-off, live quarter/clock/score, final, minutes and the player's nine-category line in that game) | `/league/{L}/players;player_keys={P1..P25};out=game_log` (tested 2026-11-10 with 25 keys, 4 games live: every player came back with their log; about 350 KB a call) | 1 per 25 players | Matchup game status, did-not-play, counted games; player detail; agent tools `get_player_games` and `search_players` with `last14` (FAN-185) | Live |
 | D4 | Player period totals with GP and makes/attempts | `/players;player_keys={P1..P25}/stats;type={season,lastweek,lastmonth}` (game context, no `/league` prefix) | 1 per 25 players per period | Matchup vs season average; Players averages; League popover per-game PTS/REB/AST | Daily (Yahoo's periods end yesterday) |
 | D5 | Player list page: ownership, waiver date, rostered % and trend, Yahoo rank, positions, NBA team, injury status | `/league/{L}/players;status={A,T,W}[;position={pos}][;search={text}];sort={AR,OR};start={N};count=25;out=ownership,percent_owned,ranks` | 1 per page | Players lists, search and position filter | Recent |
@@ -84,7 +84,8 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | Visit | Calls |
 |---|---|
 | Matchup, Today | D1 1 + D2 2 + D3 2 + D4 season 2 = **7** |
-| Then Yesterday | D2 2 = **2** |
+| Then Yesterday, or any other day of this week | D2 2 = **2** |
+| Then a day in an earlier week (FAN-205) | D1 that week 1 + D2 2 = **3**, plus D3 and D4 season 1 each per team when that day's rosters hold players not already read; Settled, so never again this visit |
 | Then Week, on the last day of the week | D10 1 + D2 12 more (14 in all) = **13**, in 3 API requests |
 | Matchup Week, straight to it on the last day | D10 1 + D1 1 + D2 14 = **16**, in 6 API requests |
 | A past week | Same as above, **16**, then free for the session |
@@ -113,7 +114,7 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | `get_league_rules` | Season table 1 (`/league/{L};out=settings,standings`: the settings and every team's adds, trades, waiver priority and FAAB come with it) = **1** |
 | `get_projection_accuracy` (owner only, FAN-196) | D1 1 + rostered players with game logs (D6's `status=T;out=game_log` pages, names included) 1 per 25 + D4 season 1 per 25 + for listed players not rostered D3 1 and names 1 = **19** for 14 teams of 15 (210 players: 1 + 9 + 9), at most **28** (12 pages, the cap, 300 players); **6** for the stand-in. The saved files come from the database, not Basketball Monster |
 
-**Warm navigation:** 0 calls for anything still fresh under the [freshness policy](#freshness-policy). Switching between Today, Yesterday and Week, between categories, opponents or sort orders, or back to a screen already open costs nothing.
+**Warm navigation:** 0 calls for anything still fresh under the [freshness policy](#freshness-policy). Switching between days and weeks already read, between categories, opponents or sort orders, or back to a screen already open costs nothing.
 
 **Live refresh:** while any game shown on the Matchup screen is live and the tab is visible, every 2 minutes: D1 (1), D2 today for both teams (2) and D3 (2), 5 calls. About **3 calls a minute** per viewer (2.5). Polling stops when no shown game is live and restarts at the next shown tip-off (`start_time`). Hidden tabs don't poll; returning to the tab refetches what is stale.
 

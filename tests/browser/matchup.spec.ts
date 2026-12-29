@@ -1,5 +1,15 @@
 import type { Page } from "@playwright/test";
-import { sidewaysOverflow, LEAGUE, MY_TEAM, setScenario, signIn, expect, test } from "./support";
+import {
+  pickOpponent,
+  shownOpponentKey,
+  sidewaysOverflow,
+  LEAGUE,
+  MY_TEAM,
+  setScenario,
+  signIn,
+  expect,
+  test,
+} from "./support";
 
 test.beforeEach(async () => {
   await setScenario("ok");
@@ -8,10 +18,6 @@ test.beforeEach(async () => {
 /** The values shown in one team's column, top to bottom. */
 async function columnValues(page: Page, teamKey: string): Promise<string[]> {
   return page.getByTestId(`column-${teamKey}`).getByTestId("card-value").allTextContents();
-}
-
-async function opponentKey(page: Page): Promise<string> {
-  return page.getByLabel("Opponent").inputValue();
 }
 
 test("Today shows the week's score, the grid and both rosters with every game state", async ({
@@ -46,7 +52,7 @@ test("picking a category re-sorts each column on its own", async ({ page }) => {
 
   const counts = async (teamKey: string) =>
     (await columnValues(page, teamKey)).filter((value) => /^\d+$/.test(value)).map(Number);
-  for (const team of [MY_TEAM, await opponentKey(page)]) {
+  for (const team of [MY_TEAM, await shownOpponentKey(page)]) {
     const points = await counts(team);
     expect(points.length).toBeGreaterThan(0);
     // Counted players come first, most points first; bench values follow on their own.
@@ -59,33 +65,36 @@ test("picking a category re-sorts each column on its own", async ({ page }) => {
   expect(turnovers).toEqual([...turnovers].sort((a, b) => a - b));
 });
 
-test("switching the opponent says it isn't the real matchup", async ({ page }) => {
+test("switching the opponent says it isn't the real matchup and keeps it in the URL", async ({
+  page,
+}) => {
   await signIn(page, "a", "Matchup");
-  const real = await opponentKey(page);
+  const real = await shownOpponentKey(page);
   await expect(page.getByTestId("not-your-matchup")).toHaveCount(0);
 
-  const other = `${LEAGUE}.t.${real.endsWith(".t.1") ? 2 : 1}`;
-  await page.getByLabel("Opponent").selectOption(other);
+  const other = real.endsWith(".t.1") ? 2 : 1;
+  await pickOpponent(page, `Team ${other}`);
+  await expect(page).toHaveURL(new RegExp(`/matchup/today\\?vs=${LEAGUE}\\.t\\.${other}$`));
   await expect(page.getByTestId("not-your-matchup")).toBeVisible();
-  await expect(page.getByTestId(`column-${other}`)).toBeVisible();
+  await expect(page.getByTestId(`column-${LEAGUE}.t.${other}`)).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId(`column-${LEAGUE}.t.${other}`)).toBeVisible();
 
-  await page.getByLabel("Opponent").selectOption(real);
+  await pickOpponent(page, `Team ${real.split(".t.")[1]}`);
   await expect(page.getByTestId("not-your-matchup")).toHaveCount(0);
 });
 
-test("Yesterday shows final games, no injury tags and keeps the opponent", async ({ page }) => {
+test("a step back shows yesterday: final games, no injury tags, the opponent kept", async ({
+  page,
+}) => {
   await signIn(page, "a", "Matchup");
-  const other = `${LEAGUE}.t.1`;
-  await page.getByLabel("Opponent").selectOption(other);
+  await pickOpponent(page, "Team 1");
 
-  await page
-    .getByRole("navigation", { name: "Day" })
-    .getByRole("link", { name: "Yesterday" })
-    .click();
-  await expect(page).toHaveURL(/\/matchup\/yesterday$/);
-  await expect(page.getByTestId("columns-title")).not.toContainText("Today");
+  await page.getByRole("link", { name: "Previous day" }).click();
+  await expect(page).toHaveURL(new RegExp(`/matchup/day/2026-11-10\\?vs=${LEAGUE}\\.t\\.1$`));
+  await expect(page.getByTestId("columns-title")).toContainText("Tue, Nov 10");
   await expect(page.getByTestId("freshness")).toHaveAttribute("data-state", "final");
-  await expect(page.getByLabel("Opponent")).toHaveValue(other);
+  await expect(page.getByTestId("opponent-button")).toContainText("Team 1");
 
   const column = page.getByTestId(`column-${MY_TEAM}`);
   await expect(column.getByText(/[WL] \d+–\d+/).first()).toBeVisible();
@@ -115,12 +124,17 @@ test(
 );
 
 for (const day of ["Today", "Week"] as const) {
-  test(`${day}: the score card and day bar stay in view while the players scroll`, async ({
+  test(`${day}: the score card and period control stay in view while the players scroll`, async ({
     page,
   }) => {
     await signIn(page, "a", "Matchup");
-    const days = page.getByRole("navigation", { name: "Day" });
-    await days.getByRole("link", { name: day }).click();
+    const days = page.getByTestId("matchup-period");
+    if (day === "Week") {
+      await page
+        .getByRole("navigation", { name: "Day or week" })
+        .getByRole("link", { name: day })
+        .click();
+    }
     await expect(page.getByTestId("totals-grid")).toBeVisible();
     await expect(page.getByTestId(`column-${MY_TEAM}`)).toBeVisible();
 

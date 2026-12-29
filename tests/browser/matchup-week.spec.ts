@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import {
+  pickOpponent,
+  shownOpponentKey,
   sidewaysOverflow,
   LEAGUE,
   MY_TEAM,
@@ -26,10 +28,17 @@ test.beforeEach(async () => {
 
 async function openWeek(page: Page, week?: number): Promise<void> {
   await signIn(page, "a", "Matchup");
-  await page.getByRole("navigation", { name: "Day" }).getByRole("link", { name: "Week" }).click();
+  await page
+    .getByRole("navigation", { name: "Day or week" })
+    .getByRole("link", { name: "Week" })
+    .click();
   await expect(page).toHaveURL(/\/matchup\/week$/);
   if (week !== undefined) {
-    await page.getByLabel("Week").selectOption(String(week));
+    await page.getByTestId("period-label").click();
+    await page
+      .getByRole("dialog", { name: "Go to a day or week" })
+      .getByRole("link", { name: new RegExp(`^Week ${week} ·`) })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/matchup/week/${week}$`));
   }
   await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
@@ -68,7 +77,7 @@ test("a past week labels the added, dropped, partly and fully benched players", 
 
 test("each column's counted values add up to the grid's team totals", async ({ page }) => {
   await openWeek(page, SWAP_WEEK);
-  const opponent = await page.getByLabel("Opponent").inputValue();
+  const opponent = await shownOpponentKey(page);
   for (const category of ["PTS", "REB", "3PM"]) {
     await page
       .getByTestId("totals-grid")
@@ -86,15 +95,56 @@ test("each column's counted values add up to the grid's team totals", async ({ p
   }
 });
 
-test("the week picker keeps the week in the URL and comes back to this week", async ({ page }) => {
+test("the week stays in the URL, steps a week at a time and comes back to this week", async ({
+  page,
+}) => {
   await openWeek(page, SWAP_WEEK);
+  const period = page.getByTestId("period-label");
   await page.reload();
-  await expect(page.getByLabel("Week")).toHaveValue(String(SWAP_WEEK));
+  await expect(period).toHaveText("Week 4 · Nov 2–8");
 
-  await page.getByLabel("Week").selectOption("5");
+  await page.getByRole("link", { name: "Previous week" }).click();
+  await expect(page).toHaveURL(/\/matchup\/week\/3$/);
+  await expect(period).toHaveText("Week 3 · Oct 26–Nov 1");
+  await page.getByRole("link", { name: "This week" }).click();
   await expect(page).toHaveURL(/\/matchup\/week$/);
   await expect(page.getByTestId(`column-${MY_TEAM}`)).toBeVisible();
-  await expect(page.getByLabel("Week").locator("option")).toHaveCount(5);
+  await expect(page.getByRole("link", { name: "Next week" })).toHaveCount(0);
+});
+
+test("a past day against another team: that week's real opponent first, the day's players", async ({
+  page,
+}) => {
+  await signIn(page, "a", "Matchup");
+  await page.getByTestId("period-label").click();
+  const picker = page.getByRole("dialog", { name: "Go to a day or week" });
+  await picker.getByRole("button", { name: `Days in week ${SWAP_WEEK}` }).click();
+  await picker.getByRole("link", { name: "Thu, Nov 5" }).click();
+  await expect(page).toHaveURL(/\/matchup\/day\/2026-11-05$/);
+  await expect(page.getByTestId("app-header")).toContainText("Week 4 · Nov 2–8");
+  await expect(page.getByRole("region", { name: "Team totals" })).toContainText("Week 4 total");
+  await expect(page.getByTestId("columns-title")).toContainText("Thu, Nov 5");
+  await expect(page.getByTestId("not-your-matchup")).toHaveCount(0);
+  const real = await shownOpponentKey(page);
+
+  const other = real.endsWith(".t.1") ? 2 : 1;
+  await pickOpponent(page, `Team ${other}`);
+  await expect(page.getByTestId("not-your-matchup")).toBeVisible();
+  await expect(page.getByTestId(`column-${LEAGUE}.t.${other}`)).toBeVisible();
+  await page.getByRole("link", { name: "Next day" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/matchup/day/2026-11-06\\?vs=${LEAGUE}\\.t\\.${other}$`)
+  );
+  await expect(page.getByTestId("columns-title")).toContainText("Fri, Nov 6");
+  await expect(page.getByTestId(`column-${LEAGUE}.t.${other}`)).toBeVisible();
+});
+
+test("a day still to come says so, under the period control", async ({ page }) => {
+  await signIn(page, "a", "Matchup");
+  await page.goto(`/leagues/${LEAGUE}/teams/${MY_TEAM}/matchup/day/2026-11-20`);
+  await expect(page.getByTestId("matchup-week")).toHaveText("Fri, Nov 20 hasn't happened yet.");
+  await page.getByRole("link", { name: "Previous day" }).click();
+  await expect(page.getByTestId("period-label")).toHaveText("Today");
 });
 
 test("a week that hasn't started says so", async ({ page }) => {
