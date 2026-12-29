@@ -302,6 +302,23 @@ describe("search_players", () => {
     });
   });
 
+  it("asks Yahoo for the pool in its last-month rank order, filters and paging intact", async () => {
+    const { app } = buildAgentApp(standIn);
+    const { isError, body } = await callTool(app, "search_players", {
+      leagueKey: AGENT_LEAGUE,
+      rankPeriod: "last30",
+      period: "last30",
+      healthyOnly: true,
+    });
+
+    expect(isError).toBe(false);
+    expect(list(body.players).length).toBeGreaterThan(0);
+    expect(body.nextPage).toEqual(expect.any(String));
+    const pages = (await standIn.requests()).filter((path) => path.includes("out=ownership"));
+    expect(pages.length).toBeGreaterThan(0);
+    expect(pages.every((path) => path.includes(";sort=AR;sort_type=lastmonth;"))).toBe(true);
+  });
+
   it("keeps only players whose team plays tonight, and sorts by a category", async () => {
     const { app } = buildAgentApp(standIn);
     const all = await callTool(app, "search_players", { leagueKey: AGENT_LEAGUE });

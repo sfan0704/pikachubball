@@ -1,5 +1,5 @@
 import { NotFoundError } from "../../../shared/api/errors";
-import type { PlayerListQuery, StatPeriod } from "../../../shared/api/daily-stats";
+import type { StatPeriod } from "../../../shared/api/daily-stats";
 import { addDays, nbaDateOf } from "../../../shared/domain";
 import type {
   DailyStatsSource,
@@ -8,6 +8,7 @@ import type {
   PendingMoves,
   PlayerNames,
   PlayerPage,
+  PlayerPoolQuery,
   PlayerStats,
   RosteredGameLogs,
   Schedule,
@@ -151,7 +152,7 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
     };
   }
 
-  async listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage> {
+  async listPlayers(leagueKey: string, query: PlayerPoolQuery): Promise<PlayerPage> {
     return playerPage(leagueKey, query, this.today());
   }
 

@@ -1,5 +1,5 @@
 import { NotFoundError, ValidationError } from "../../shared/api/errors";
-import type { PlayerListQuery, StatPeriod } from "../../shared/api/daily-stats";
+import type { StatPeriod } from "../../shared/api/daily-stats";
 import type {
   DailyStatsSource,
   Draft,
@@ -7,6 +7,7 @@ import type {
   PendingMoves,
   PlayerNames,
   PlayerPage,
+  PlayerPoolQuery,
   PlayerStats,
   RosteredGameLogs,
   Schedule,
@@ -91,7 +92,7 @@ export class YahooDailyStatsSource implements DailyStatsSource {
   }
 
   /** D5: one call per page of 25. */
-  async listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage> {
+  async listPlayers(leagueKey: string, query: PlayerPoolQuery): Promise<PlayerPage> {
     checkLeagueKey(leagueKey);
     const body = await this.requests.get("playerList", playerListPath(leagueKey, query));
     return parsePlayerPage(body, query);

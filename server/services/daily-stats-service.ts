@@ -1,7 +1,11 @@
 import { ForbiddenError } from "../../shared/api/errors";
-import type { PlayerListQuery, StatPeriod } from "../../shared/api/daily-stats";
+import type { StatPeriod } from "../../shared/api/daily-stats";
 import { datesFrom } from "../../shared/domain/nba-date";
-import type { DailyStatsSource, TransactionQuery } from "../fantasy/daily-stats-source";
+import type {
+  DailyStatsSource,
+  PlayerPoolQuery,
+  TransactionQuery,
+} from "../fantasy/daily-stats-source";
 import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
 import type { Clock } from "../utils/clock";
 
@@ -67,7 +71,7 @@ export function getPlayerStats(
 }
 
 /** D5: one page of the league's player pool. */
-export function listPlayers(access: DailyStatsAccess, key: string, query: PlayerListQuery) {
+export function listPlayers(access: DailyStatsAccess, key: string, query: PlayerPoolQuery) {
   return readInLeague(access, key, (source) => source.listPlayers(key, query));
 }
 

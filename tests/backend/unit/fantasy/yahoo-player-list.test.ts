@@ -248,6 +248,27 @@ describe("YahooDailyStatsSource player list (D5)", () => {
     expect(page.players.every(({ player }) => player.positions.includes("C"))).toBe(true);
   });
 
+  it.each([
+    ["last7", "lastweek"],
+    ["last30", "lastmonth"],
+  ] as const)("ranks the pool over %s with sort_type=%s", async (rankPeriod, sortType) => {
+    const path = `/league/${LEAGUE}/players;status=A;sort=AR;sort_type=${sortType};start=0;count=25;${OUT}`;
+    const { yahoo, source } = sourceOver({ [path]: "daily-stats/d5-available" });
+
+    const page = await source.listPlayers(LEAGUE, { ...firstAvailable, rankPeriod });
+
+    expect(yahoo.calls).toEqual([path]);
+    expect(page.players).toHaveLength(25);
+  });
+
+  it("sends no sort_type for a season ranking, as the screens' path", async () => {
+    const { yahoo, source } = sourceOver({ [FIRST_AVAILABLE]: "daily-stats/d5-available" });
+
+    await source.listPlayers(LEAGUE, { ...firstAvailable, rankPeriod: "season" });
+
+    expect(yahoo.calls).toEqual([FIRST_AVAILABLE]);
+  });
+
   it("sends an accented search as plain letters and reads an empty answer", async () => {
     const path = `/league/${LEAGUE}/players;status=A;search=Doncic;sort=AR;start=0;count=25;${OUT}`;
     const { yahoo, source } = sourceOver({ [path]: "daily-stats/d5-search-doncic" });
