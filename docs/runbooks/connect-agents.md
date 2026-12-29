@@ -47,6 +47,7 @@ Ask each agent the four questions below. Each answer should match the app's own 
 | How is my matchup going today? | `get_matchup` | Matchup → Today |
 | Best free agents with 4 or more games left this week? | `search_players` | Players, filtered to available and the week |
 | Where do I rank in all-play this season? | `get_standings` | League → Standings, season |
+| Who manages each team in my league? | `get_standings` | Yahoo's league page: each team's manager nickname (a hidden one is null) |
 | Who do I play next week, and how did last week end? | `get_schedule`, then `get_matchup` with last week | Matchup → Week, last week; the opponent in Yahoo's own schedule |
 
 Then check that the connection lasts: ask one question again more than two hours later (after the one-hour access token has expired and been refreshed) and again the next day. Neither should ask you to sign in again.

@@ -105,6 +105,25 @@ describe("get_standings", () => {
     expect(body.teams[0]).toMatchObject({ isYours: true, place: 1 });
   });
 
+  it("gives each team's manager name, null when Yahoo hides it", async () => {
+    const week = withWeekGames(buildTeamTable(ordinary));
+    const named = {
+      ...week,
+      teams: week.teams.map((team, index) => ({
+        ...team,
+        managerName: index === 0 ? "Howie" : null,
+      })),
+    };
+    const body = (await getStandingsTool.run(
+      { leagueKey: LEAGUE, scope: 5 },
+      contextWith({ tables: { "5": named } })
+    )) as { teams: Json[] };
+
+    const byKey = new Map(body.teams.map((team) => [team.teamKey, team.managerName]));
+    expect(byKey.get(T(1))).toBe("Howie");
+    expect(byKey.get(T(2))).toBeNull();
+  });
+
   it("marks a week a team sat out as skipped, without all-play for it", async () => {
     const week = withWeekGames(
       buildTeamTable(ordinary, { settings: buildLeagueSettings({ currentWeek: 8 }) }),

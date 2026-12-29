@@ -70,7 +70,7 @@ function categoryCells(table: TeamTable, team: TeamRow, ranks: CategoryRanks) {
   );
 }
 
-/** Every team's row, best official place first: place and record, all-play, per-game place, luck and category ranks. */
+/** Every team's row, best official place first: manager, place and record, all-play, per-game place, luck and category ranks. */
 function standingsRows(table: TeamTable, period: CountedPeriod, ownTeamKey: string) {
   const official = officialRecords(table);
   const places = winPercentageRanks(official);
@@ -82,6 +82,7 @@ function standingsRows(table: TeamTable, period: CountedPeriod, ownTeamKey: stri
     return {
       teamKey: team.teamKey,
       teamName: team.teamName,
+      managerName: team.managerName,
       isYours: team.teamKey === ownTeamKey,
       place: places[team.teamKey] ?? null,
       record: official[team.teamKey] ?? null,
@@ -107,7 +108,8 @@ export const getStandingsTool = defineTool({
   title: "Get league standings, all-play and luck",
   description:
     "League standings for scope season, current (this week) or a week number. Per team, best " +
-    "official place first: official place and W-L-T category record, all-play record (every " +
+    "official place first: the manager's Yahoo nickname (managerName, null when the manager " +
+    "hides it), official place and W-L-T category record, all-play record (every " +
     "team against every other team each week, by category) and its place, per-game place " +
     "(counting stats per game played), luck (official category wins minus what all-play " +
     "expects; positive is lucky), and each category's total and rank. A team that started " +
