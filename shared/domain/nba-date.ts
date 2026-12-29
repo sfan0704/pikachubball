@@ -10,11 +10,32 @@ const EASTERN_DATE = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+const EASTERN_CLOCK = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The US Eastern date (YYYY-MM-DD) of a moment given in epoch milliseconds. */
 export function nbaDateOf(epochMs: number): string {
   return EASTERN_DATE.format(new Date(epochMs));
+}
+
+/** A moment as US Eastern date and 24-hour clock time, for example "2026-12-28 19:30". */
+export function easternTimeOf(epochMs: number): string {
+  return `${nbaDateOf(epochMs)} ${EASTERN_CLOCK.format(new Date(epochMs))}`;
+}
+
+/**
+ * When a US Eastern date begins, in epoch milliseconds: 04:00 UTC in daylight
+ * time, 05:00 UTC in standard time (the clocks change at 2 a.m., after it).
+ */
+export function easternStartOf(date: string): number {
+  const daylight = Date.parse(`${date}T04:00:00Z`);
+  return nbaDateOf(daylight) === date ? daylight : daylight + 60 * 60 * 1000;
 }
 
 /** The date `days` after `date` (negative goes back); both YYYY-MM-DD. */

@@ -34,3 +34,8 @@ export function buildRequestContext(overrides: Partial<RequestContext> = {}): Re
     ...overrides,
   };
 }
+
+/** A tool context's projection history where a test reads none. */
+export function noProjectionHistory(): never {
+  throw new Error("projectionHistory was not provided by this test");
+}

@@ -4,7 +4,6 @@ import type { AppConfig } from "../config/config";
 import type { Logger } from "../utils/logger";
 import type { YahooClientCreator } from "./request-context";
 import type { OwnerScopedStorage } from "../storage/yahoo-token-storage";
-import type { ProjectionHistory } from "../storage/projection-history";
 import type { Clock } from "../utils/clock";
 import type { FantasyDataSource } from "../fantasy/fantasy-data-source";
 import type { YahooClientProvider } from "./request-context";
@@ -16,6 +15,7 @@ import type { AgentGrants } from "./auth/supabase-agent-grants";
 import type { TriggerSecretCheck } from "./auth/trigger-secret";
 import type { ProjectionCollector } from "../services/projection-collector";
 import type { AgentProjectionCheck } from "../services/agent-projection-check";
+import type { SupabaseProjectionHistory } from "../storage/projection-history";
 
 /**
  * Everything the composition root builds and hands to routes, middleware and
@@ -30,10 +30,10 @@ export interface ServerDependencies {
   createSupabaseClient(req: Request, res: Response): SupabaseClient;
   /** A Supabase client acting as an agent token's user, from the token alone. */
   createAgentSupabaseClient(accessToken: string): SupabaseClient;
+  /** The owner's projection history, read as an agent token's user through `client`. */
+  createProjectionHistory(client: SupabaseClient): SupabaseProjectionHistory;
   /** The agent grants of the user a browser client is signed in as. */
   createAgentGrants(client: SupabaseClient): AgentGrants;
-  /** The projection history an agent token's client reads; only the owner's has rows. */
-  createProjectionHistory(client: SupabaseClient): ProjectionHistory;
   /** Owner-scoped storage for one signed-in user. */
   createOwnerStorage(client: SupabaseClient, ownerId: string): OwnerScopedStorage;
   /** A Yahoo API client for one user, reading tokens from their storage; `onRequest` runs for each HTTP attempt. */

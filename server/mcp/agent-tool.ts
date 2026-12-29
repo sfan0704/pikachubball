@@ -10,7 +10,7 @@ import type { AgentCallLimit } from "./agent-call-limit";
 import { cleanToolValue, OTHERS_TEXT_NOTICE } from "./others-text-step";
 import type { BasketballMonsterSource } from "../services/projections-service";
 import type { AgentProjectionCheck } from "../services/agent-projection-check";
-import type { ProjectionHistory } from "../storage/projection-history";
+import type { SupabaseProjectionHistory } from "../storage/projection-history";
 
 /** What the agent tools need from the composition root. */
 export interface AgentToolDependencies {
@@ -41,8 +41,8 @@ export interface ToolContext {
   dailyStats(): DailyStatsAccess;
   /** Today's US Eastern date, as Yahoo dates fantasy days. */
   today(): string;
-  /** The owner's projection history as the agent's token reads it; NOT_FOUND for a browser request. */
-  projectionHistory(): ProjectionHistory;
+  /** The owner's projection history, read as the agent's user; NOT_FOUND where none is wired. */
+  projectionHistory(): SupabaseProjectionHistory;
 }
 
 /** One tool: its name, what it tells the agent, its input and what it does. */

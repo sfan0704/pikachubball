@@ -12,6 +12,7 @@ import { YahooLeagueResources } from "../fantasy/league-resources";
 import { refreshAccessToken, revokeYahooToken } from "../fantasy/yahoo/yahoo-auth";
 import { AesGcmOwnerTokenCipher } from "../storage/owner-token-cipher";
 import { createSupabaseOwnerStorage } from "../storage/supabase-owner-storage";
+import { SupabaseProjectionHistory } from "../storage/projection-history";
 import { frozenClock, systemClock, type Clock } from "../utils/clock";
 import { createLogger } from "../utils/logger";
 import { FixtureDailyStatsSource } from "../fantasy/fixture/fixture-daily-stats-source";
@@ -26,7 +27,6 @@ import {
 } from "../fantasy/basketball-monster/http-basketball-monster-source";
 import { ProjectionCollector } from "../services/projection-collector";
 import { AgentProjectionCheck } from "../services/agent-projection-check";
-import { SupabaseProjectionHistory } from "../storage/projection-history";
 import {
   connectAsRecorder,
   PostgresProjectionCheckRecorder,
@@ -161,8 +161,8 @@ export function createServerDependencies(
       createSupabaseRequestClient(req, res, config.auth),
     createAgentSupabaseClient: (accessToken) =>
       createSupabaseBearerClient(accessToken, config.auth),
-    createAgentGrants: createSupabaseAgentGrants,
     createProjectionHistory: (client) => new SupabaseProjectionHistory(client),
+    createAgentGrants: createSupabaseAgentGrants,
     createOwnerStorage: (client, ownerId) => createSupabaseOwnerStorage(client, ownerId, cipher),
     revokeYahooGrant: (refreshToken) =>
       revokeYahooToken(

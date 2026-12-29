@@ -98,12 +98,13 @@ export class YahooDailyStatsSource implements DailyStatsSource {
   }
 
   /** D6: rostered players' game logs, page by page until every NBA team is covered. */
-  async getRosteredGameLogs(leagueKey: string): Promise<RosteredGameLogs> {
-    return readRosteredGameLogs(this.requests, checkLeagueKey(leagueKey));
+  async getSchedule(leagueKey: string, from?: string): Promise<Schedule> {
+    return readSchedule(this.requests, checkLeagueKey(leagueKey), from);
   }
 
-  async getSchedule(leagueKey: string): Promise<Schedule> {
-    return readSchedule(this.requests, checkLeagueKey(leagueKey));
+  /** D3 for every rostered player, from D6's pages, with names. */
+  async getRosteredGameLogs(leagueKey: string): Promise<RosteredGameLogs> {
+    return readRosteredGameLogs(this.requests, checkLeagueKey(leagueKey));
   }
 
   async getTransactions(leagueKey: string, teamKey: string): Promise<Transactions> {

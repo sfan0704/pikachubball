@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import { getNbaScheduleTool } from "../../../../server/mcp/tools/get-nba-schedule";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
+import { noProjectionHistory } from "../../../support/context";
 
 const tipOff = "2026-11-12T00:30:00.000Z";
 
@@ -68,9 +69,7 @@ function context(): ToolContext {
     leagues: {} as ToolContext["leagues"],
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
-    projectionHistory: () => {
-      throw new Error("not used");
-    },
+    projectionHistory: noProjectionHistory,
   };
 }
 

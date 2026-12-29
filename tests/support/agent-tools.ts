@@ -91,14 +91,30 @@ function agentStorage(leagues: ReadonlySet<string>, refreshToken: string) {
   };
 }
 
-const agentClient = {
-  auth: {
-    getClaims: async () => ({
-      data: { claims: { sub: "user-1", client_id: AGENT_CLIENT_ID } },
-      error: null,
-    }),
-  },
-} as unknown as SupabaseClient;
+/** One database function call the agent's Supabase client made. */
+export interface RpcCall {
+  readonly name: string;
+  readonly args: unknown;
+}
+
+/** The agent token's Supabase client: user-1's claims, and the projection history read functions answering `rows`. */
+function agentClientWith(
+  rows: Readonly<Record<string, unknown[]>>,
+  calls: RpcCall[]
+): SupabaseClient {
+  return {
+    auth: {
+      getClaims: async () => ({
+        data: { claims: { sub: "user-1", client_id: AGENT_CLIENT_ID } },
+        error: null,
+      }),
+    },
+    rpc: async (name: string, args: unknown) => {
+      calls.push({ name, args });
+      return { data: rows[name] ?? [], error: null };
+    },
+  } as unknown as SupabaseClient;
+}
 
 /** Options for one test app. */
 export interface AgentAppOptions {
@@ -112,6 +128,8 @@ export interface AgentAppOptions {
   readonly projections?: { readonly fetch: typeof fetch; readonly ownerUserId?: string };
   /** The check behind `check_basketball_monster_projections`; the tool is listed only with it and `projections`. */
   readonly projectionCheck?: ServerDependencies["agentProjectionCheck"];
+  /** What the projection history's database functions answer, by function name; empty when left out. */
+  readonly historyRows?: Readonly<Record<string, unknown[]>>;
   /** The owner's saved projection history, as the agent token's client reads it. */
   readonly projectionHistory?: ServerDependencies["createProjectionHistory"];
 }
@@ -165,6 +183,8 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
     new Set(options.leagues ?? [AGENT_LEAGUE]),
     options.refreshToken ?? "r1"
   );
+  const rpcCalls: RpcCall[] = [];
+  const agentClient = agentClientWith(options.historyRows ?? {}, rpcCalls);
   const config = buildTestConfig({
     yahoo: {
       clientId: "id",
@@ -204,7 +224,7 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
   });
   const app = createApp(dependencies);
   app.use(createAppErrorHandler(dependencies));
-  return { app, storage, clock };
+  return { app, storage, clock, rpcCalls };
 }
 
 /** What a tool call answered: its parsed body, and whether it is an error. */

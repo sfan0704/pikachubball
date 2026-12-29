@@ -71,9 +71,9 @@ export function listPlayers(access: DailyStatsAccess, key: string, query: Player
   return readInLeague(access, key, (source) => source.listPlayers(key, query));
 }
 
-/** D6: every NBA team's games from yesterday (US Eastern) on. */
-export function getSchedule(access: DailyStatsAccess, key: string) {
-  return readInLeague(access, key, (source) => source.getSchedule(key));
+/** D6: every NBA team's games from yesterday (US Eastern) on, or from `from` as far back as Yahoo's game logs reach. */
+export function getSchedule(access: DailyStatsAccess, key: string, from?: string) {
+  return readInLeague(access, key, (source) => source.getSchedule(key, from));
 }
 
 /** D7: one team's moves. */

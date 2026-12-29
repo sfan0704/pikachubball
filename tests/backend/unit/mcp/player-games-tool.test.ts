@@ -4,6 +4,7 @@ import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import { getPlayerGamesTool } from "../../../../server/mcp/tools/get-player-games";
 import { buildTeamTable } from "../../../support/builders";
+import { noProjectionHistory } from "../../../support/context";
 
 const LEAGUE = "466.l.1";
 type Json = Record<string, unknown>;
@@ -79,9 +80,7 @@ function contextWithLogs() {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
-    projectionHistory: () => {
-      throw new Error("not used");
-    },
+    projectionHistory: noProjectionHistory,
   };
   return { context, getGameLogs };
 }

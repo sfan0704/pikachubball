@@ -5,6 +5,7 @@ import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import { searchPlayersTool } from "../../../../server/mcp/tools/search-players";
 import { buildTeamTable } from "../../../support/builders";
+import { noProjectionHistory } from "../../../support/context";
 
 const LEAGUE = "466.l.1";
 const NOW = Date.parse("2026-11-11T20:00:00.000Z");
@@ -121,9 +122,7 @@ function contextWith(weeks: { week: number; start: string; end: string }[]) {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-11-11",
-    projectionHistory: () => {
-      throw new Error("not used");
-    },
+    projectionHistory: noProjectionHistory,
   };
   return { context, listPlayers, getPlayerStats, getGameLogs };
 }

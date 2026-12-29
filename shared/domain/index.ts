@@ -72,7 +72,15 @@ export {
   perGameAverages,
   versusAverage,
 } from "./daily-stats";
-export { addDays, datesFrom, daysBetween, mondayOf, nbaDateOf } from "./nba-date";
+export {
+  addDays,
+  datesFrom,
+  daysBetween,
+  easternStartOf,
+  easternTimeOf,
+  mondayOf,
+  nbaDateOf,
+} from "./nba-date";
 export type { LoggedGame } from "./recent-form";
 export { lastDays, MINUTES_STAT_ID, minutesPerGame, totalsFromGames } from "./recent-form";
 export type { ClassTimers, DailyDataset, FreshnessClass, LiveSignal } from "./freshness";
@@ -158,6 +166,26 @@ export { familyNameOf, normalizeNbaTeam, normalizePlayerName } from "./player-na
 export { addTotals, projectedTotals } from "./projected-totals";
 export type { SlateDate, SlateMatchup, TeamGameDates } from "./slate-date";
 export { slateDateOf } from "./slate-date";
+export type {
+  Move,
+  PlayerChange,
+  ProjectionDiff,
+  ProjectionPlayer,
+  ProjectionRow,
+  StatMover,
+} from "./projection-diff";
+export { biggestMovers, diffProjections, teamsTouched } from "./projection-diff";
+export type {
+  ChangeKind,
+  CheckGap,
+  CheckOutcome,
+  GameTiming,
+  ProjectionChange,
+  SlateGame,
+  TimelineCheck,
+  TimelineSnapshot,
+} from "./projection-timeline";
+export { checkGaps, easternDayOf, projectionChanges, tipOffTimings } from "./projection-timeline";
 export type { Baselines } from "./projection-baselines";
 export { baselinesBefore, RECENT_GAMES } from "./projection-baselines";
 export type {

@@ -150,7 +150,11 @@ export interface DailyStatsSource {
     playerKeys: readonly string[]
   ): Promise<PlayerStats>;
   listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage>;
-  getSchedule(leagueKey: string): Promise<Schedule>;
+  /**
+   * D6: every NBA team's games from yesterday (US Eastern) on, or from `from`
+   * when given, as far back as Yahoo's game logs reach (about two months).
+   */
+  getSchedule(leagueKey: string, from?: string): Promise<Schedule>;
   getTransactions(leagueKey: string, teamKey: string): Promise<Transactions>;
   getTransactionPage(leagueKey: string, query: TransactionQuery): Promise<TransactionPage>;
   /** The user's own team's pending moves; Yahoo answers this for no other team. */

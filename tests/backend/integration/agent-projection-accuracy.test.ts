@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseDailyProjections } from "../../../server/fantasy/basketball-monster/daily-projections-parser";
-import type { ProjectionHistory } from "../../../server/storage/projection-history";
+import type { SupabaseProjectionHistory } from "../../../server/storage/projection-history";
 import {
   AGENT_LEAGUE,
   buildAgentApp,
@@ -24,7 +24,7 @@ afterAll(() => new Promise<void>((resolve) => standIn.server.close(() => resolve
 beforeEach(() => standIn.scenario("ok"));
 
 function owner() {
-  const readSnapshots = vi.fn<ProjectionHistory["readSnapshots"]>(async () => ({
+  const readSnapshots = vi.fn<SupabaseProjectionHistory["readSnapshots"]>(async () => ({
     items: [
       {
         id: "11111111-1111-4111-8111-111111111111",
@@ -39,9 +39,9 @@ function owner() {
     limitReached: false,
   }));
   const clients: SupabaseClient[] = [];
-  const projectionHistory = (client: SupabaseClient): ProjectionHistory => {
+  const projectionHistory = (client: SupabaseClient) => {
     clients.push(client);
-    return { readChecks: vi.fn(), readSnapshots };
+    return { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
   };
   const fetch = vi.fn() as unknown as typeof globalThis.fetch;
   const { app } = buildAgentApp(standIn, { projections: { fetch }, projectionHistory });

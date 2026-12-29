@@ -290,3 +290,54 @@ describe("errors, limits and logs", () => {
     expect(written).not.toContain("Schroder");
   });
 });
+
+describe("get_projection_changes", () => {
+  it("is listed only for the owner's agent", async () => {
+    const owner = buildAgentApp(standIn, { projections: { fetch: csvFetch() } });
+    expect(await toolNames(owner.app)).toContain("get_projection_changes");
+    const other = buildAgentApp(standIn, {
+      projections: { fetch: csvFetch(), ownerUserId: "someone-else" },
+    });
+    expect(await toolNames(other.app)).not.toContain("get_projection_changes");
+  });
+
+  it("reads the history with the agent's own token, never the file, and lists the gaps", async () => {
+    const fetch = csvFetch();
+    const { app, rpcCalls } = buildAgentApp(standIn, {
+      projections: { fetch },
+      historyRows: {
+        read_projection_checks: [
+          { checked_at: "2026-11-11T15:00:00+00:00", outcome: "unavailable", snapshot_id: null },
+        ],
+      },
+    });
+    const { isError, body } = await callTool(app, "get_projection_changes", {
+      leagueKey: AGENT_LEAGUE,
+      from: "2026-11-11",
+      to: "2026-11-11",
+    });
+
+    expect(isError).toBe(false);
+    expect(fetch.mock.calls).toEqual([]);
+    expect(rpcCalls.map((call) => call.name).sort()).toEqual([
+      "read_projection_checks",
+      "read_projection_snapshots",
+    ]);
+    expect(body).toMatchObject({
+      source: "Yahoo Fantasy + Basketball Monster",
+      days: [
+        {
+          date: "2026-11-11",
+          checks: { total: 1, byOutcome: { unavailable: 1 } },
+          updates: 0,
+          gaps: [
+            { kind: "missing", from: "2026-11-11 00:00", to: "2026-11-11 10:00", minutes: 600 },
+            { kind: "failed", at: "2026-11-11 10:00", outcome: "unavailable" },
+            { kind: "missing", from: "2026-11-11 10:00", to: "2026-11-11 15:00", minutes: 300 },
+          ],
+          changes: [],
+        },
+      ],
+    });
+  });
+});

@@ -3,6 +3,7 @@ import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource, Draft } from "../../../../server/fantasy/daily-stats-source";
 import { getDraftResultsTool } from "../../../../server/mcp/tools/get-draft-results";
 import { buildTeamTable } from "../../../support/builders";
+import { noProjectionHistory } from "../../../support/context";
 
 const LEAGUE = "466.l.1";
 const T = (n: number) => `${LEAGUE}.t.${n}`;
@@ -36,9 +37,7 @@ function contextWith(draft: Draft) {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-01-15",
-    projectionHistory: () => {
-      throw new Error("not used");
-    },
+    projectionHistory: noProjectionHistory,
   };
   return { context, getSeason, getPlayerNames };
 }

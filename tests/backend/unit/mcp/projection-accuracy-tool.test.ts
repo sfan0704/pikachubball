@@ -4,8 +4,8 @@ import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import type { DailyProjection } from "../../../../server/fantasy/basketball-monster/basketball-monster-source";
 import type {
-  ProjectionHistory,
   ProjectionSnapshotRecord,
+  SupabaseProjectionHistory,
 } from "../../../../server/storage/projection-history";
 import { fetchRange, readSnapshotsIn } from "../../../../server/mcp/projection-accuracy-games";
 import { getProjectionAccuracyTool } from "../../../../server/mcp/tools/get-projection-accuracy";
@@ -135,7 +135,7 @@ function setup() {
     })),
   };
   const readSnapshots = vi.fn(async () => ({ items: SNAPSHOTS, limitReached: false }));
-  const history = { readChecks: vi.fn(), readSnapshots } as unknown as ProjectionHistory;
+  const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
   const context: ToolContext = {
     storage,
     clock,
@@ -283,7 +283,7 @@ describe("readSnapshotsIn", () => {
       .fn()
       .mockResolvedValueOnce({ items: SNAPSHOTS.slice(0, 2), limitReached: true })
       .mockResolvedValueOnce({ items: SNAPSHOTS.slice(2), limitReached: false });
-    const history = { readChecks: vi.fn(), readSnapshots } as unknown as ProjectionHistory;
+    const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
     const read = await readSnapshotsIn(history, range, []);
     expect(read).toEqual({ snapshots: SNAPSHOTS, complete: true });
     expect(readSnapshots).toHaveBeenLastCalledWith(
@@ -294,7 +294,7 @@ describe("readSnapshotsIn", () => {
 
   it("stops after 5 full pages and says the read is incomplete", async () => {
     const readSnapshots = vi.fn(async () => ({ items: SNAPSHOTS.slice(0, 1), limitReached: true }));
-    const history = { readChecks: vi.fn(), readSnapshots } as unknown as ProjectionHistory;
+    const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
     const read = await readSnapshotsIn(history, range, []);
     expect(readSnapshots).toHaveBeenCalledTimes(5);
     expect(read.complete).toBe(false);

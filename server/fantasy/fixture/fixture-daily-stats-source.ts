@@ -155,12 +155,15 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
     return playerPage(leagueKey, query, this.today());
   }
 
-  async getSchedule(): Promise<Schedule> {
+  async getSchedule(_leagueKey: string, from?: string): Promise<Schedule> {
     const today = this.today();
+    const logStart = addDays(today, -LOG_DAYS_BACK);
+    // Like Yahoo's, the fixture's game logs reach back only so far.
+    const first = from === undefined ? addDays(today, -1) : from > logStart ? from : logStart;
     return {
       teams: FIXTURE_NBA_TEAMS.map((nbaTeam) => ({
         nbaTeam,
-        games: fixtureGames(nbaTeam, addDays(today, -1), addDays(today, LOG_DAYS_AHEAD), today),
+        games: fixtureGames(nbaTeam, first, addDays(today, LOG_DAYS_AHEAD), today),
       })),
     };
   }

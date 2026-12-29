@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addDays, datesFrom, daysBetween, mondayOf, nbaDateOf } from "../../../shared/domain";
+import {
+  addDays,
+  datesFrom,
+  daysBetween,
+  easternStartOf,
+  easternTimeOf,
+  mondayOf,
+  nbaDateOf,
+} from "../../../shared/domain";
 
 describe("fantasy dates", () => {
   it("lists every date of a range across a month end, both ends included", () => {
@@ -34,5 +42,20 @@ describe("fantasy dates", () => {
     expect(mondayOf("2026-11-11")).toBe("2026-11-09");
     expect(mondayOf("2026-11-09")).toBe("2026-11-09");
     expect(mondayOf("2026-11-15")).toBe("2026-11-09");
+  });
+});
+
+describe("US Eastern clock times", () => {
+  it("writes a moment as its Eastern date and 24-hour time", () => {
+    expect(easternTimeOf(Date.parse("2026-12-02T00:30:00Z"))).toBe("2026-12-01 19:30");
+    expect(easternTimeOf(Date.parse("2026-12-02T05:05:00Z"))).toBe("2026-12-02 00:05");
+    expect(easternTimeOf(Date.parse("2026-07-01T16:00:00Z"))).toBe("2026-07-01 12:00");
+  });
+
+  it("starts an Eastern date at midnight in standard and in daylight time", () => {
+    expect(new Date(easternStartOf("2026-12-01")).toISOString()).toBe("2026-12-01T05:00:00.000Z");
+    expect(new Date(easternStartOf("2026-07-01")).toISOString()).toBe("2026-07-01T04:00:00.000Z");
+    // The day the clocks go back still starts in daylight time.
+    expect(new Date(easternStartOf("2026-11-01")).toISOString()).toBe("2026-11-01T04:00:00.000Z");
   });
 });

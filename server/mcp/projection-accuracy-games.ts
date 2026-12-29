@@ -15,8 +15,8 @@ import {
 import { projectionMatcher, type ProjectionMatch } from "../services/projections-service";
 import type {
   HistoryRange,
-  ProjectionHistory,
   ProjectionSnapshotRecord,
+  SupabaseProjectionHistory,
 } from "../storage/projection-history";
 
 /** Which saved file is a game's prediction: the last one before tip-off, or the slate's first. */
@@ -58,7 +58,7 @@ export function fetchRange(from: string, to: string): HistoryRange {
 
 /** Every snapshot fetched in the range, oldest first, reading again after each full page. */
 export async function readSnapshotsIn(
-  history: ProjectionHistory,
+  history: Pick<SupabaseProjectionHistory, "readSnapshots">,
   range: HistoryRange,
   schedule: readonly TeamGameDates[]
 ): Promise<SnapshotsRead> {

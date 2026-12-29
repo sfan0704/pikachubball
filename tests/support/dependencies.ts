@@ -4,6 +4,7 @@ import type { ServerDependencies } from "../../server/http/dependencies";
 import type { Logger } from "../../server/utils/logger";
 import type { RequestAccess } from "../../server/storage/yahoo-token-storage";
 import { fixedClock } from "./clock";
+import { SupabaseProjectionHistory } from "../../server/storage/projection-history";
 
 /** A logger that records nothing and prints nothing. */
 export const silentLogger: Logger = {
@@ -85,17 +86,10 @@ export function buildTestDependencies(
     createAgentGrants: () => {
       throw new Error("createAgentGrants was not provided by this test");
     },
+    createProjectionHistory: (client) => new SupabaseProjectionHistory(client),
     createOwnerStorage: () => {
       throw new Error("createOwnerStorage was not provided by this test");
     },
-    createProjectionHistory: () => ({
-      readChecks: async () => {
-        throw new Error("readChecks was not provided by this test");
-      },
-      readSnapshots: async () => {
-        throw new Error("readSnapshots was not provided by this test");
-      },
-    }),
     revokeYahooGrant: async () => false,
     projectionCollector: null,
     agentProjectionCheck: null,
