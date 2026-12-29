@@ -7,7 +7,9 @@ import { createAccountController } from "../controllers/account-controller";
 import { createLeagueController } from "../controllers/league-controller";
 import { createDailyStatsController } from "../controllers/daily-stats-controller";
 import { createAgentsController } from "../controllers/agents-controller";
+import { createAdminController } from "../controllers/admin-controller";
 import type { ServerDependencies } from "../dependencies";
+import { registerAdminRoutes } from "./admin";
 import { registerAgentRoutes } from "./agents";
 import { registerAuthRoutes } from "./auth";
 import { registerDailyStatsRoutes } from "./daily-stats";
@@ -78,6 +80,11 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     requireAuth,
     agentSettingsLimiter,
     controller: createAgentsController(dependencies),
+  });
+  registerAdminRoutes(app, {
+    requireAuth,
+    settingsLimiter: agentSettingsLimiter,
+    controller: createAdminController(dependencies),
   });
   registerMcpRoutes(app, {
     appOrigin: config.auth.appOrigin,

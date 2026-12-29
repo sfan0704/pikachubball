@@ -5,6 +5,7 @@ import type { Logger } from "../../server/utils/logger";
 import type { RequestAccess } from "../../server/storage/yahoo-token-storage";
 import { fixedClock } from "./clock";
 import { SupabaseProjectionHistory } from "../../server/storage/projection-history";
+import type { AdminAccess } from "../../server/storage/supabase-admin-access";
 
 /** A logger that records nothing and prints nothing. */
 export const silentLogger: Logger = {
@@ -73,6 +74,20 @@ export async function openedRequest(): Promise<RequestAccess> {
   return { yahooGuid: "yahoo-guid-1", displayName: null };
 }
 
+const notProvided = async (): Promise<never> => {
+  throw new Error("the admin functions were not provided by this test");
+};
+
+/** The admin functions for someone who isn't the admin: Account shows no Admin item. */
+export const notAdmin: AdminAccess = {
+  isAdmin: async () => false,
+  listPeople: notProvided,
+  grant: notProvided,
+  changeEnd: notProvided,
+  revoke: notProvided,
+  listActivity: notProvided,
+};
+
 /** Server dependencies for tests: anonymous by default, with a silent logger and a fixed clock. */
 export function buildTestDependencies(
   overrides: Partial<ServerDependencies> = {}
@@ -86,6 +101,7 @@ export function buildTestDependencies(
     createAgentGrants: () => {
       throw new Error("createAgentGrants was not provided by this test");
     },
+    createAdminAccess: () => notAdmin,
     createProjectionHistory: (client) => new SupabaseProjectionHistory(client),
     createOwnerStorage: () => {
       throw new Error("createOwnerStorage was not provided by this test");

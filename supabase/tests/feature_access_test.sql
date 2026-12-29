@@ -144,12 +144,12 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","session_id":"1a1a1a1a-0000-4000-8000-000000000001"}', true);
 
 select results_eq(
-  $$select user_id, profile_name, email, access, connected_agents, league_keys from public.admin_list_people()$$,
+  $$select user_id, profile_name, email, access, connected_agents, leagues from public.admin_list_people()$$,
   $$values
-    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, null::text, 'b@example.test'::text, '[]'::jsonb, 0, array[]::text[]),
-    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'Manager A', 'a@example.test', '[]'::jsonb, 1, array['466.l.1']),
-    ('11111111-1111-4111-8111-111111111111'::uuid, 'Owner H', 'h@example.test', '[]'::jsonb, 0, array[]::text[])$$,
-  'the admin lists every account, newest first, with live connected agents and league keys'
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, null::text, 'b@example.test'::text, '[]'::jsonb, 0, '[]'::jsonb),
+    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'Manager A', 'a@example.test', '[]'::jsonb, 1, '[{"league_key":"466.l.1","team_key":"466.l.1.t.2"}]'::jsonb),
+    ('11111111-1111-4111-8111-111111111111'::uuid, 'Owner H', 'h@example.test', '[]'::jsonb, 0, '[]'::jsonb)$$,
+  'the admin lists every account, newest first, with live connected agents and their team in each league'
 );
 
 select throws_ok(

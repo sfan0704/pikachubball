@@ -40,9 +40,15 @@ function TabIcon({ screen }: { screen: Screen }) {
 export function ScreenNav({
   selection,
   screens,
+  current = selection.screen,
+  phone = true,
 }: {
   selection: Selection;
   screens: readonly Screen[];
+  /** The tab marked as showing; null on a page that isn't one of the screens, such as Admin. */
+  current?: Screen | null;
+  /** Whether the bar shows on a phone too; a page with its own bottom bar leaves it out. */
+  phone?: boolean;
 }) {
   return (
     <ShellSlot name="nav">
@@ -50,23 +56,24 @@ export function ScreenNav({
         aria-label="Screens"
         data-testid="screen-nav"
         className={cn(
+          !phone && "hidden md:block",
           "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[max(18px,env(safe-area-inset-bottom))]",
           "md:static md:shrink-0 md:self-stretch md:border-0 md:bg-transparent md:pb-0"
         )}
       >
         <ul className="grid auto-cols-[minmax(0,1fr)] grid-flow-col px-2 pt-1.5 md:h-full md:auto-cols-auto md:gap-1 md:p-0">
           {screens.map((screen) => {
-            const current = selection.screen === screen;
+            const showing = current === screen;
             return (
               <li key={screen}>
                 <Link
                   href={selectionPath(openScreen(selection, screen))}
-                  aria-current={current ? "page" : undefined}
+                  aria-current={showing ? "page" : undefined}
                   className={cn(
                     "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-semibold",
                     "md:relative md:h-full md:flex-row md:gap-2 md:px-2 md:text-sm lg:px-3.5 md:hover:text-foreground",
                     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                    current ? "text-foreground" : "text-muted-foreground"
+                    showing ? "text-foreground" : "text-muted-foreground"
                   )}
                 >
                   <span
@@ -74,7 +81,7 @@ export function ScreenNav({
                     className={cn(
                       "h-[3px] w-[22px] rounded-full",
                       "md:absolute md:inset-x-0 md:bottom-0 md:w-auto md:rounded-none",
-                      current && "bg-[#F5C518]"
+                      showing && "bg-[#F5C518]"
                     )}
                   />
                   <TabIcon screen={screen} />

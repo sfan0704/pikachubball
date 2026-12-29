@@ -12,6 +12,9 @@ const playerList = (players: readonly string[]) => [...players].sort().join(",")
 export const queryKeys = {
   me: ["me"] as const,
   agents: ["me", "agents"] as const,
+  admin: ["admin"] as const,
+  adminPeople: (leagueKey: string | null) => ["admin", "people", leagueKey ?? ""] as const,
+  adminActivity: ["admin", "activity"] as const,
   authorization: (authorizationId: string) => ["oauth", "authorizations", authorizationId] as const,
   leagues: ["leagues"] as const,
   leagueScopes: (leagueKey: string) => [...league(leagueKey), "scope"] as const,

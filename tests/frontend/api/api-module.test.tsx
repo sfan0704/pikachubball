@@ -26,6 +26,7 @@ const ME = {
   user: { id: "u1", displayName: "Test", email: null },
   yahoo: { connected: true },
   features: { matchupAndLeague: false, players: false, projections: false },
+  isAdmin: false,
   preferences: { selectedLeagueKey: null, selectedTeamKey: null, display: {} },
 };
 const LEAGUES = {

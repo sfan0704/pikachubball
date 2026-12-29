@@ -34,6 +34,7 @@ function stubApi() {
           user: { id: "u1", displayName: "Tester", email: null },
           yahoo: { connected: true },
           features: { matchupAndLeague: false, players: false, projections: false },
+          isAdmin: false,
           preferences: { selectedLeagueKey: null, selectedTeamKey: null, display: {} },
         });
       }

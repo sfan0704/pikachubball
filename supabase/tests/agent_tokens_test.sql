@@ -55,9 +55,9 @@ select set_eq(
     'is_current_session_active', 'load_request_access',
     'read_projection_checks', 'read_projection_snapshots',
     'admin_list_people', 'admin_grant_access', 'admin_change_access_end',
-    'admin_revoke_access', 'admin_list_activity'
+    'admin_revoke_access', 'admin_list_activity', 'is_app_admin'
   ],
-  'signed-in users can call exactly the functions covered here, in projection_history_read_test and in feature_access_test'
+  'signed-in users can call exactly the functions covered here, in projection_history_read_test, feature_access_test and admin_console_test'
 );
 
 -- A's agent token.

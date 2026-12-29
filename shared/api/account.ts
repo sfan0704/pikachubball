@@ -39,6 +39,8 @@ export const meResponseSchema = z.object({
   yahoo: z.object({ connected: z.boolean() }),
   preferences: preferencesSchema,
   features: featuresSchema,
+  /** Whether the user is the app's admin, so the Account menu shows Admin. The database decides every admin action itself. */
+  isAdmin: z.boolean(),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;
