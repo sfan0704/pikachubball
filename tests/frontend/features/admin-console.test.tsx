@@ -315,7 +315,7 @@ describe("the admin console on a phone", () => {
     await screen.findByTestId("people-list");
 
     expect(row("Jamie Park")).toHaveTextContent("Ends Apr 30, 2027 · 1 agent · joined Dec 28");
-    await userEvent.click(screen.getByRole("button", { name: "Access for Jamie Park" }));
+    await userEvent.click(within(row("Jamie Park")).getByRole("button", { name: /^Jamie Park/ }));
     const sheet = await screen.findByRole("dialog", { name: "Jamie Park" });
     await userEvent.click(within(sheet).getByRole("button", { name: "Revoke access" }));
 

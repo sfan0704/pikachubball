@@ -39,7 +39,7 @@ select
   (select count(*) from public.feature_access where user_id = '<id>') as owner_grants;
 ```
 
-Expect `1` and `1`. After FAN-210 ships, **Admin** appears in the admin's Account menu.
+Expect `1` and `1`. **Admin** then appears in the admin's Account menu (sign out and in again if the page was already open).
 
 ## Remove
 

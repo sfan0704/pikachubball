@@ -42,7 +42,6 @@ function ListRow({ row, actions }: { row: PersonRow; actions: PersonRowActions }
         <button
           type="button"
           className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Access for ${name}`}
           onClick={() => actions.onChangeEnd(person)}
         >
           <RowText row={row} />

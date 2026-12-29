@@ -52,7 +52,8 @@ describe("access status", () => {
     [ENDED, "ended"],
     [AGENT_ONLY, "agent-no-access"],
     [NOBODY, "none"],
-    [NOT_STARTED, "none"],
+    // The console's grants start when made; a start a moment ahead of the page's clock is still a grant.
+    [NOT_STARTED, "active"],
   ] as const)("%#: %s", (who, status) => {
     expect(accessStatus(who, NOW)).toBe(status);
   });

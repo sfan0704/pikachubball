@@ -42,18 +42,16 @@ export function agentGrant(person: AdminPerson): AccessGrant | undefined {
 }
 
 /**
- * Active while the grant has started and not ended; Ended once its end date
- * has passed (it stays listed until Howard extends or revokes it). Without a
- * current grant, connected agents are worth a flag: those people lose their
- * agent when the check is turned on.
+ * Active until the grant's end date, Ended after it (it stays listed until
+ * Howard extends or revokes it). The start isn't checked: the console's grants
+ * start the moment they are made, by the database's clock, which a page's
+ * clock may trail by a moment. Without a grant, connected agents are worth a
+ * flag: those people lose their agent when the check is turned on.
  */
 export function accessStatus(person: AdminPerson, now: number): AccessStatus {
   const grant = agentGrant(person);
-  if (grant && grant.endsAt !== null && Date.parse(grant.endsAt) <= now) {
-    return "ended";
-  }
-  if (grant && Date.parse(grant.startsAt) <= now) {
-    return "active";
+  if (grant) {
+    return grant.endsAt !== null && Date.parse(grant.endsAt) <= now ? "ended" : "active";
   }
   return person.connectedAgents > 0 ? AGENT_NO_ACCESS : "none";
 }
