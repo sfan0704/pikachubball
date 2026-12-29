@@ -5,6 +5,7 @@ import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-so
 import { getMatchupTool } from "../../../../server/mcp/tools/get-matchup";
 import { getScheduleTool } from "../../../../server/mcp/tools/get-schedule";
 import { buildLeagueSettings, buildTeamTable, withWeekGames } from "../../../support/builders";
+import { noProjectionHistory } from "../../../support/context";
 
 const LEAGUE = "466.l.1";
 const T = (n: number) => `${LEAGUE}.t.${n}`;
@@ -87,6 +88,7 @@ function contextOver(tables: Record<string, TeamTable> = WEEKS) {
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-01-15",
+    projectionHistory: noProjectionHistory,
   };
   return { context, asked };
 }

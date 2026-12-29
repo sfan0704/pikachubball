@@ -30,11 +30,13 @@ function schedulePage(leagueKey: string, start: number): string {
  * (`status=T`), page by page until each of the 30 teams has one. A team no
  * one in the league rosters after the last page is left out, which the client
  * treats as unknown rather than as no games. Games before yesterday (US
- * Eastern) are dropped: tonight in any US time zone is at most a day behind.
+ * Eastern) are dropped, since tonight in any US time zone is at most a day
+ * behind, unless `from` asks for older ones (the projection change report).
  */
 export async function readSchedule(
   requests: DailyStatsRequests,
-  leagueKey: string
+  leagueKey: string,
+  from?: string
 ): Promise<Schedule> {
   const firstPage = await requests.get("schedule", schedulePage(leagueKey, 0));
   const leagueDate = parseYahoo(leagueDateSchema, firstPage).fantasy_content.league[0].current_date;
@@ -53,7 +55,7 @@ export async function readSchedule(
     }
     body = await requests.get("schedule", schedulePage(leagueKey, page * PLAYER_KEYS_PER_CALL));
   }
-  return { teams: teamGames([...byTeam.values()], addDays(leagueDate, -1)) };
+  return { teams: teamGames([...byTeam.values()], from ?? addDays(leagueDate, -1)) };
 }
 
 /** Each team's games from `from` on, oldest first and without the player's minutes; teams in name order. */

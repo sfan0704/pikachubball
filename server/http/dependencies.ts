@@ -15,6 +15,7 @@ import type { AgentGrants } from "./auth/supabase-agent-grants";
 import type { TriggerSecretCheck } from "./auth/trigger-secret";
 import type { ProjectionCollector } from "../services/projection-collector";
 import type { AgentProjectionCheck } from "../services/agent-projection-check";
+import type { SupabaseProjectionHistory } from "../storage/projection-history";
 
 /**
  * Everything the composition root builds and hands to routes, middleware and
@@ -29,6 +30,8 @@ export interface ServerDependencies {
   createSupabaseClient(req: Request, res: Response): SupabaseClient;
   /** A Supabase client acting as an agent token's user, from the token alone. */
   createAgentSupabaseClient(accessToken: string): SupabaseClient;
+  /** The owner's projection history, read as an agent token's user through `client`. */
+  createProjectionHistory(client: SupabaseClient): SupabaseProjectionHistory;
   /** The agent grants of the user a browser client is signed in as. */
   createAgentGrants(client: SupabaseClient): AgentGrants;
   /** Owner-scoped storage for one signed-in user. */
