@@ -2,7 +2,7 @@
  * The league-level datasets of the fixture league: the player pool pages, a
  * team's moves and pending moves, the draft and the scoring weeks.
  */
-import type { PlayerListQuery } from "../../../shared/api/daily-stats";
+import type { PlayerListQuery, StatPeriod } from "../../../shared/api/daily-stats";
 import { PLAYER_PAGE_SIZE } from "../../../shared/api/daily-stats";
 import { addDays, mondayOf } from "../../../shared/domain";
 import type {
@@ -10,6 +10,7 @@ import type {
   NamedPlace,
   PendingMoves,
   PlayerPage,
+  PlayerPoolQuery,
   TransactionPage,
   TransactionQuery,
   Transactions,
@@ -73,17 +74,36 @@ function matches(player: FixturePlayer, query: PlayerListQuery): boolean {
   return status && position && search;
 }
 
-/** Yahoo's two rankings, as two fixed orders over the pool. */
-function rankKey(player: FixturePlayer, sort: PlayerListQuery["sort"]): number {
-  return sort === "actualRank" ? player.number : (player.number * 7919) % 10007;
+/** Each recent period's step through the pool, so it ranks the pool in another fixed order. */
+const PERIOD_STEP: Readonly<Record<Exclude<StatPeriod, "season">, number>> = {
+  last7: 389,
+  last30: 97,
+};
+
+/** Yahoo's rankings, as fixed orders over the pool: overall, and actual over a period. */
+function rankKey(player: FixturePlayer, sort: PlayerListQuery["sort"], period: StatPeriod): number {
+  if (sort === "overallRank") {
+    return (player.number * 7919) % 10007;
+  }
+  return period === "season" ? player.number : (player.number * PERIOD_STEP[period]) % 100003;
 }
 
-/** One page of the pool, filtered and sorted like Yahoo's list. */
-export function playerPage(league: string, query: PlayerListQuery, today: string): PlayerPage {
+/** The pool in one ranking's order. */
+function rankedPool(game: string, sort: PlayerListQuery["sort"], period: StatPeriod) {
+  return allPlayers(game).sort((a, b) => rankKey(a, sort, period) - rankKey(b, sort, period));
+}
+
+/**
+ * One page of the pool, filtered and sorted like Yahoo's list. Like Yahoo's,
+ * the rank is the season one whatever period orders the page.
+ */
+export function playerPage(league: string, query: PlayerPoolQuery, today: string): PlayerPage {
   const game = league.slice(0, league.indexOf("."));
   // Yahoo ranks the whole pool, so a filtered page's ranks have gaps.
-  const ranked = allPlayers(game).sort((a, b) => rankKey(a, query.sort) - rankKey(b, query.sort));
-  const page = ranked
+  const seasonRank = new Map(
+    rankedPool(game, query.sort, "season").map((player, index) => [player.number, index + 1])
+  );
+  const page = rankedPool(game, query.sort, query.rankPeriod ?? "season")
     .filter((player) => matches(player, query))
     .slice(query.start, query.start + PLAYER_PAGE_SIZE);
   return {
@@ -98,7 +118,7 @@ export function playerPage(league: string, query: PlayerListQuery, today: string
         change: (player.number % 7) - 3,
       },
       // About one player in 11 has no Yahoo rank, as for one Yahoo hasn't ranked yet.
-      rank: player.number % 11 === 0 ? null : ranked.indexOf(player) + 1,
+      rank: player.number % 11 === 0 ? null : (seasonRank.get(player.number) ?? null),
     })),
   };
 }
