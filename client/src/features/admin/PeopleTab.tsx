@@ -101,12 +101,10 @@ function PeopleBody({
 /** The grant, change-end and revoke dialogs, one open at a time. */
 function PeopleDialogs({
   dialogs,
-  selfId,
   now,
   onGranted,
 }: {
   dialogs: ReturnType<typeof usePeopleDialogs>;
-  selfId: string;
   now: number;
   onGranted: () => void;
 }) {
@@ -126,7 +124,6 @@ function PeopleDialogs({
         person={dialogs.changing}
         status={dialogs.changing ? accessStatus(dialogs.changing, now) : "none"}
         today={today}
-        canRevoke={dialogs.changing?.userId !== selfId}
         onOpenChange={(open) => !open && dialogs.setChanging(null)}
         onRevoke={(person) => {
           dialogs.setChanging(null);
@@ -189,7 +186,7 @@ export function PeopleTab({ selfId, leagueKey, leagues, onPickLeague, now }: Peo
           className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
         />
       )}
-      <PeopleDialogs dialogs={dialogs} selfId={selfId} now={now} onGranted={() => setTicked([])} />
+      <PeopleDialogs dialogs={dialogs} now={now} onGranted={() => setTicked([])} />
     </div>
   );
 }

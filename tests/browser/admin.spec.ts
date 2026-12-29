@@ -42,7 +42,9 @@ async function grantManagerA(page: Page): Promise<void> {
 /** Revokes Manager A, through the row's sheet on a phone or the Revoke button from md. */
 async function revokeManagerA(page: Page, phone: boolean): Promise<void> {
   if (phone) {
-    await managerA(page).getByRole("button", { name: /^Manager A/ }).click();
+    await managerA(page)
+      .getByRole("button", { name: /^Manager A/ })
+      .click();
     await page
       .getByRole("dialog", { name: "Manager A" })
       .getByRole("button", { name: "Revoke access" })

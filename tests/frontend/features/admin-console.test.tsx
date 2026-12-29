@@ -71,10 +71,19 @@ const LEAGUES = {
 
 type Call = { url: string; method: string; body: unknown };
 
+const REFUSED = { code: "INTERNAL_ERROR", message: "no", requestId: "r" };
+
 function serve({
   isAdmin = true,
   inLeague = [RILEY],
-}: { isAdmin?: boolean; inLeague?: string[] } = {}) {
+  activity = "some",
+  changes = "work",
+}: {
+  isAdmin?: boolean;
+  inLeague?: string[];
+  activity?: "some" | "none" | "fails";
+  changes?: "work" | "fail";
+} = {}) {
   const calls: Call[] = [];
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -89,6 +98,9 @@ function serve({
       }));
       return jsonResponse({ leagueKey: LEAGUE, people });
     }
+    if (url === "/api/admin/activity" && activity === "fails") return jsonResponse(REFUSED, 500);
+    if (url === "/api/admin/activity" && activity === "none") return jsonResponse({ activity: [] });
+    if (method !== "GET" && changes === "fail") return jsonResponse(REFUSED, 500);
     if (url === "/api/admin/activity") {
       return jsonResponse({
         activity: [
@@ -352,5 +364,54 @@ describe("Activity", () => {
       "Revoked · Deleted accountDec 28",
     ]);
     expect(screen.getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("says when nothing has changed yet", async () => {
+    serve({ activity: "none" });
+    show("/admin/activity", "activity");
+
+    expect(await screen.findByText("No changes yet.")).toBeInTheDocument();
+  });
+
+  it("says when Activity can't load, and tries again", async () => {
+    const calls = serve({ activity: "fails" });
+    show("/admin/activity", "activity");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    await waitFor(() =>
+      expect(calls.filter((call) => call.url === "/api/admin/activity")).toHaveLength(2)
+    );
+    expect(screen.getByRole("alert")).toBeVisible();
+  });
+});
+
+describe("a change the server refuses", () => {
+  it("keeps the person's sheet open and says why", async () => {
+    serve({ changes: "fail" });
+    show();
+    await screen.findByTestId("people-table");
+
+    await userEvent.click(screen.getByRole("button", { name: "Change end for Lee Chen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Lee Chen" });
+    expect(within(dialog).getByRole("radio", { name: "Pick a date" })).toBeChecked();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "No end" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(await within(dialog).findByRole("alert")).toBeVisible();
+  });
+
+  it("keeps the revoke question open and says why, until Cancel", async () => {
+    serve({ changes: "fail" });
+    show();
+    await screen.findByTestId("people-table");
+
+    await userEvent.click(screen.getByRole("button", { name: "Revoke Jamie Park" }));
+    const confirm = await screen.findByRole("alertdialog");
+    await userEvent.click(within(confirm).getByRole("button", { name: "Revoke" }));
+    expect(await within(confirm).findByRole("alert")).toBeVisible();
+
+    await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 });

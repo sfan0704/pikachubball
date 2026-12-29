@@ -26,7 +26,7 @@ function currentEnd(person: AdminPerson): EndValue {
 }
 
 /**
- * One person's grant: change when it ends and Save, or Revoke access (which
+ * One person's grant (never the admin's own, which only the runbook changes): change when it ends and Save, or Revoke access (which
  * asks first). A sheet on a phone, opened by tapping the person; a dialog
  * from md, opened by Change end.
  */
@@ -34,15 +34,12 @@ export function PersonDialog({
   person,
   status,
   today,
-  canRevoke,
   onOpenChange,
   onRevoke,
 }: {
   person: AdminPerson | null;
   status: AccessStatus;
   today: string;
-  /** The admin's own grant is changed only by the runbook's Revoke. */
-  canRevoke: boolean;
   onOpenChange: (open: boolean) => void;
   onRevoke: (person: AdminPerson) => void;
 }) {
@@ -54,7 +51,6 @@ export function PersonDialog({
             person={person}
             status={status}
             today={today}
-            canRevoke={canRevoke}
             onSaved={() => onOpenChange(false)}
             onRevoke={() => onRevoke(person)}
           />
@@ -81,14 +77,12 @@ function PersonForm({
   person,
   status,
   today,
-  canRevoke,
   onSaved,
   onRevoke,
 }: {
   person: AdminPerson;
   status: AccessStatus;
   today: string;
-  canRevoke: boolean;
   onSaved: () => void;
   onRevoke: () => void;
 }) {
@@ -111,17 +105,13 @@ function PersonForm({
       <EndChoice value={end} onChange={setEnd} today={today} />
       <ErrorLine error={change.error} />
       <div className="grid grid-cols-2 gap-3">
-        {canRevoke ? (
-          <Button
-            variant="outline"
-            className="h-11 border-destructive/40 text-destructive"
-            onClick={onRevoke}
-          >
-            Revoke access
-          </Button>
-        ) : (
-          <span />
-        )}
+        <Button
+          variant="outline"
+          className="h-11 border-destructive/40 text-destructive"
+          onClick={onRevoke}
+        >
+          Revoke access
+        </Button>
         <Button
           className="h-11"
           disabled={change.isPending || !endIsValid(end, today)}
