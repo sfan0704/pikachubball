@@ -154,6 +154,7 @@ describe("get_projection_changes", () => {
         date: "2026-12-01",
         checks: { total: 5, byOutcome: { unchanged: 2, saved: 2, unavailable: 1 } },
         updates: 1,
+        updatesByLabel: { news: 1, shift: 0, none: 0 },
         slateSwitches: [
           {
             from: "2026-11-30",
@@ -176,7 +177,7 @@ describe("get_projection_changes", () => {
             changesAfterTipOff: 0,
           },
         ],
-        mostChanged: ["Player 1 (BOS): 1 update"],
+        mostNews: ["Player 1 (BOS): 1 news update"],
         changes: [
           {
             kind: "new-slate",
@@ -189,6 +190,7 @@ describe("get_projection_changes", () => {
             kind: "update",
             window: { from: "2026-12-01 16:30", to: "2026-12-01 17:00", minutes: 30 },
             slate: "2026-12-01",
+            label: "news",
             playersChanged: 1,
             added: [],
             removed: [],
@@ -214,13 +216,13 @@ describe("get_projection_changes", () => {
     const result = (await runReport(
       { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" },
       tool
-    )) as { detail: string; days: { changes: unknown[]; mostChanged: unknown[] }[] };
+    )) as { detail: string; days: { changes: unknown[]; mostNews: unknown[] }[] };
     expect(result.detail).toBe("summary");
     expect(result.days[0]?.changes).toEqual([
       "09:30–10:00 (30 min): new slate 2026-11-30 → 2026-12-01, 2 players",
-      "16:30–17:00 (30 min): update, 1 players changed; biggest Player 1 (BOS) PTS 20 → 24",
+      "16:30–17:00 (30 min): news update, 1 player changed (1 minutes change); biggest Player 1 (BOS) PTS 20 → 24",
     ]);
-    expect(result.days[0]?.mostChanged).toEqual(["Player 1 (BOS): 1 update"]);
+    expect(result.days[0]?.mostNews).toEqual(["Player 1 (BOS): 1 news update"]);
   });
 
   it("lists a gap past midnight once, whole, under the day it starts on", async () => {

@@ -167,6 +167,8 @@ export { addTotals, projectedTotals } from "./projected-totals";
 export type { SlateDate, SlateMatchup, TeamGameDates } from "./slate-date";
 export { slateDateOf } from "./slate-date";
 export type {
+  DiffLabel,
+  DiffNews,
   Move,
   PlayerChange,
   ProjectionDiff,
@@ -174,7 +176,14 @@ export type {
   ProjectionRow,
   StatMover,
 } from "./projection-diff";
-export { biggestMovers, diffProjections, teamsTouched } from "./projection-diff";
+export {
+  biggestMovers,
+  diffLabel,
+  diffNews,
+  diffProjections,
+  hasPlayerNews,
+  teamsTouched,
+} from "./projection-diff";
 export type {
   ChangeKind,
   CheckGap,
