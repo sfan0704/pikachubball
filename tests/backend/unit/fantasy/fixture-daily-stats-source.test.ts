@@ -271,4 +271,14 @@ describe("the fixture daily-stats source", () => {
       true
     );
   });
+
+  it("lists older games from a date, as far back as its game logs reach", async () => {
+    const recent = await source.getSchedule(LEAGUE, addDays(TODAY, -5));
+    const dates = recent.teams.flatMap((team) => team.games.map((game) => game.date));
+    expect(dates.some((date) => date < addDays(TODAY, -1))).toBe(true);
+    expect(dates.every((date) => date >= addDays(TODAY, -5))).toBe(true);
+    const longAgo = await source.getSchedule(LEAGUE, addDays(TODAY, -60));
+    const earliest = longAgo.teams.flatMap((team) => team.games.map((game) => game.date)).sort()[0];
+    expect(earliest).toBe(addDays(TODAY, -14));
+  });
 });

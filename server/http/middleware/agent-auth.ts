@@ -7,7 +7,12 @@ import { createRequestContext } from "../request-context";
 /** Collaborators the agent sign-in check needs. */
 export type RequireAgentAuthDependencies = Pick<
   ServerDependencies,
-  "config" | "createAgentSupabaseClient" | "createOwnerStorage" | "createYahooClient" | "clock"
+  | "config"
+  | "createAgentSupabaseClient"
+  | "createOwnerStorage"
+  | "createProjectionHistory"
+  | "createYahooClient"
+  | "clock"
 >;
 
 /** Where an agent finds how to sign in to the MCP endpoint (RFC 9728). */
@@ -63,6 +68,7 @@ export function createRequireAgentAuth(dependencies: RequireAgentAuthDependencie
         clock: dependencies.clock,
         createYahooClient: dependencies.createYahooClient,
         agentClientId: clientId,
+        projectionHistory: dependencies.createProjectionHistory(client),
       });
       next();
     } catch {

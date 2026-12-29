@@ -36,6 +36,11 @@ describe("createRequestContext", () => {
     expect(context.storage).toBe(storage);
   });
 
+  it("has no projection history unless the agent sign-in check gives one", () => {
+    const { context } = contextWith(vi.fn());
+    expect(context.projectionHistory).toBeNull();
+  });
+
   it("does not create a Yahoo client until one is needed", () => {
     const createYahooClient = vi.fn();
     contextWith(createYahooClient);

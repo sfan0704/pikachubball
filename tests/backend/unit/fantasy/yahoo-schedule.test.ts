@@ -82,6 +82,16 @@ describe("Yahoo league schedule (D6)", () => {
     expect(knicks?.games.find((game) => game.date === "2026-11-10")?.state.kind).toBe("live");
   });
 
+  it("keeps older games when asked for them from a date, for the projection change report", async () => {
+    const { source } = sourceOver([page(), page({ teams: OTHER_TEAMS })]);
+    const { teams } = await source.getSchedule(LEAGUE, "2026-11-01");
+    const knicks = teams.find((team) => team.nbaTeam === "NYK");
+    const dates = knicks?.games.map((game) => game.date) ?? [];
+    expect((dates[0] ?? "") < "2026-11-09").toBe(true);
+    expect(dates.every((date) => date >= "2026-11-01")).toBe(true);
+    expect(dates).toEqual([...dates].sort());
+  });
+
   it("stops at a short page, the end of the league's rostered players", async () => {
     const { yahoo, source } = sourceOver([page({ size: 10 })]);
     const schedule = await source.getSchedule(LEAGUE);

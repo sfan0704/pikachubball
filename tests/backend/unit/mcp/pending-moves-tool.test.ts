@@ -7,6 +7,7 @@ import type {
 } from "../../../../server/fantasy/daily-stats-source";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import { getPendingMovesTool } from "../../../../server/mcp/tools/get-pending-moves";
+import { noProjectionHistory } from "../../../support/context";
 
 const LEAGUE = "466.l.1";
 const T = (n: number) => `${LEAGUE}.t.${n}`;
@@ -56,6 +57,7 @@ function contextWith(pending: Omit<PendingMoves, "teamKey">, tradeReview: TradeR
     },
     dailyStats: () => ({ storage, clock, source }),
     today: () => "2026-01-15",
+    projectionHistory: noProjectionHistory,
   };
   return { context, getPendingMoves };
 }

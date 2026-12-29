@@ -27,9 +27,15 @@ export function buildRequestContext(overrides: Partial<RequestContext> = {}): Re
     storage: {} as OwnerScopedStorage,
     clock: fixedClock(),
     agentClientId: null,
+    projectionHistory: null,
     yahooClient: async () => {
       throw new Error("yahooClient was not provided by this test");
     },
     ...overrides,
   };
+}
+
+/** A tool context's projection history where a test reads none. */
+export function noProjectionHistory(): never {
+  throw new Error("projectionHistory was not provided by this test");
 }

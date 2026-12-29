@@ -8,6 +8,7 @@ import { getMatchupTool } from "../../../../server/mcp/tools/get-matchup";
 import { getStandingsTool } from "../../../../server/mcp/tools/get-standings";
 import { listLeaguesTool } from "../../../../server/mcp/tools/list-leagues";
 import { buildLeagueSettings, buildTeamTable, withWeekGames } from "../../../support/builders";
+import { noProjectionHistory } from "../../../support/context";
 
 const LEAGUE = "466.l.1";
 const T = (n: number) => `${LEAGUE}.t.${n}`;
@@ -55,6 +56,7 @@ function contextWith(options: {
     },
     dailyStats: () => ({ storage, clock, source: (options.source ?? {}) as DailyStatsSource }),
     today: () => "2026-01-15",
+    projectionHistory: noProjectionHistory,
   };
 }
 
