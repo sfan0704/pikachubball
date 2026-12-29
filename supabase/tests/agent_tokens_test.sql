@@ -53,9 +53,11 @@ select set_eq(
     'upsert_yahoo_connection', 'rotate_yahoo_tokens', 'replace_fantasy_memberships',
     'replace_user_leagues', 'disconnect_yahoo', 'delete_my_account',
     'is_current_session_active', 'load_request_access',
-    'read_projection_checks', 'read_projection_snapshots'
+    'read_projection_checks', 'read_projection_snapshots',
+    'admin_list_people', 'admin_grant_access', 'admin_change_access_end',
+    'admin_revoke_access', 'admin_list_activity'
   ],
-  'signed-in users can call exactly the functions covered here and in projection_history_read_test'
+  'signed-in users can call exactly the functions covered here, in projection_history_read_test and in feature_access_test'
 );
 
 -- A's agent token.
@@ -124,7 +126,8 @@ select is(
     'connection', jsonb_build_object(
       'access_token_ciphertext', 'v1.a.access', 'refresh_token_ciphertext', 'v1.a.refresh',
       'token_expires_at', 1800000000, 'token_version', 3
-    )
+    ),
+    'features', '[]'::jsonb
   ),
   'an agent gets its own user''s access in one call'
 );

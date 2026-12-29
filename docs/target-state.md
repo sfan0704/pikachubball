@@ -67,6 +67,7 @@ flowchart LR
 - **Admin credentials** exist only in GitHub environments, for migrations and scheduled jobs.
 - **Stored rows limit, Yahoo decides.** Users can write their own rows through Supabase's Data API, so a stored league only limits what the server will request; Yahoo decides what the user can actually read. For the same reason, no stored data is shared between users.
 - **Yahoo responses are untrusted input** and are validated before use.
+- **Admin power lives in the database.** The [feature access](#feature-access) admin functions check the caller themselves: a live browser session (no `client_id`) of an account in `app_admins`. Only SQL in the Supabase dashboard adds an admin ([runbook](runbooks/admin-access.md)); no migration, function or route can.
 - **Agents are untrusted callers** like the browser. They reach only `/mcp`, with a bearer token that is bound to one user, read-only and refused everywhere else (see [Agent sign-in](#agent-sign-in)).
 - **Tokens** are encrypted with AES-256-GCM, bound to their owner and purpose, and refreshed with a version check so racing refreshes can't overwrite each other.
 - **Sessions** are HttpOnly, Secure, SameSite=Lax cookies. Every API response is private and uncacheable.
@@ -375,13 +376,18 @@ erDiagram
 | `user_preferences` | Selected league, team and display choices |
 | `projection_checks` | The owner's scheduled Basketball Monster checks: time, outcome, size, duration and the snapshot it matched ([projection snapshots](#projection-snapshots)) |
 | `projection_snapshots` | The owner's Basketball Monster daily file, gzipped, saved only when its SHA-256 changed: fetch time, hash, header line, row count |
+| `feature_access` | One per person per feature they may use ([feature access](#feature-access)): feature, source (`admin`), start, end (none = no end), who granted it and when, an optional note |
+| `app_admins` | The accounts the admin functions accept; written only by the [admin runbook](runbooks/admin-access.md) |
+| `admin_activity` | Append-only log of every admin change: time, admin, action (grant, change end, revoke), person, feature, end date; an account's id becomes null when it is deleted |
 | `agent_tokens` | Only if the personal-token fallback is built, one per token: its name, SHA-256 hash, created, last used and expiry |
 
-Agent OAuth grants and sessions are Supabase Auth's own records, not app tables.
+Agent OAuth grants and sessions are Supabase Auth's own records, not app tables (grants are `auth.oauth_consents`).
+
+The three feature-access tables have no access rules at all, so no Data API role reads or writes them; only their database functions do. They hold account ids and dates, never names or emails: the admin functions read those live from the account.
 
 - Stats, standings, scoreboards and rosters are never stored on the server. The one stored third-party data is the owner's own Basketball Monster history (FAN-191), for personal use. No raw Yahoo payloads and no other managers' personal details are kept. The whole league is under 100 rows.
 - Deleting an account deletes every row the user owns.
-- Every table has per-user access rules, tested in CI. Token writes go through database functions that enforce the version check.
+- Every table has per-user access rules, or none at all where only database functions may touch it, tested in CI. Token writes go through database functions that enforce the version check.
 - All schema changes are migrations in git, backward compatible with the running app, and tested in CI against a throwaway database.
 
 ### Caching
@@ -600,6 +606,16 @@ An agent sees exactly what its user's browser sees, checked the same way. Fantas
 - Every tool that takes a `leagueKey` runs `load_request_access` (or `load_agent_token_access`) with it before any Yahoo call, exactly like a browser request: a league not in the user's stored leagues is `FORBIDDEN` without calling Yahoo. A team key must belong to that league. The user's own Yahoo token then decides what Yahoo returns.
 - Tools call the same services, `FantasyDataSource` and `DailyStatsSource` as the routes: no second Yahoo client, no stored or shared results between users.
 - No admin key, as everywhere on the server.
+
+### Feature access
+
+The agent connector becomes invite-only (FAN-208): a person can use it only while the owner has granted it to their Pikachu account. Built in three steps: the tables and admin functions (FAN-209), the admin console (FAN-210), then the check at `/mcp`, the consent page and the Account menu (FAN-211). Until FAN-211 ships, nothing checks a grant and every signed-in user can still connect an agent.
+
+- **A grant** is a `feature_access` row: one account, one feature (`agent_connector` only; Basketball Monster tools stay owner-only), a start and an optional end (the console defaults to 2027-04-30). Granting again updates the end and note. Revoking deletes the row. Only accounts that have signed in can be granted; there are no invite links.
+- **The check** reads `features` from `load_request_access`, the call every request already makes: the caller's own features that have started and not ended. Revoking or expiry takes effect on the next call; nothing is cached and no job runs at expiry.
+- **Admin functions**, all `security definer` with an empty `search_path`, callable only by signed-in users, each starting with `require_app_admin()` (raises `42501` unless the session is live, the token has no `client_id` and the caller is in `app_admins`): `admin_list_people()` (every account with its profile name, email, sign-up date, grants, connected agents from `auth.oauth_consents` and stored league keys), `admin_grant_access(feature, user_ids, ends_at, note)` (1 to 30 accounts), `admin_change_access_end(feature, user_id, ends_at)`, `admin_revoke_access(feature, user_id)` (never the caller's own) and `admin_list_activity(limit)` (at most 100). Each change writes exactly one `admin_activity` row per account in the same transaction; a trigger refuses any other change to that log.
+- **The admin** is one account, added by the [admin runbook](runbooks/admin-access.md). The admin's own grant comes from the runbook too.
+- **Delete my data** removes the person's grant (cascade) and nulls their id in the log.
 
 ### Tools
 

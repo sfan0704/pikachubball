@@ -7,6 +7,7 @@ Step-by-step procedures for operating the app. Each one says when to use it, wha
 | [Yahoo sign-in provider setup](yahoo-sign-in-provider.md) | Setting up or repairing production sign-in |
 | [Agent sign-in](agent-sign-in.md) | Switching agent sign-in (Supabase's OAuth server) on or off, or checking it |
 | [Connect an agent](connect-agents.md) | Connecting Claude, Meta Muse or another agent, checking its answers, or finding out why it fails |
+| [Admin access](admin-access.md) | Making an account the admin, giving the admin their own agent access, or removing either |
 | [Projection snapshots](projection-snapshots.md) | Switching the scheduled Basketball Monster check on, checking it, pausing it, or deleting what it saved |
 | [Yahoo secret exposure](yahoo-secret-exposure.md) | The Yahoo client secret may have leaked |
 | [Encryption key rotation](encryption-key-rotation.md) | Replacing the key that encrypts stored Yahoo tokens |
