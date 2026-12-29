@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(41);
+select plan(35);
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, created_at, updated_at) values
   ('00000000-0000-0000-0000-000000000000', '23f99d06-30ff-4767-8c41-21510b7fd5d0', 'authenticated', 'authenticated', 'a@example.test', '', now(), now()),
@@ -28,8 +28,6 @@ insert into public.yahoo_connections (
 insert into public.user_leagues (owner_id, league_key, team_key, name, status) values
   ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '466.l.1', '466.l.1.t.1', 'League One', 'active'),
   ('d86688b2-0b07-4ddc-955b-655d600312ff', '466.l.2', '466.l.2.t.1', 'League Two', 'active');
-insert into public.fantasy_memberships (owner_id, league_key, team_key) values
-  ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '466.l.1', '466.l.1.t.1');
 insert into public.user_preferences (owner_id, selected_league_key) values
   ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '466.l.1');
 
@@ -50,8 +48,8 @@ select set_eq(
   $$select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')$$,
   array[
-    'upsert_yahoo_connection', 'rotate_yahoo_tokens', 'replace_fantasy_memberships',
-    'replace_user_leagues', 'disconnect_yahoo', 'delete_my_account',
+    'upsert_yahoo_connection', 'rotate_yahoo_tokens',
+    'replace_user_leagues', 'delete_my_account',
     'is_current_session_active', 'load_request_access',
     'read_projection_checks', 'read_projection_snapshots',
     'admin_list_people', 'admin_grant_access', 'admin_change_access_end',
@@ -66,7 +64,6 @@ select set_config('request.jwt.claims', '{"sub":"23f99d06-30ff-4767-8c41-21510b7
 
 select is_empty($$select 1 from public.yahoo_connections$$, 'an agent reads no Yahoo connection, not even its user''s');
 select is_empty($$select 1 from public.user_leagues$$, 'an agent reads no leagues');
-select is_empty($$select 1 from public.fantasy_memberships$$, 'an agent reads no memberships');
 select is_empty($$select 1 from public.user_preferences$$, 'an agent reads no preferences');
 
 select throws_ok(
@@ -80,11 +77,6 @@ select throws_ok(
   '42501', null, 'an agent cannot insert leagues'
 );
 select throws_ok(
-  $$insert into public.fantasy_memberships (owner_id, league_key, team_key)
-    values ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '466.l.9', '466.l.9.t.1')$$,
-  '42501', null, 'an agent cannot insert memberships'
-);
-select throws_ok(
   $$insert into public.yahoo_connections (owner_id, yahoo_guid, access_token_ciphertext,
       refresh_token_ciphertext, token_expires_at, encryption_key_version)
     values ('23f99d06-30ff-4767-8c41-21510b7fd5d0', 'guid-a', 'x', 'x', 1, 1)$$,
@@ -94,13 +86,11 @@ select is_empty(
   $$update public.yahoo_connections set display_name = 'forged' returning 1$$,
   'an agent updates no Yahoo connection'
 );
-select is_empty($$update public.user_leagues set name = 'forged' returning 1$$, 'an agent updates no league');
+select throws_ok($$update public.user_leagues set name = 'forged'$$, '42501', null, 'an agent cannot update leagues');
 select is_empty($$update public.user_preferences set display = '{}' returning 1$$, 'an agent updates no preferences');
-select is_empty($$update public.fantasy_memberships set team_key = '466.l.1.t.9' returning 1$$, 'an agent updates no membership');
 select is_empty($$delete from public.yahoo_connections returning 1$$, 'an agent deletes no Yahoo connection');
-select is_empty($$delete from public.user_leagues returning 1$$, 'an agent deletes no league');
+select throws_ok($$delete from public.user_leagues$$, '42501', null, 'an agent cannot delete leagues');
 select is_empty($$delete from public.user_preferences returning 1$$, 'an agent deletes no preferences');
-select is_empty($$delete from public.fantasy_memberships returning 1$$, 'an agent deletes no membership');
 
 select throws_ok(
   $$select public.upsert_yahoo_connection('guid-a', null, null, 'x', 'x', 1::bigint, 1::smallint)$$,
@@ -110,11 +100,6 @@ select throws_ok(
   $$select public.replace_user_leagues('[]'::jsonb)$$,
   '42501', null, 'an agent cannot replace the leagues'
 );
-select throws_ok(
-  $$select public.replace_fantasy_memberships('[]'::jsonb)$$,
-  '42501', null, 'an agent cannot replace the memberships'
-);
-select throws_ok($$select public.disconnect_yahoo()$$, '42501', null, 'an agent cannot disconnect Yahoo');
 select throws_ok($$select public.delete_my_account()$$, '42501', null, 'an agent cannot delete its user');
 select ok(not public.is_current_session_active(), 'an agent session is never a browser session');
 select throws_ok($$select public.is_caller_session_live()$$, '42501', null, 'an agent cannot call the shared session check');

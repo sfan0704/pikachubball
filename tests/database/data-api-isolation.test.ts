@@ -10,15 +10,25 @@ import { cipher, connect, database, newClient, signUpOwner, type Owner } from ".
 
 let ownerA: Owner;
 let ownerB: Owner;
-const leagueA = { leagueKey: "466.l.101", teamKey: "466.l.101.t.1" };
-const leagueB = { leagueKey: "466.l.202", teamKey: "466.l.202.t.5" };
+const leagueA = {
+  leagueKey: "466.l.101",
+  teamKey: "466.l.101.t.1",
+  name: "League A",
+  season: 2026,
+  status: "active",
+} as const;
+const leagueB = { ...leagueA, leagueKey: "466.l.202", teamKey: "466.l.202.t.5", name: "League B" };
+
+async function leagueKeysOf(owner: Owner): Promise<string[]> {
+  return (await owner.storage.listUserLeagues()).map((league) => league.leagueKey);
+}
 
 beforeAll(async () => {
   await database.connect();
   [ownerA, ownerB] = await Promise.all([signUpOwner("a"), signUpOwner("b")]);
   await Promise.all([connect(ownerA, "a"), connect(ownerB, "b")]);
-  await ownerA.storage.replaceFantasyMemberships([leagueA]);
-  await ownerB.storage.replaceFantasyMemberships([leagueB]);
+  await ownerA.storage.replaceUserLeagues([leagueA]);
+  await ownerB.storage.replaceUserLeagues([leagueB]);
 });
 
 afterAll(async () => {
@@ -57,17 +67,30 @@ describe("owner access through the Data API", () => {
     );
   });
 
-  it("authorizes only its own league and team pairs", async () => {
-    await expect(
-      ownerA.storage.ownsFantasyResource(leagueA.leagueKey, leagueA.teamKey)
-    ).resolves.toBe(true);
-    await expect(ownerA.storage.ownsFantasyResource(leagueB.leagueKey)).resolves.toBe(false);
-    await expect(
-      ownerA.storage.ownsFantasyResource(leagueB.leagueKey, leagueB.teamKey)
-    ).resolves.toBe(false);
-    await expect(
-      ownerA.storage.ownsFantasyResource(leagueA.leagueKey, leagueB.teamKey)
-    ).resolves.toBe(false);
+  it("owns only the leagues it stored", async () => {
+    await expect(leagueKeysOf(ownerA)).resolves.toEqual([leagueA.leagueKey]);
+  });
+
+  // FAN-214: leagues come only from replace_user_leagues, with what Yahoo just
+  // listed, so a user can't claim a league key by writing the table.
+  it("cannot write its own leagues directly", async () => {
+    const insert = await ownerA.client.from("user_leagues").insert({
+      owner_id: ownerA.id,
+      league_key: "466.l.999",
+      team_key: "466.l.999.t.1",
+      name: "Claimed",
+      status: "active",
+    });
+    const update = await ownerA.client
+      .from("user_leagues")
+      .update({ league_key: "466.l.999" })
+      .eq("owner_id", ownerA.id);
+    const removal = await ownerA.client.from("user_leagues").delete().eq("owner_id", ownerA.id);
+
+    for (const result of [insert, update, removal]) {
+      expect(result.error?.code).toBe("42501");
+    }
+    await expect(leagueKeysOf(ownerA)).resolves.toEqual([leagueA.leagueKey]);
   });
 });
 
@@ -77,22 +100,24 @@ describe("cross-owner isolation through the Data API", () => {
       .from("yahoo_connections")
       .select("owner_id")
       .eq("owner_id", ownerA.id);
-    const memberships = await ownerB.client
-      .from("fantasy_memberships")
+    const leagues = await ownerB.client
+      .from("user_leagues")
       .select("owner_id")
       .eq("owner_id", ownerA.id);
 
     expect(connections.error).toBeNull();
     expect(connections.data).toEqual([]);
-    expect(memberships.error).toBeNull();
-    expect(memberships.data).toEqual([]);
+    expect(leagues.error).toBeNull();
+    expect(leagues.data).toEqual([]);
   });
 
   it("cannot insert rows owned by another user", async () => {
-    const membership = await ownerB.client.from("fantasy_memberships").insert({
+    const league = await ownerB.client.from("user_leagues").insert({
       owner_id: ownerA.id,
       league_key: "466.l.999",
       team_key: "466.l.999.t.9",
+      name: "Forged",
+      status: "active",
     });
     const connection = await ownerB.client.from("yahoo_connections").insert({
       owner_id: ownerA.id,
@@ -103,7 +128,7 @@ describe("cross-owner isolation through the Data API", () => {
       encryption_key_version: 1,
     });
 
-    expect(membership.error?.code).toBe("42501");
+    expect(league.error?.code).toBe("42501");
     expect(connection.error).not.toBeNull();
   });
 
@@ -118,21 +143,18 @@ describe("cross-owner isolation through the Data API", () => {
       .delete()
       .eq("owner_id", ownerA.id)
       .select("owner_id");
-    const deleteMembership = await ownerB.client
-      .from("fantasy_memberships")
+    const deleteLeague = await ownerB.client
+      .from("user_leagues")
       .delete()
-      .eq("owner_id", ownerA.id)
-      .select("owner_id");
+      .eq("owner_id", ownerA.id);
 
     expect(update.data).toEqual([]);
     expect(deleteConnection.data).toEqual([]);
-    expect(deleteMembership.data).toEqual([]);
+    expect(deleteLeague.error?.code).toBe("42501");
 
     const { data } = await ownerA.client.from("yahoo_connections").select("display_name").single();
     expect(data?.display_name).toBe("Manager a");
-    await expect(
-      ownerA.storage.ownsFantasyResource(leagueA.leagueKey, leagueA.teamKey)
-    ).resolves.toBe(true);
+    await expect(leagueKeysOf(ownerA)).resolves.toEqual([leagueA.leagueKey]);
   });
 
   it("cannot transfer its own rows to another owner", async () => {
@@ -140,14 +162,14 @@ describe("cross-owner isolation through the Data API", () => {
       .from("yahoo_connections")
       .update({ owner_id: ownerA.id })
       .eq("owner_id", ownerB.id);
-    const membership = await ownerB.client
-      .from("fantasy_memberships")
+    const league = await ownerB.client
+      .from("user_leagues")
       .update({ owner_id: ownerA.id })
       .eq("owner_id", ownerB.id);
 
     expect(connection.error?.code).toBe("42501");
-    expect(membership.error?.code).toBe("42501");
-    await expect(ownerA.storage.ownsFantasyResource(leagueB.leagueKey)).resolves.toBe(false);
+    expect(league.error?.code).toBe("42501");
+    await expect(leagueKeysOf(ownerA)).resolves.toEqual([leagueA.leagueKey]);
   });
 
   it("cannot claim another manager's Yahoo GUID", async () => {
@@ -188,17 +210,19 @@ describe("unauthenticated Data API access", () => {
 
   it("cannot read either table", async () => {
     const connections = await anon.from("yahoo_connections").select("owner_id");
-    const memberships = await anon.from("fantasy_memberships").select("owner_id");
+    const leagues = await anon.from("user_leagues").select("owner_id");
 
     expect(connections.error?.code).toBe("42501");
-    expect(memberships.error?.code).toBe("42501");
+    expect(leagues.error?.code).toBe("42501");
   });
 
   it("cannot write rows or call the owner RPCs", async () => {
-    const insert = await anon.from("fantasy_memberships").insert({
+    const insert = await anon.from("user_leagues").insert({
       owner_id: ownerA.id,
       league_key: "466.l.999",
       team_key: "466.l.999.t.9",
+      name: "Forged",
+      status: "active",
     });
     const upsert = await anon.rpc("upsert_yahoo_connection", {
       p_yahoo_guid: "anon",
@@ -216,9 +240,7 @@ describe("unauthenticated Data API access", () => {
       p_token_expires_at: 1_800_000_000,
       p_encryption_key_version: 1,
     });
-    const replace = await anon.rpc("replace_fantasy_memberships", {
-      p_memberships: [],
-    });
+    const replace = await anon.rpc("replace_user_leagues", { p_leagues: [] });
 
     for (const result of [insert, upsert, rotate, replace]) {
       expect(result.error).not.toBeNull();
@@ -333,6 +355,6 @@ describe("preferences and stored leagues through the Data API", () => {
     expect(leagues[1]).toMatchObject({ status: "finished", season: 2024 });
     await expect(ownerA.storage.ownsLeague(leagueA.leagueKey)).resolves.toBe(true);
     await expect(ownerB.storage.ownsLeague(leagueA.leagueKey)).resolves.toBe(false);
-    await expect(ownerB.storage.listUserLeagues()).resolves.toEqual([]);
+    await expect(leagueKeysOf(ownerB)).resolves.toEqual([leagueB.leagueKey]);
   });
 });

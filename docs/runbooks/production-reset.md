@@ -18,7 +18,6 @@ In the production project's SQL editor, run this as one statement batch. It remo
 begin;
 drop table if exists
   public.yahoo_connections,
-  public.fantasy_memberships,
   public.user_leagues,
   public.user_preferences
   cascade;
@@ -27,9 +26,7 @@ drop function if exists
   public.touch_updated_at(),
   public.upsert_yahoo_connection(text, text, text, text, text, bigint, smallint),
   public.rotate_yahoo_tokens(bigint, text, text, bigint, smallint),
-  public.replace_fantasy_memberships(jsonb),
   public.replace_user_leagues(jsonb),
-  public.disconnect_yahoo(),
   public.delete_my_account(),
   public.is_current_session_active(),
   public.load_request_access(text);

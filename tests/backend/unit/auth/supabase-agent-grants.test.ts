@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { createSupabaseAgentGrants } from "../../../../server/http/auth/supabase-agent-grants";
+import {
+  createSupabaseAgentGrants,
+  isSafeAgentRedirect,
+} from "../../../../server/http/auth/supabase-agent-grants";
 
 const CLIENT_ID = "9a8b7c6d-5e4f-4a2b-8c0d-9e8f7a6b5c4d";
 const ok = (data: unknown) => ({ data, error: null });
@@ -143,6 +146,58 @@ describe("agent grants through Supabase's OAuth server", () => {
     await expect(grants.decide("id1234567", "deny")).resolves.toBe("https://a.example/cb?error=e");
     expect(approveAuthorization).toHaveBeenCalledWith("id1234567", { skipBrowserRedirect: true });
     expect(denyAuthorization).toHaveBeenCalledWith("id1234567", { skipBrowserRedirect: true });
+  });
+
+  // FAN-214: whoever registers an agent chooses where the consent page sends the browser.
+  it.each([
+    "javascript:alert(document.cookie)",
+    "JavaScript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "file:///etc/passwd",
+    "blob:https://pikachubball.vercel.app/0b8e",
+    "about:blank",
+    "http://evil.example/cb",
+    "http://127.0.0.1.evil.example/cb",
+  ])("refuses to send the browser to %s", async (address) => {
+    expect(isSafeAgentRedirect(address)).toBe(false);
+    const grants = grantsOver({
+      getAuthorizationDetails: vi.fn(async () => ok({ redirect_url: address })),
+      approveAuthorization: vi.fn(async () => ok({ redirect_url: address })),
+    });
+    await expect(grants.details("id1234567")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(grants.decide("id1234567", "approve")).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+  });
+
+  it("refuses a pending sign-in whose agent registered an unsafe return address", async () => {
+    const grants = grantsOver({
+      getAuthorizationDetails: vi.fn(async () =>
+        ok({
+          authorization_id: "4xtrupa6wugcofkvd2bhefcdy5p2fju3",
+          redirect_uri: "javascript:alert(1)",
+          client: { id: CLIENT_ID, name: "Claude" },
+        })
+      ),
+    });
+    await expect(grants.details("4xtrupa6wugcofkvd2bhefcdy5p2fju3")).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+  });
+
+  it.each([
+    "https://claude.ai/api/mcp/auth_callback?code=c",
+    "http://localhost:33418/callback?code=c",
+    "http://127.0.0.1:8080/cb",
+    "http://[::1]:8080/cb",
+    "cursor://anysphere.cursor-mcp/oauth/callback?code=c",
+  ])("sends the browser to %s", async (address) => {
+    expect(isSafeAgentRedirect(address)).toBe(true);
+    const grants = grantsOver({
+      approveAuthorization: vi.fn(async () => ok({ redirect_url: address })),
+    });
+    await expect(grants.decide("id1234567", "approve")).resolves.toBe(address);
   });
 
   it("turns an unknown or answered request into NOT_FOUND and anything else into a failure", async () => {

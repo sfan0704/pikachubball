@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(16);
+select plan(12);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, created_at, updated_at
@@ -26,21 +26,10 @@ select is(
   'owner A can insert its connection through the authenticated RPC'
 );
 
-select lives_ok(
-  $$select public.replace_fantasy_memberships('[{"league_key":"466.l.1","team_key":"466.l.1.t.1"}]'::jsonb)$$,
-  'owner A can replace its memberships'
-);
-
 select results_eq(
   $$select yahoo_guid from public.yahoo_connections$$,
   $$values ('guid-a'::text)$$,
   'owner A can read its connection'
-);
-
-select results_eq(
-  $$select league_key from public.fantasy_memberships$$,
-  $$values ('466.l.1'::text)$$,
-  'owner A can read its membership'
 );
 
 select set_config('request.jwt.claim.sub', 'd86688b2-0b07-4ddc-955b-655d600312ff', true);
@@ -48,19 +37,6 @@ select set_config('request.jwt.claim.sub', 'd86688b2-0b07-4ddc-955b-655d600312ff
 select is_empty(
   $$select owner_id from public.yahoo_connections$$,
   'owner B cannot read owner A connection'
-);
-
-select is_empty(
-  $$select owner_id from public.fantasy_memberships$$,
-  'owner B cannot read owner A membership'
-);
-
-select throws_ok(
-  $$insert into public.fantasy_memberships(owner_id, league_key, team_key)
-    values ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '466.l.2', '466.l.2.t.2')$$,
-  '42501',
-  null,
-  'owner B cannot insert a membership for owner A'
 );
 
 select is_empty(
