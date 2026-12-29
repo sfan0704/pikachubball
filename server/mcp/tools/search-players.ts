@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { playerListQuerySchema, type PlayerListResponse } from "../../../shared/api/daily-stats";
+import {
+  playerListQuerySchema,
+  statPeriodSchema,
+  type PlayerListResponse,
+} from "../../../shared/api/daily-stats";
 import { leagueKeySchema, nbaTeamSchema } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
@@ -69,11 +73,16 @@ const input = {
     .describe(
       "Which games the averages, games played and minutes cover: season, last7, last14 or last30 (the last 7, 14 or 30 days, ending yesterday)"
     ),
+  rankPeriod: statPeriodSchema
+    .default("season")
+    .describe(
+      "Which Yahoo rank orders the whole pool: season, last7 or last30 (Yahoo's rank over the last 7 or 30 days)"
+    ),
   sort: z
     .union([z.literal("rank"), z.string().regex(/^\d+$/, "must be rank or a category stat id")])
     .default("rank")
     .describe(
-      "rank (Yahoo's rank this season) or a category stat id, which reorders the page by that average"
+      "rank (Yahoo's rank for rankPeriod) or a category stat id, which reorders the page by that average"
     ),
   freeAgentsOnly: z
     .boolean()
@@ -186,6 +195,7 @@ async function filledPage(
           position: search.position,
           search: search.search,
           sort: "actualRank",
+          rankPeriod: search.rankPeriod,
           start: cursor.start + (pages.length + index) * PLAYER_PAGE_SIZE,
         })
       )
@@ -269,8 +279,8 @@ export const searchPlayersTool = defineTool({
   name: "search_players",
   title: "Search the league's players",
   description:
-    "Up to 25 players of the league's pool in Yahoo's rank order this season, as the Players " +
-    "screen pages them: playerKey, name, NBA team, positions, injury, owner (a team, waivers " +
+    "Up to 25 players of the league's pool in Yahoo's rank order, as the Players screen pages " +
+    "them: playerKey, name, NBA team, positions, injury, owner (a team, waivers " +
     "with the day they clear, or free agent), Yahoo-wide rostered % and its change this week, " +
     "Yahoo rank, games played, minutes per game and per-game averages in the league's " +
     "categories for the period, and NBA games left this scoring week, tonight and tomorrow. " +
@@ -279,8 +289,10 @@ export const searchPlayersTool = defineTool({
     "14-day period; periodDates gives its first and last date, null for Yahoo's own " +
     "periods, whose dates Yahoo doesn't send). For each game's minutes, call " +
     "get_player_games with from set to periodDates.from. sort by a category stat id " +
-    "reorders only the returned page by that average, not the whole pool; the pool is always " +
-    "in Yahoo's season rank order. Filters: status, position, NBA team, name, games left, " +
+    "reorders only the returned page by that average, not the whole pool. rankPeriod picks " +
+    "the order of the whole pool: Yahoo's rank this season (default), or over the last 7 or " +
+    "30 days (last7, last30), to find who is playing best lately across every player; " +
+    "yahooRank stays the season rank. Set period to match to see the same days' averages. Filters: status, position, NBA team, name, games left, " +
     "tonight, tomorrow, freeAgentsOnly and healthyOnly. Filters other than status, position " +
     "and name read up to 8 Yahoo pages to fill the page. Pass nextPage back as page for " +
     "more; nextPage is null when nothing more can match. Yahoo gives no total result count, " +

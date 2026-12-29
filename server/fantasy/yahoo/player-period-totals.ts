@@ -16,7 +16,8 @@ import { MAKES_ATTEMPTS } from "./nba-stat-makeup";
 import { yahooCountValue, yahooPeriodStats } from "./stat-value-parsers";
 
 /** Yahoo's name for each period; its last week and last month end yesterday (FAN-93). */
-const YAHOO_PERIOD: Readonly<Record<StatPeriod, string>> = {
+/** Yahoo's name for each period, as `type` on stats and `sort_type` on the player list. */
+export const YAHOO_PERIOD: Readonly<Record<StatPeriod, string>> = {
   season: "season",
   last7: "lastweek",
   last30: "lastmonth",

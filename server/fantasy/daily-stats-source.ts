@@ -134,6 +134,12 @@ export interface PlayerNames {
 }
 
 /**
+ * D5's query: the Players screen's, plus the period Yahoo ranks the pool by
+ * (`sort_type`), which only agent tools ask for; season when not given.
+ */
+export type PlayerPoolQuery = PlayerListQuery & { readonly rankPeriod?: StatPeriod };
+
+/**
  * The only way the app reads daily stats: one method per dataset in the
  * retrieval plan, each returning validated domain data. Callers have already
  * checked the league is the user's and that every key belongs to it; a team or
@@ -149,7 +155,7 @@ export interface DailyStatsSource {
     period: StatPeriod,
     playerKeys: readonly string[]
   ): Promise<PlayerStats>;
-  listPlayers(leagueKey: string, query: PlayerListQuery): Promise<PlayerPage>;
+  listPlayers(leagueKey: string, query: PlayerPoolQuery): Promise<PlayerPage>;
   /**
    * D6: every NBA team's games from yesterday (US Eastern) on, or from `from`
    * when given, as far back as Yahoo's game logs reach (about two months).
