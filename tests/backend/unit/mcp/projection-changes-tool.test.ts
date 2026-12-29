@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import type { DailyProjection } from "../../../../server/fantasy/basketball-monster/basketball-monster-source";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
@@ -133,11 +134,16 @@ function context(projectionHistory: SupabaseProjectionHistory, getSchedule = vi.
 
 const LEAGUE = "466.l.12345";
 
+/** Runs the tool as an agent call does: input parsed first, so defaults apply. */
+function runReport(input: Record<string, unknown>, tool: ToolContext) {
+  return getProjectionChangesTool.run(z.object(getProjectionChangesTool.input).parse(input), tool);
+}
+
 describe("get_projection_changes", () => {
   it("reports one day's checks, slate switch, update, gaps and game timing in US Eastern time", async () => {
     const { tool, getSchedule } = context(history());
-    const result = (await getProjectionChangesTool.run(
-      { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" },
+    const result = (await runReport(
+      { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01", detail: "players" },
       tool
     )) as { source: string; days: unknown[] };
     // The schedule reaches back two days before `from`, so the day before can be dated too.
@@ -202,10 +208,67 @@ describe("get_projection_changes", () => {
     ]);
   });
 
+  it("summarises each update by default: counts and each stat's biggest mover in one line", async () => {
+    const { tool } = context(history());
+    const result = (await runReport(
+      { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" },
+      tool
+    )) as { detail: string; days: { changes: unknown[] }[] };
+    expect(result.detail).toBe("summary");
+    expect(result.days[0]?.changes[1]).toEqual({
+      kind: "update",
+      window: { from: "2026-12-01 16:30", to: "2026-12-01 17:00", minutes: 30 },
+      slate: "2026-12-01",
+      playersChanged: 1,
+      added: 0,
+      removed: 0,
+      injuryChanges: 0,
+      biggestMover: { MIN: "Player 1 (BOS) 30 → 34", PTS: "Player 1 (BOS) 20 → 24" },
+    });
+  });
+
+  it("lists a gap past midnight once, whole, under the day it starts on", async () => {
+    const { tool } = context(history());
+    const result = (await runReport(
+      { leagueKey: LEAGUE, from: "2026-11-30", to: "2026-12-01" },
+      tool
+    )) as { days: { date: string; gaps: unknown[] }[] };
+    const overnight = {
+      kind: "missing",
+      from: "2026-11-30 15:00",
+      to: "2026-12-01 09:30",
+      minutes: 1110,
+    };
+    expect(result.days[0]?.gaps).toContainEqual(overnight);
+    expect(result.days[1]?.gaps).not.toContainEqual(overnight);
+    expect(result.days[1]?.gaps[0]).toEqual({
+      kind: "missing",
+      from: "2026-12-01 10:00",
+      to: "2026-12-01 16:30",
+      minutes: 390,
+    });
+  });
+
+  it("allows per-player detail for at most 2 days", async () => {
+    const { tool } = context(history());
+    await expect(
+      runReport(
+        { leagueKey: LEAGUE, from: "2026-11-30", to: "2026-12-02", detail: "players" },
+        tool
+      )
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(
+      runReport(
+        { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-02", detail: "players" },
+        tool
+      )
+    ).resolves.toMatchObject({ detail: "players" });
+  });
+
   it("reads from the start of the day before `from` to the end of `to`, and defaults to the last 7 days", async () => {
     const projectionHistory = history();
     const { tool } = context(projectionHistory);
-    const result = (await getProjectionChangesTool.run({ leagueKey: LEAGUE }, tool)) as {
+    const result = (await runReport({ leagueKey: LEAGUE }, tool)) as {
       from: string;
       to: string;
       days: { date: string }[];
@@ -219,7 +282,7 @@ describe("get_projection_changes", () => {
 
   it("lists today's missing stretch only up to now", async () => {
     const { tool } = context(history());
-    const result = (await getProjectionChangesTool.run(
+    const result = (await runReport(
       { leagueKey: LEAGUE, from: "2026-12-02", to: "2026-12-02" },
       tool
     )) as { days: { gaps: unknown[] }[] };
@@ -238,10 +301,7 @@ describe("get_projection_changes", () => {
       readChecks,
     } as unknown as SupabaseProjectionHistory;
     const { tool } = context(projectionHistory);
-    await getProjectionChangesTool.run(
-      { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" },
-      tool
-    );
+    await runReport({ leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" }, tool);
     expect(readChecks).toHaveBeenCalledTimes(2);
     expect(readChecks.mock.calls[1]?.[0]).toEqual({
       from: new Date("2026-12-01T14:30:00.001Z"),
@@ -256,10 +316,7 @@ describe("get_projection_changes", () => {
     } as unknown as SupabaseProjectionHistory;
     const { tool } = context(projectionHistory);
     await expect(
-      getProjectionChangesTool.run(
-        { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" },
-        tool
-      )
+      runReport({ leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" }, tool)
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
@@ -270,9 +327,9 @@ describe("get_projection_changes", () => {
   ])("refuses %s before reading anything", async (_, dates) => {
     const projectionHistory = history();
     const { tool, getSchedule } = context(projectionHistory);
-    await expect(
-      getProjectionChangesTool.run({ leagueKey: LEAGUE, ...dates }, tool)
-    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(runReport({ leagueKey: LEAGUE, ...dates }, tool)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
     expect(getSchedule).not.toHaveBeenCalled();
     expect(projectionHistory.readChecks).not.toHaveBeenCalled();
   });
@@ -280,7 +337,7 @@ describe("get_projection_changes", () => {
   it("allows exactly 30 days, keeping a range over the clocks going back within the read limit", async () => {
     const projectionHistory = history();
     const { tool } = context(projectionHistory);
-    const result = (await getProjectionChangesTool.run(
+    const result = (await runReport(
       { leagueKey: LEAGUE, from: "2026-10-31", to: "2026-11-29" },
       tool
     )) as { days: unknown[] };
@@ -299,9 +356,9 @@ describe("get_projection_changes", () => {
       ...tool,
       storage: { ownsLeague: async () => false },
     } as unknown as ToolContext;
-    await expect(
-      getProjectionChangesTool.run({ leagueKey: LEAGUE }, stranger)
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(runReport({ leagueKey: LEAGUE }, stranger)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     expect(projectionHistory.readChecks).not.toHaveBeenCalled();
   });
 });
