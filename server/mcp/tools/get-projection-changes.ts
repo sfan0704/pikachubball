@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { dateSchema, leagueKeySchema } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
@@ -36,8 +37,14 @@ const DEFAULT_DAYS = 7;
 /** A stretch longer than this with no check is listed as missing: the agent checks every 30 minutes. */
 export const MAX_CHECK_INTERVAL_MINUTES = 40;
 
-/** Biggest movers listed per stat for each update. */
+/** Biggest movers listed per stat for each update, with per-player detail. */
 const MOVERS_PER_STAT = 3;
+
+/** The longest range per-player detail may cover, in days: a week of it ran to about 840 KB. */
+export const MAX_DETAIL_DAYS = 2;
+
+/** How much each change says: counts and each stat's biggest mover, or every player's moves. */
+type Detail = "summary" | "players";
 
 const MINUTE_MS = 60_000;
 
@@ -91,7 +98,7 @@ function playerOut(change: PlayerChange) {
 }
 
 /** One change: its window in US Eastern time, and for a same-slate update, who moved and by how much. */
-function changeOut(change: ProjectionChange) {
+function changeOut(change: ProjectionChange, detail: Detail) {
   const window = {
     from: easternOrNull(change.windowStart),
     to: eastern(change.seenAt),
@@ -105,10 +112,27 @@ function changeOut(change: ProjectionChange) {
   if (diff === null || change.kind === "new-slate" || change.kind === "first-seen") {
     return { ...head, previousSlate: change.previousSlate, rows: change.rows };
   }
-  return {
+  const updateHead = {
     ...head,
     ...(change.kind === "undated" ? { previousSlate: change.previousSlate } : {}),
     playersChanged: diff.changed.length,
+  };
+  if (detail === "summary") {
+    return {
+      ...updateHead,
+      added: diff.added.length,
+      removed: diff.removed.length,
+      injuryChanges: diff.changed.filter((player) => player.injury !== undefined).length,
+      biggestMover: Object.fromEntries(
+        Object.entries(biggestMovers(diff.changed, 1)).map(([id, [top]]) => [
+          statName(id),
+          top === undefined ? null : `${top.name} (${top.nbaTeam}) ${top.from} → ${top.to}`,
+        ])
+      ),
+    };
+  }
+  return {
+    ...updateHead,
     added: diff.added.map(named),
     removed: diff.removed.map(named),
     players: diff.changed.map(playerOut),
@@ -151,17 +175,25 @@ function countOutcomes(checks: readonly TimelineCheck[]): Record<string, number>
   return counts;
 }
 
+/** The day a gap is listed under: the day it starts on (a missing stretch whole, even past midnight). */
+function gapDay(gap: CheckGap): string {
+  return easternDayOf(gap.kind === "failed" ? gap.at : gap.from);
+}
+
 /** Everything the report is built from, already read. */
 interface ChangeHistory {
   readonly checks: readonly TimelineCheck[];
   readonly changes: readonly ProjectionChange[];
   readonly timings: readonly GameTiming[];
-  readonly now: number;
+  /** Each missing or failed check, worked out once over the whole range. */
+  readonly gaps: readonly CheckGap[];
+  readonly detail: Detail;
+  /** The first day asked for, which also lists a stretch that started before it. */
+  readonly firstDay: string;
 }
 
 /** One US Eastern day: its checks, the changes seen in it, the slate switches, gaps, and each of its games' timing. */
 function dayOut(date: string, history: ChangeHistory) {
-  const end = Math.min(easternStartOf(addDays(date, 1)), history.now);
   const checks = history.checks.filter((check) => easternDayOf(check.checkedAt) === date);
   const changes = history.changes.filter((change) => easternDayOf(change.seenAt) === date);
   return {
@@ -175,13 +207,11 @@ function dayOut(date: string, history: ChangeHistory) {
         to: change.slate,
         window: { from: easternOrNull(change.windowStart), to: eastern(change.seenAt) },
       })),
-    gaps: checkGaps(
-      history.checks,
-      { start: easternStartOf(date), end },
-      MAX_CHECK_INTERVAL_MINUTES * MINUTE_MS
-    ).map(gapOut),
+    gaps: history.gaps
+      .filter((gap) => gapDay(gap) === date || (gapDay(gap) < date && date === history.firstDay))
+      .map(gapOut),
     games: history.timings.filter((timing) => timing.date === date).map(gameOut),
-    changes: changes.map(changeOut),
+    changes: changes.map((change) => changeOut(change, history.detail)),
   };
 }
 
@@ -202,7 +232,7 @@ function timelineSnapshot(snapshot: ProjectionSnapshotRecord): TimelineSnapshot 
 }
 
 /** The days asked for, checked: in order, not after today, at most 30. */
-function daysAsked(input: { from?: string; to?: string }, today: string) {
+function daysAsked(input: { from?: string; to?: string; detail: Detail }, today: string) {
   const to = input.to ?? today;
   const from = input.from ?? addDays(to, 1 - DEFAULT_DAYS);
   if (from > to || to > today || daysBetween(from, to) + 1 > MAX_CHANGE_DAYS) {
@@ -210,17 +240,22 @@ function daysAsked(input: { from?: string; to?: string }, today: string) {
       `from and to must be in order, not after today, and at most ${MAX_CHANGE_DAYS} days apart`
     );
   }
+  if (input.detail === "players" && daysBetween(from, to) + 1 > MAX_DETAIL_DAYS) {
+    throw new ValidationError(
+      `detail players covers at most ${MAX_DETAIL_DAYS} days; ask for a shorter range or the summary`
+    );
+  }
   return { from, to };
 }
 
 async function report(
-  input: { leagueKey: string; from?: string; to?: string },
+  input: { leagueKey: string; from?: string; to?: string; detail: Detail },
   context: ToolContext
 ) {
   const { leagueKey } = await requireAgentLeague(context, input.leagueKey);
   const now = context.clock.now();
   const { from, to } = daysAsked(input, context.today());
-  const history = context.projectionHistory();
+  const projectionHistory = context.projectionHistory();
   const end = easternStartOf(addDays(to, 1));
   // The day before is read too, so the first change has a version and a check to compare with;
   // the extra hour of a fall-back day can't push a read past the history's limit.
@@ -230,8 +265,8 @@ async function report(
   };
   const schedule = await slateSchedule(context.dailyStats(), leagueKey, addDays(from, -2));
   const [checks, snapshots] = await Promise.all([
-    readAllChecks(history, range),
-    readAllSnapshots(history, range, schedule.teams),
+    readAllChecks(projectionHistory, range),
+    readAllSnapshots(projectionHistory, range, schedule.teams),
   ]);
   const start = easternStartOf(from);
   const timeline = snapshots.map(timelineSnapshot);
@@ -242,12 +277,22 @@ async function report(
     changes,
     schedule.games.filter((game) => game.date >= from && game.date <= to)
   );
-  const days = datesFrom(from, to).map((date) => dayOut(date, { checks, changes, timings, now }));
+  // Gaps are worked out once over the whole range, so a stretch past midnight is listed once, whole.
+  const gaps = checkGaps(
+    checks,
+    { start, end: Math.min(end, now) },
+    MAX_CHECK_INTERVAL_MINUTES * MINUTE_MS
+  );
+  const history = { checks, changes, timings, gaps, detail: input.detail, firstDay: from };
+  const days = datesFrom(from, to).map((date) => dayOut(date, history));
   return withSource([schedule.fetchedAt], {
     source: PROJECTION_SOURCE,
     from,
     to,
-    precision: `A change is placed between two checks; checks run about every 30 minutes, and a gap over ${MAX_CHECK_INTERVAL_MINUTES} minutes is listed`,
+    detail: input.detail,
+    precision:
+      "A change happened somewhere in its window, not at its end: window.minutes is the precision. " +
+      `Checks run every 10 to 30 minutes; a stretch over ${MAX_CHECK_INTERVAL_MINUTES} minutes with none is a gap`,
     days,
   });
 }
@@ -267,9 +312,12 @@ export const getProjectionChangesTool = defineTool({
     "(minutesBeforeTipOff) and how many came after; and changes, each change seen that day with its " +
     "window (from the last check that read the file to the check that saw it, US Eastern " +
     "times), the slate (the night its games are on), and for an update the players added, " +
-    "removed and changed (only the parts that changed, before and after) and the 3 biggest " +
-    "movers per stat. The precision is the check interval: a change happened somewhere in its " +
-    "window, not at its end. kind is update, new-slate, undated (a version's night couldn't be " +
+    "removed and changed. detail summary (the default) gives an update's counts (playersChanged, " +
+    "added, removed, injuryChanges) and each stat's biggest mover as one line; detail players " +
+    `(at most ${MAX_DETAIL_DAYS} days) lists every player added, removed and changed (only the ` +
+    "parts that changed, before and after) and the 3 biggest movers per stat. A gap is listed " +
+    "once, under the day it starts on, whole even past midnight. The precision is each " +
+    "window's length: a change happened somewhere in its window, not at its end. kind is update, new-slate, undated (a version's night couldn't be " +
     "dated, so it isn't known whether the slate switched) or first-seen (no earlier copy). A " +
     "projection that is absent in one version is null, never 0. The history starts when Pikachu " +
     "began saving copies (the evening of 2026-12-27, US Eastern). It is the user's personal subscription data: never share it. " +
@@ -282,6 +330,10 @@ export const getProjectionChangesTool = defineTool({
       .optional()
       .describe("First US Eastern date, YYYY-MM-DD; 6 days before `to` when left out"),
     to: dateSchema.optional().describe("Last US Eastern date, YYYY-MM-DD; today when left out"),
+    detail: z
+      .enum(["summary", "players"])
+      .default("summary")
+      .describe(`summary, or players for every player's moves (at most ${MAX_DETAIL_DAYS} days)`),
   },
   run: report,
 });
