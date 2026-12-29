@@ -55,3 +55,7 @@ revoke insert, update, delete on table public.user_leagues from authenticated;
 drop policy user_leagues_owner_insert on public.user_leagues;
 drop policy user_leagues_owner_update on public.user_leagues;
 drop policy user_leagues_owner_delete on public.user_leagues;
+
+-- admin_activity is written only by the admin functions, so no Data API role
+-- needs its id sequence, whatever the platform's default privileges are (FAN-216).
+revoke all on sequence public.admin_activity_id_seq from anon, authenticated, service_role;

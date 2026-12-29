@@ -36,6 +36,8 @@ describe("release drift check against a migration-built schema", () => {
     "grant execute on function public.touch_updated_at() to authenticated",
     "alter table public.user_preferences no force row level security",
     "create function public.drift_test() returns integer language sql as 'select 1'",
+    // FAN-216: production's hardened defaults for new objects are part of the schema.
+    "alter default privileges for role postgres in schema public grant usage on sequences to anon",
   ])("stops the release when production was altered: %s", async (change) => {
     const replay = await readDatabaseState(query, inputs.query);
     await database.query("begin");
