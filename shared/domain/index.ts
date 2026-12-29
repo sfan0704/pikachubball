@@ -186,3 +186,19 @@ export type {
   TimelineSnapshot,
 } from "./projection-timeline";
 export { checkGaps, easternDayOf, projectionChanges, tipOffTimings } from "./projection-timeline";
+export type { Baselines } from "./projection-baselines";
+export { baselinesBefore, RECENT_GAMES } from "./projection-baselines";
+export type {
+  BaselineComparison,
+  CategoryAccuracy,
+  GamePrediction,
+  JudgedGame,
+  ProjectedGameLine,
+  ProjectionAccuracy,
+  SatOutGame,
+  SatOutRate,
+  StatAccuracy,
+  UnprojectedGame,
+  UnprojectedReason,
+} from "./projection-accuracy";
+export { judgeProjections, SMALL_SAMPLE_GAMES } from "./projection-accuracy";

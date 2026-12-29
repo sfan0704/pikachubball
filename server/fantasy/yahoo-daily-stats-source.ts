@@ -8,6 +8,7 @@ import type {
   PlayerNames,
   PlayerPage,
   PlayerStats,
+  RosteredGameLogs,
   Schedule,
   TeamDay,
   TransactionPage,
@@ -25,6 +26,7 @@ import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
 import { parsePlayerNames } from "./yahoo/player-names-parser";
 import { readPlayerPeriodTotals } from "./yahoo/player-period-totals";
+import { readRosteredGameLogs } from "./yahoo/rostered-game-logs";
 import { readSchedule } from "./yahoo/schedule-reader";
 import { checkDate, checkLeagueKey, checkPlayerKeys, checkTeamKey } from "./yahoo/daily-stats-keys";
 import { parseTeamDay } from "./yahoo/team-day-parser";
@@ -98,6 +100,11 @@ export class YahooDailyStatsSource implements DailyStatsSource {
   /** D6: rostered players' game logs, page by page until every NBA team is covered. */
   async getSchedule(leagueKey: string, from?: string): Promise<Schedule> {
     return readSchedule(this.requests, checkLeagueKey(leagueKey), from);
+  }
+
+  /** D3 for every rostered player, from D6's pages, with names. */
+  async getRosteredGameLogs(leagueKey: string): Promise<RosteredGameLogs> {
+    return readRosteredGameLogs(this.requests, checkLeagueKey(leagueKey));
   }
 
   async getTransactions(leagueKey: string, teamKey: string): Promise<Transactions> {

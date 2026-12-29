@@ -18,6 +18,12 @@ type Dataset<T extends { fetchedAt: string }> = Omit<T, "fetchedAt">;
 export type TeamDay = Dataset<TeamDayResponse>;
 /** D3: each listed player's team games, with the player's minutes and line. */
 export type GameLogs = Dataset<GameLogsResponse>;
+/** D3 for every player rostered in the league now, with each one's name. */
+export interface RosteredGameLogs {
+  readonly players: readonly (GameLogs["players"][number] & { readonly name: string })[];
+  /** False when the read stopped at its page cap with more players left. */
+  readonly complete: boolean;
+}
 /** D4: each listed player's totals for a period. */
 export type PlayerStats = Dataset<PlayerStatsResponse>;
 /** D5: one page of the league's player pool. */
@@ -136,6 +142,8 @@ export interface PlayerNames {
 export interface DailyStatsSource {
   getTeamDay(leagueKey: string, teamKey: string, date: string): Promise<TeamDay>;
   getGameLogs(leagueKey: string, playerKeys: readonly string[]): Promise<GameLogs>;
+  /** Every rostered player's name and game log, a page of 25 a call. */
+  getRosteredGameLogs(leagueKey: string): Promise<RosteredGameLogs>;
   getPlayerStats(
     leagueKey: string,
     period: StatPeriod,

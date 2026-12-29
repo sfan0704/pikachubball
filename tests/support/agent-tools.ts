@@ -130,6 +130,8 @@ export interface AgentAppOptions {
   readonly projectionCheck?: ServerDependencies["agentProjectionCheck"];
   /** What the projection history's database functions answer, by function name; empty when left out. */
   readonly historyRows?: Readonly<Record<string, unknown[]>>;
+  /** The owner's saved projection history, as the agent token's client reads it. */
+  readonly projectionHistory?: ServerDependencies["createProjectionHistory"];
 }
 
 /** The test projections link; the key is made up. */
@@ -218,6 +220,7 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
       new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
     basketballMonster: projectionsWiring(options, clock),
     agentProjectionCheck: options.projectionCheck ?? null,
+    ...(options.projectionHistory ? { createProjectionHistory: options.projectionHistory } : {}),
   });
   const app = createApp(dependencies);
   app.use(createAppErrorHandler(dependencies));

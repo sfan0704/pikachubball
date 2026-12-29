@@ -9,6 +9,7 @@ import type {
   PlayerNames,
   PlayerPage,
   PlayerStats,
+  RosteredGameLogs,
   Schedule,
   TeamDay,
   TransactionPage,
@@ -116,6 +117,23 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
           line: lineOn(player, game.date, game, today),
         })),
       })),
+    };
+  }
+
+  /** Every fixture team's roster now, with names and game logs. */
+  async getRosteredGameLogs(leagueKey: string): Promise<RosteredGameLogs> {
+    const game = gameOf(leagueKey);
+    const rostered = Array.from({ length: FIXTURE_TEAM_COUNT }, (_, index) => index + 1).flatMap(
+      (team) =>
+        Array.from({ length: ROSTER_SIZE }, (_, index) => rosterPlayer(game, team, index + 1))
+    );
+    const logs = await this.getGameLogs(
+      leagueKey,
+      rostered.map(({ player }) => player.playerKey)
+    );
+    return {
+      players: logs.players.map((log, index) => ({ ...log, name: rostered[index].player.name })),
+      complete: true,
     };
   }
 

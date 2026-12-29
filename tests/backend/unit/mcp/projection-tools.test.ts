@@ -40,7 +40,12 @@ describe("projectionToolsFor", () => {
   it("gives the owner's agent the reading tools", () => {
     expect(
       projectionToolsFor(caller(OWNER, "agent"), dependencies(true)).map((t) => t.name)
-    ).toEqual(["get_projections", "get_projected_matchup", "get_projection_changes"]);
+    ).toEqual([
+      "get_projections",
+      "get_projected_matchup",
+      "get_projection_changes",
+      "get_projection_accuracy",
+    ]);
   });
 
   it("adds check_basketball_monster_projections, marked as saving, once the recorder is configured", () => {
@@ -49,9 +54,10 @@ describe("projectionToolsFor", () => {
       "get_projections",
       "get_projected_matchup",
       "get_projection_changes",
+      "get_projection_accuracy",
       "check_basketball_monster_projections",
     ]);
-    expect(tools.map((t) => t.savesData === true)).toEqual([false, false, false, true]);
+    expect(tools.map((t) => t.savesData === true)).toEqual([false, false, false, false, true]);
   });
 
   it("never gives check_basketball_monster_projections to another user's agent", () => {

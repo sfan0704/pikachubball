@@ -19,6 +19,7 @@ import { getProjectedMatchupTool } from "./tools/get-projected-matchup";
 import { getProjectionsTool } from "./tools/get-projections";
 import { checkProjectionsTool } from "./tools/check-projections";
 import { getProjectionChangesTool } from "./tools/get-projection-changes";
+import { getProjectionAccuracyTool } from "./tools/get-projection-accuracy";
 
 /** How Pikachu introduces itself to agents. */
 const SERVER_INFO = { name: "pikachu-basketball", version: "1.0.0" } as const;
@@ -60,6 +61,7 @@ export function projectionToolsFor(
     getProjectionsTool(access),
     getProjectedMatchupTool(access),
     getProjectionChangesTool,
+    getProjectionAccuracyTool,
   ];
   return projections.check === null ? tools : [...tools, checkProjectionsTool(projections.check)];
 }
