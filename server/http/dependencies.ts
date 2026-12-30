@@ -12,6 +12,7 @@ import type { ProjectionSource } from "../fantasy/projection-source";
 import type { Features } from "../../shared/api/account";
 import type { BasketballMonsterSource } from "../fantasy/basketball-monster/basketball-monster-source";
 import type { AgentGrants } from "./auth/supabase-agent-grants";
+import type { AdminAccess } from "../storage/supabase-admin-access";
 import type { TriggerSecretCheck } from "./auth/trigger-secret";
 import type { ProjectionCollector } from "../services/projection-collector";
 import type { AgentProjectionCheck } from "../services/agent-projection-check";
@@ -34,6 +35,8 @@ export interface ServerDependencies {
   createProjectionHistory(client: SupabaseClient): SupabaseProjectionHistory;
   /** The agent grants of the user a browser client is signed in as. */
   createAgentGrants(client: SupabaseClient): AgentGrants;
+  /** The admin database functions, called as the user a browser client is signed in as. */
+  createAdminAccess(client: SupabaseClient): AdminAccess;
   /** Owner-scoped storage for one signed-in user. */
   createOwnerStorage(client: SupabaseClient, ownerId: string): OwnerScopedStorage;
   /** A Yahoo API client for one user, reading tokens from their storage; `onRequest` runs for each HTTP attempt. */

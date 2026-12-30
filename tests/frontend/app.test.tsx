@@ -23,6 +23,9 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/pages/LeaguePage", () => ({ default: () => <div>league-page</div> }));
 vi.mock("@/pages/AuthPage", () => ({ default: () => <div>auth-page</div> }));
 vi.mock("@/pages/NotFoundPage", () => ({ default: () => <div>not-found-page</div> }));
+vi.mock("@/pages/AdminPage", () => ({
+  default: ({ tab }: { tab: string }) => <div>admin-page-{tab}</div>,
+}));
 
 const signedIn = { id: "user-1", displayName: "Manager", email: null };
 
@@ -94,6 +97,17 @@ describe("App routing", () => {
 
     expect(await screen.findByText("auth-page")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/auth");
+  });
+
+  it.each([
+    ["/admin", "admin-page-people"],
+    ["/admin/activity", "admin-page-activity"],
+  ])("loads the admin console for a signed-in visitor at %s", async (url, text) => {
+    authState.user = signedIn;
+
+    renderApp(url);
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it("shows the not-found page for an unknown route", () => {

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { lazy, Suspense, type ReactElement } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -35,6 +35,20 @@ function ProtectedRoute({ component: Component }: { component: () => ReactElemen
   return <Component />;
 }
 
+// Only the admin opens it, so it loads on its own and adds nothing to everyone's first visit.
+const AdminPage = lazy(() => import("@/pages/AdminPage"));
+
+const AdminPeople = () => (
+  <Suspense fallback={null}>
+    <AdminPage tab="people" />
+  </Suspense>
+);
+const AdminActivity = () => (
+  <Suspense fallback={null}>
+    <AdminPage tab="activity" />
+  </Suspense>
+);
+
 function Router() {
   const { user, isLoading } = useAuth();
 
@@ -54,6 +68,12 @@ function Router() {
       <Route path="/auth">{user ? <Redirect to="/" /> : <AuthPage />}</Route>
       <Route path="/oauth/consent">
         <ConsentPage />
+      </Route>
+      <Route path="/admin">
+        <ProtectedRoute component={AdminPeople} />
+      </Route>
+      <Route path="/admin/activity">
+        <ProtectedRoute component={AdminActivity} />
       </Route>
       <Route path="/leagues/:leagueKey/teams/:teamKey/:screen">
         <ProtectedRoute component={LeaguePage} />

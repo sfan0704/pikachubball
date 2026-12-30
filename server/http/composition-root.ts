@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseBearerClient, createSupabaseRequestClient } from "./auth/supabase-auth";
 import { createSupabaseAgentGrants } from "./auth/supabase-agent-grants";
+import { createSupabaseAdminAccess } from "../storage/supabase-admin-access";
 import type { AppConfig } from "../config/config";
 import type { ServerDependencies } from "./dependencies";
 import { createErrorHandler } from "./middleware/error-handler";
@@ -163,6 +164,7 @@ export function createServerDependencies(
       createSupabaseBearerClient(accessToken, config.auth),
     createProjectionHistory: (client) => new SupabaseProjectionHistory(client),
     createAgentGrants: createSupabaseAgentGrants,
+    createAdminAccess: createSupabaseAdminAccess,
     createOwnerStorage: (client, ownerId) => createSupabaseOwnerStorage(client, ownerId, cipher),
     revokeYahooGrant: (refreshToken) =>
       revokeYahooToken(

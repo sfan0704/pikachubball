@@ -1,5 +1,7 @@
-import { Bot, LogOut, Trash2 } from "lucide-react";
+import { Bot, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { useMe } from "@/api/hooks";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,13 +16,15 @@ import { AgentsDialog } from "./AgentsDialog";
 import { useAccountActions } from "./useAccountActions";
 
 /**
- * The header's Account button: a small menu with Agents, Sign out and Delete
- * my data, the same at every width. Agents and Delete my data each open their
- * own dialog.
+ * The header's Account button: a small menu with Agents, Admin (only for the
+ * admin), Sign out and Delete my data, the same at every width. Agents and
+ * Delete my data each open their own dialog; Admin opens the console.
  */
 export function AccountMenu() {
   const actions = useAccountActions();
   const { logout } = useAuth();
+  const isAdmin = useMe().data?.isAdmin === true;
+  const [, navigate] = useLocation();
   const [confirming, setConfirming] = useState(false);
   const [showingAgents, setShowingAgents] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -40,6 +44,12 @@ export function AccountMenu() {
             <Bot className="h-4 w-4" aria-hidden="true" />
             Agents
           </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem onSelect={() => navigate("/admin")} data-testid="button-admin">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Admin
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => void logout()} data-testid="button-logout">
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign out
@@ -60,6 +70,7 @@ export function AccountMenu() {
         open={confirming}
         onOpenChange={setConfirming}
         actions={actions}
+        isAdmin={isAdmin}
         returnFocus={() => trigger.current?.focus()}
       />
     </>

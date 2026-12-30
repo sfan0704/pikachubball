@@ -62,6 +62,7 @@ function setup(
         user: { id: "u", displayName: null, email: null },
         yahoo: { connected: true },
         features,
+        isAdmin: false,
         preferences,
       });
     })
@@ -228,6 +229,7 @@ describe("useLeagueSelection", () => {
               user: { id: "u", displayName: null, email: null },
               yahoo: { connected: true },
               features: { matchupAndLeague: false, players: false, projections: false },
+              isAdmin: false,
               preferences: { selectedLeagueKey: null, selectedTeamKey: null, display: {} },
             })
       )

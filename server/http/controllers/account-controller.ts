@@ -12,7 +12,11 @@ export function createAccountController({
   revokeYahooGrant,
   createSupabaseClient,
   features,
-}: Pick<ServerDependencies, "revokeYahooGrant" | "createSupabaseClient" | "features">) {
+  createAdminAccess,
+}: Pick<
+  ServerDependencies,
+  "revokeYahooGrant" | "createSupabaseClient" | "features" | "createAdminAccess"
+>) {
   const operationFor = (req: Request) => {
     const { storage, logger, user } = getRequestContext(req);
     return { dependencies: { storage, revokeYahooGrant, logger }, userId: user.userId };
@@ -30,7 +34,8 @@ export function createAccountController({
   return {
     /** `GET /api/me` */
     getMe: asyncHandler(async (req: Request, res: Response) => {
-      res.json(meResponseSchema.parse(await getMe(getRequestContext(req), features)));
+      const admin = createAdminAccess(createSupabaseClient(req, res));
+      res.json(meResponseSchema.parse(await getMe(getRequestContext(req), features, admin)));
     }),
 
     /** `PUT /api/me/preferences` */

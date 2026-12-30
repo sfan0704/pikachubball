@@ -1,5 +1,6 @@
 // Seeds the throwaway local Supabase stack with two synthetic managers who are
-// signed in to Yahoo and belong to the recorded league. Refuses anything but
+// signed in to Yahoo and belong to the recorded league; Manager B is the admin,
+// as the admin runbook makes the owner in production. Refuses anything but
 // loopback addresses. Run through `npm run dev`, which supplies the environment.
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
@@ -18,6 +19,9 @@ if (
 ) {
   throw new Error("The seed only runs against a local Supabase stack");
 }
+
+/** The seeded manager who can open the admin console. */
+const LOCAL_ADMIN = "b";
 
 async function main(): Promise<void> {
   const database = new pg.Client({ connectionString: databaseUrl });
@@ -64,6 +68,10 @@ async function main(): Promise<void> {
         status: "active",
       },
     ]);
+    if (manager.key === LOCAL_ADMIN) {
+      // The admin runbook's row; Manager A stays a plain user, as most people are.
+      await database.query("insert into public.app_admins (user_id) values ($1)", [data.user.id]);
+    }
     console.log(`Seeded ${manager.email} (${manager.teamKey})`);
   }
   await database.end();

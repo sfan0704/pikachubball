@@ -3,7 +3,7 @@ import { errorBodySchema } from "@shared/api/errors";
 import { ApiError } from "./errors";
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Aborts the request, for example when the user navigates away. */
   signal?: AbortSignal;
