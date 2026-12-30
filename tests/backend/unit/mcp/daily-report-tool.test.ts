@@ -6,6 +6,7 @@ import {
   measured,
   missing,
   missingLine,
+  REPORT_RULES_VERSION,
   type StatLine,
   type TeamTable,
 } from "../../../../shared/domain";
@@ -179,7 +180,7 @@ describe("get_daily_report", () => {
       reportDate: DATE,
       week: 2,
       inCurrentWeek: true,
-      rulesVersion: 1,
+      rulesVersion: REPORT_RULES_VERSION,
       dataFingerprint: expect.stringMatching(/^[0-9a-f]{16}$/),
       team: { teamKey: T(1), teamName: "Team 1" },
     });
