@@ -12,8 +12,10 @@ export const getRosterTool = defineTool({
   name: "get_roster",
   title: "Get a team's roster and lineup",
   description:
-    "One team's roster on a date: each player's playerKey, name, NBA team, positions, roster " +
-    "slot, whether the slot is a starting one (counts for the team), injury status (today " +
+    "One team's roster and lineup on a date: each player's playerKey, name, NBA team, " +
+    "eligiblePositions (every position they can fill), selectedPosition (the one slot they are " +
+    "in that date, such as PG, G, Util, BN, IL or IL+), starting (whether that slot counts " +
+    "for the team; the starting lineup is the players with starting true), injury status (today " +
     "only), that date's stat line in the league's categories and their NBA game (opponent, " +
     "scheduled with tip-off, live, or final). teamKey defaults to the user's own team and date " +
     "to today; date can be any past date of the season, for that day's lineup and lines. " +

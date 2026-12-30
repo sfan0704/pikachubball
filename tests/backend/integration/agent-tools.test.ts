@@ -137,7 +137,12 @@ describe("get_matchup", () => {
     const players = body.players as { teams: Json[] };
     expect(players.teams).toHaveLength(2);
     const [player] = list(players.teams[0].players);
-    expect(player).toMatchObject({ slot: expect.any(String), starting: expect.any(Boolean) });
+    expect(player).toMatchObject({
+      selectedPosition: expect.any(String),
+      eligiblePositions: expect.any(Array),
+      starting: expect.any(Boolean),
+    });
+    expect(player).not.toHaveProperty("slot");
     expect(player).toHaveProperty("injury");
     for (const value of Object.values(player.stats as Record<string, Json>)) {
       expect(value.value === null ? value.reason : value.value).toBeDefined();
@@ -232,8 +237,12 @@ describe("get_roster", () => {
     expect(players.length).toBeGreaterThan(0);
     expect(players[0]).toMatchObject({
       playerKey: expect.stringMatching(/\.p\.\d+$/),
-      positions: expect.any(Array),
+      eligiblePositions: expect.any(Array),
+      selectedPosition: expect.any(String),
+      starting: expect.any(Boolean),
     });
+    expect(players[0]).not.toHaveProperty("slot");
+    expect(players[0]).not.toHaveProperty("positions");
   });
 
   it("gives another team's lineup on a past date", async () => {

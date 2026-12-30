@@ -95,6 +95,7 @@ describe("get_projections", () => {
     const schroder = playerNamed(body, "Dennis Schröder");
     expect(schroder).toMatchObject({
       nbaTeam: "CHA",
+      selectedPosition: expect.any(String),
       starting: true,
       match: { status: "matched", basketballMonsterName: "Dennis Schroder" },
       tonight: { plays: true, minutes: 28.5, opponent: "@BOS", injury: null },
@@ -158,7 +159,7 @@ describe("get_projections", () => {
         restOfWeek: { value: null, reason: "no-per-game-source" },
       }),
     ]);
-    expect(body.players).not.toHaveProperty("0.slot");
+    expect(body.players).not.toHaveProperty("0.selectedPosition");
   });
 
   it.each([
