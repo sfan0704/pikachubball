@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import type { DailyProjection } from "../../../../server/fantasy/basketball-monster/basketball-monster-source";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
-import { getProjectionChangesTool } from "../../../../server/mcp/tools/get-projection-changes";
+import { getProjectionHistoryTool } from "../../../../server/mcp/tools/get-projection-history";
 import type {
   HistoryRange,
   ProjectionCheckRecord,
@@ -134,12 +134,15 @@ function context(projectionHistory: SupabaseProjectionHistory, getSchedule = vi.
 
 const LEAGUE = "466.l.12345";
 
-/** Runs the tool as an agent call does: input parsed first, so defaults apply. */
+/** Runs the changes view as an agent call does: input parsed first, so defaults apply. */
 function runReport(input: Record<string, unknown>, tool: ToolContext) {
-  return getProjectionChangesTool.run(z.object(getProjectionChangesTool.input).parse(input), tool);
+  return getProjectionHistoryTool.run(
+    z.object(getProjectionHistoryTool.input).parse({ view: "changes", ...input }),
+    tool
+  );
 }
 
-describe("get_projection_changes", () => {
+describe("get_projection_history, view changes", () => {
   it("reports one day's checks, slate switch, update, gaps and game timing in US Eastern time", async () => {
     const { tool, getSchedule } = context(history());
     const result = (await runReport(

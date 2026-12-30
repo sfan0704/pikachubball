@@ -112,7 +112,7 @@ Counted per viewer, first attempts only. FAN-102 confirmed D3 and D7 work in the
 | `get_standings`, season | Own team 2 + season table 1 + D1 for every week so far = **11** for the stand-in's week 8; a week: **3** |
 | `get_nba_schedule` | D6 **2 to 4** |
 | `get_league_rules` | Season table 1 (`/league/{L};out=settings,standings`: the settings and every team's adds, trades, waiver priority and FAAB come with it) = **1** |
-| `get_projection_accuracy` (owner only, FAN-196) | D1 1 + rostered players with game logs (D6's `status=T;out=game_log` pages, names included) 1 per 25 + D4 season 1 per 25 + for listed players not rostered D3 1 and names 1 = **19** for 14 teams of 15 (210 players: 1 + 9 + 9), at most **28** (12 pages, the cap, 300 players); **6** for the stand-in. The saved files come from the database, not Basketball Monster |
+| `get_projection_history`, `view` `accuracy` (owner only, FAN-196) | D1 1 + rostered players with game logs (D6's `status=T;out=game_log` pages, names included) 1 per 25 + D4 season 1 per 25 + for listed players not rostered D3 1 and names 1 = **19** for 14 teams of 15 (210 players: 1 + 9 + 9), at most **28** (12 pages, the cap, 300 players); **6** for the stand-in. The saved files come from the database, not Basketball Monster |
 
 **Warm navigation:** 0 calls for anything still fresh under the [freshness policy](#freshness-policy). Switching between days and weeks already read, between categories, opponents or sort orders, or back to a screen already open costs nothing.
 

@@ -1,5 +1,3 @@
-import { z } from "zod";
-import { dateSchema, leagueKeySchema } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
   addDays,
@@ -25,20 +23,20 @@ import {
 } from "../../../shared/domain";
 import { MAX_HISTORY_DAYS, type ProjectionSnapshotRecord } from "../../storage/projection-history";
 import { requireAgentLeague } from "../agent-access";
-import { defineTool, type ToolContext } from "../agent-tool";
+import type { ToolContext } from "../agent-tool";
 import { PROJECTION_SOURCE } from "../projection-values";
 import { withSource } from "../tool-values";
 import { changeLine, mostChangedPlayers, tidy } from "./projection-change-summary";
 import { readAllChecks, readAllSnapshots, slateSchedule } from "./projection-history-reads";
 
 /** The most days one call covers: with the day before it, a read stays within the history's 31 days. */
-export const MAX_CHANGE_DAYS = 30;
+const MAX_CHANGE_DAYS = 30;
 
 /** Days covered when `from` is left out. */
 const DEFAULT_DAYS = 7;
 
 /** A stretch longer than this with no check is listed as missing: the agent checks every 30 minutes. */
-export const MAX_CHECK_INTERVAL_MINUTES = 40;
+const MAX_CHECK_INTERVAL_MINUTES = 40;
 
 /** Biggest movers listed per stat for each update, with per-player detail. */
 const MOVERS_PER_STAT = 3;
@@ -47,7 +45,7 @@ const MOVERS_PER_STAT = 3;
 export const MAX_DETAIL_DAYS = 2;
 
 /** How much each change says: counts and each stat's biggest mover, or every player's moves. */
-type Detail = "summary" | "players";
+export type Detail = "summary" | "players";
 
 const MINUTE_MS = 60_000;
 
@@ -265,7 +263,8 @@ function daysAsked(input: { from?: string; to?: string; detail: Detail }, today:
   return { from, to };
 }
 
-async function report(
+/** When the owner's Basketball Monster file changed, from their saved history (FAN-195). */
+export async function projectionChangesReport(
   input: { leagueKey: string; from?: string; to?: string; detail: Detail },
   context: ToolContext
 ) {
@@ -314,47 +313,27 @@ async function report(
   });
 }
 
-/** `get_projection_changes`: when the owner's Basketball Monster file changed, from their saved history (FAN-195). */
-export const getProjectionChangesTool = defineTool({
-  name: "get_projection_changes",
-  title: "Get when Basketball Monster projections changed",
-  description:
-    "When the user's Basketball Monster daily projections changed, from the copies Pikachu " +
-    "saves at each check (check_basketball_monster_projections). For each US Eastern day from " +
-    "`from` to `to` (at most 30 days, not after today; the last 7 days when left out): checks " +
-    "made by outcome; updates (how many changes were not slate switches); " +
-    "slate switches (when the file moved to another night's games); gaps (failed checks, and " +
-    `stretches over ${MAX_CHECK_INTERVAL_MINUTES} minutes with no check), never hidden; each ` +
-    "of that night's games with its tip-off and the last change for either team before it " +
-    "(minutesBeforeTipOff) and how many came after; and changes, each change seen that day with its " +
-    "window (from the last check that read the file to the check that saw it, US Eastern " +
-    "times), the slate (the night its games are on), and for an update the players added, " +
-    "removed and changed. Each update is labelled news (a player's minutes, injury status or " +
-    "opponent moved, or a player was added or removed), shift (only other stats moved: the file " +
-    "often swings a whole team's stats 2-3% back and forth, which is not news) or none; " +
-    "updatesByLabel counts them per day, and mostNews lists the 5 players with news in the most " +
-    "updates. detail summary (the default) gives each change as one line (window, label, the news " +
-    "or the teams that shifted, and the biggest points move, else minutes); detail players " +
-    `(at most ${MAX_DETAIL_DAYS} days) lists every player added, removed and changed (only the ` +
-    "parts that changed, before and after) and the 3 biggest movers per stat. A gap is listed " +
-    "once, under the day it starts on, whole even past midnight. The precision is each " +
-    "window's length: a change happened somewhere in its window, not at its end. kind is update, new-slate, undated (a version's night couldn't be " +
-    "dated, so it isn't known whether the slate switched) or first-seen (no earlier copy). A " +
-    "projection that is absent in one version is null, never 0. The history starts when Pikachu " +
-    "began saving copies (the evening of 2026-12-27, US Eastern). It is the user's personal subscription data: never share it. " +
-    "Days are US Eastern dates.",
-  input: {
-    leagueKey: leagueKeySchema.describe(
-      "One of the user's leagues, from list_leagues; its rostered players' game logs give the NBA schedule"
-    ),
-    from: dateSchema
-      .optional()
-      .describe("First US Eastern date, YYYY-MM-DD; 6 days before `to` when left out"),
-    to: dateSchema.optional().describe("Last US Eastern date, YYYY-MM-DD; today when left out"),
-    detail: z
-      .enum(["summary", "players"])
-      .default("summary")
-      .describe(`summary, or players for every player's moves (at most ${MAX_DETAIL_DAYS} days)`),
-  },
-  run: report,
-});
+/** What `get_projection_history` says about its changes view. */
+export const CHANGES_VIEW =
+  "for each US Eastern day from `from` to `to` " +
+  `(at most ${MAX_CHANGE_DAYS} days, not after today; the last ${DEFAULT_DAYS} days when left out): checks ` +
+  "made by outcome; updates (how many changes were not slate switches); " +
+  "slate switches (when the file moved to another night's games); gaps (failed checks, and " +
+  `stretches over ${MAX_CHECK_INTERVAL_MINUTES} minutes with no check), never hidden; each ` +
+  "of that night's games with its tip-off and the last change for either team before it " +
+  "(minutesBeforeTipOff) and how many came after; and changes, each change seen that day with its " +
+  "window (from the last check that read the file to the check that saw it, US Eastern " +
+  "times), the slate (the night its games are on), and for an update the players added, " +
+  "removed and changed. Each update is labelled news (a player's minutes, injury status or " +
+  "opponent moved, or a player was added or removed), shift (only other stats moved: the file " +
+  "often swings a whole team's stats 2-3% back and forth, which is not news) or none; " +
+  "updatesByLabel counts them per day, and mostNews lists the 5 players with news in the most " +
+  "updates. detail summary (the default) gives each change as one line (window, label, the news " +
+  "or the teams that shifted, and the biggest points move, else minutes); detail players " +
+  `(at most ${MAX_DETAIL_DAYS} days) lists every player added, removed and changed (only the ` +
+  "parts that changed, before and after) and the 3 biggest movers per stat. A gap is listed " +
+  "once, under the day it starts on, whole even past midnight. The precision is each " +
+  "window's length: a change happened somewhere in its window, not at its end. kind is update, new-slate, undated (a version's night couldn't be " +
+  "dated, so it isn't known whether the slate switched) or first-seen (no earlier copy). A " +
+  "projection that is absent in one version is null, never 0. Stats go by short names (PTS, " +
+  "REB), not stat ids. ";
