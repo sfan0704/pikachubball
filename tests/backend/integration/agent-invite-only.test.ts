@@ -43,7 +43,7 @@ describe("an agent whose user has no agent access", () => {
       .send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
 
     expect(response.status).toBe(200);
-    expect(response.body.result.tools).toHaveLength(12);
+    expect(response.body.result.tools).toHaveLength(13);
   });
 
   it("gets the invite-only tool error on every call, not a 401, and Yahoo is never called", async () => {

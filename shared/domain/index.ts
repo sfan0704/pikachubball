@@ -267,3 +267,7 @@ export type {
 export { dropSignal, sellHighSignal } from "./report-signals";
 export type { CategoryInPlayNumbers, TeamPace, TeamPaceNumbers } from "./report-category";
 export { categoryInPlayCheck } from "./report-category";
+export type { DatedGame } from "./report-day";
+export { lastFinishedDay } from "./report-day";
+export type { PlayerFindings, ReportedPlayer } from "./report-player";
+export { playerFindings, reportLast14 } from "./report-player";
