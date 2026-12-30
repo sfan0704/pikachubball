@@ -1,18 +1,12 @@
 import { z } from "zod";
-import {
-  playerListQuerySchema,
-  statPeriodSchema,
-  type PlayerListResponse,
-} from "../../../shared/api/daily-stats";
+import { playerListQuerySchema, statPeriodSchema } from "../../../shared/api/daily-stats";
 import { leagueKeySchema, nbaTeamSchema } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
   FIRST_PAGE,
-  fillPage,
   MAX_YAHOO_PAGES,
   PLAYER_PAGE_SIZE,
   perGameAverages,
-  scheduleByTeam,
   type FilledPage,
   type LeagueCategory,
   needsSchedule,
@@ -23,15 +17,9 @@ import {
   type TeamFilter,
   type TeamSchedule,
 } from "../../../shared/domain";
-import {
-  getSchedule,
-  getWeeks,
-  listPlayers,
-  type DailyStatsAccess,
-} from "../../services/daily-stats-service";
 import { getLeagueScope } from "../../services/league-scope-service";
 import { requireAgentLeague } from "../agent-access";
-import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import { AGENT_RULES, defineTool } from "../agent-tool";
 import {
   agentPeriodSchema,
   minutesPerGameValue,
@@ -39,9 +27,9 @@ import {
   readPeriodTotals,
   type PeriodTotalsRead,
 } from "../period-totals";
+import { fillPoolPage, type PoolPlayer, type PoolQuery } from "../player-pool";
+import { teamSchedules } from "../team-schedules";
 import { categoriesOut, categoryValues, withSource } from "../tool-values";
-
-type ListedPlayer = PlayerListResponse["players"][number];
 
 const input = {
   leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
@@ -150,58 +138,16 @@ function rowFilter(
   search: SearchInput,
   byTeam: ReadonlyMap<string, TeamSchedule>,
   filter: TeamFilter
-): (row: ListedPlayer) => boolean {
+): (row: PoolPlayer) => boolean {
   return ({ player, ownership }) =>
     teamFits(player.nbaTeam, byTeam.get(player.nbaTeam), filter) &&
     (search.freeAgentsOnly !== true || ownership.kind === "freeAgent") &&
     (search.healthyOnly !== true || player.injuryToday === null);
 }
 
-/** Each NBA team's games this scoring week, tonight and tomorrow; empty outside a scoring week. */
-async function schedules(context: ToolContext, access: DailyStatsAccess, leagueKey: string) {
-  const [schedule, weeks] = await Promise.all([
-    getSchedule(access, leagueKey),
-    getWeeks(access, leagueKey),
-  ]);
-  const today = context.today();
-  const week = weeks.weeks.find(({ start, end }) => start <= today && today <= end);
-  const byTeam: ReadonlyMap<string, TeamSchedule> = week
-    ? scheduleByTeam(schedule.teams, {
-        now: context.clock.now(),
-        timeZone: "America/New_York",
-        week,
-      })
-    : new Map();
-  return { byTeam, fetchedAt: [schedule.fetchedAt, weeks.fetchedAt] };
-}
-
-/** Reads Yahoo's pages from the cursor until the filled page is known, at most 8 pages. */
-async function filledPage(
-  access: DailyStatsAccess,
-  search: SearchInput,
-  passes: (row: ListedPlayer) => boolean
-): Promise<{ page: FilledPage<ListedPlayer>; fetchedAt: string[] }> {
-  const cursor = cursorOf(search.page);
-  const pages: PlayerListResponse[] = [];
-  for (;;) {
-    const result = fillPage(pages, cursor, passes, MAX_YAHOO_PAGES);
-    if (result.kind === "filled") {
-      return { page: result.page, fetchedAt: pages.map((page) => page.fetchedAt) };
-    }
-    const more = await Promise.all(
-      Array.from({ length: result.pages - pages.length }, (_, index) =>
-        listPlayers(access, search.leagueKey, {
-          status: search.status,
-          position: search.position,
-          search: search.search,
-          sort: "actualRank",
-          rankPeriod: search.rankPeriod,
-          start: cursor.start + (pages.length + index) * PLAYER_PAGE_SIZE,
-        })
-      )
-    );
-    pages.push(...more);
-  }
+/** The part of the search Yahoo's own list can do. */
+function poolQuery({ status, position, search, rankPeriod }: SearchInput): PoolQuery {
+  return { status, position, search, sort: "actualRank", rankPeriod };
 }
 
 /** The page reordered by one category's average, best first; unknown averages go last. */
@@ -226,7 +172,7 @@ function sortedBy<T extends { averages: Readonly<Record<string, number | null>> 
     .map(({ row }) => row);
 }
 
-function ownerOf(ownership: ListedPlayer["ownership"]) {
+function ownerOf(ownership: PoolPlayer["ownership"]) {
   return ownership.kind === "team"
     ? { kind: "team", teamKey: ownership.teamKey, teamName: ownership.teamName }
     : ownership;
@@ -234,7 +180,7 @@ function ownerOf(ownership: ListedPlayer["ownership"]) {
 
 /** The page's rows with their period averages and schedule, in the order asked for. */
 function rowsOut(
-  page: FilledPage<ListedPlayer>,
+  page: FilledPage<PoolPlayer>,
   totals: PeriodTotalsRead | null,
   byTeam: ReadonlyMap<string, TeamSchedule>,
   { categories, sort }: { categories: readonly LeagueCategory[]; sort: string }
@@ -312,7 +258,7 @@ export const searchPlayersTool = defineTool({
     const access = context.dailyStats();
     const [table, { byTeam, fetchedAt }] = await Promise.all([
       getLeagueScope(context.storage, context.leagues, checked.leagueKey, "current"),
-      schedules(context, access, checked.leagueKey),
+      teamSchedules(access, checked.leagueKey, context.today()),
     ]);
     const filter = teamFilterOf(search);
     if (needsSchedule(filter) && byTeam.size === 0) {
@@ -332,7 +278,11 @@ export const searchPlayersTool = defineTool({
         noneCanMatch: noneCanMatchReason(filter),
       });
     }
-    const filled = await filledPage(access, search, rowFilter(search, byTeam, filter));
+    const filled = await fillPoolPage(access, checked.leagueKey, poolQuery(search), {
+      cursor: cursorOf(search.page),
+      passes: rowFilter(search, byTeam, filter),
+      maxPages: MAX_YAHOO_PAGES,
+    });
     const keys = filled.page.rows.map((row) => row.player.playerKey);
     const totals =
       keys.length === 0

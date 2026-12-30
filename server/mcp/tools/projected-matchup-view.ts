@@ -11,12 +11,13 @@ import {
   type TeamTable,
 } from "../../../shared/domain";
 import type { TeamDaysResponse } from "../../../shared/api/daily-stats";
-import { getTeamDays, getWeeks } from "../../services/daily-stats-service";
 import { getLeagueScope } from "../../services/league-scope-service";
 import { findOwnTeamKey } from "../../services/leagues-service";
 import { projectPlayers, type ProjectedPlayer } from "../../services/projections-service";
 import { requireAgentLeague } from "../agent-access";
 import type { ToolContext } from "../agent-tool";
+import { gamesOnDate, readGameLogs, type GamesOnDate } from "../game-logs";
+import { leaderOf } from "../matchup-summary";
 import {
   NO_PER_GAME_SOURCE,
   PROJECTION_SOURCE,
@@ -27,23 +28,16 @@ import {
 } from "../projection-values";
 import { categoriesOut, withSource } from "../tool-values";
 import type { ProjectionToolAccess } from "./projection-access";
-import { gamesOn, playerDays, rosterKeys, type GamesOnDate } from "./team-day-players";
+import { playerDays, rosterKeys, weekToDate } from "./team-day-players";
 
-/** The scoring week holding today, and each team's days in it so far. */
+/** Each team's days so far this scoring week, and its players' games today. */
 async function weekSoFar(context: ToolContext, leagueKey: string, teamKeys: readonly string[]) {
   const access = context.dailyStats();
   const today = context.today();
-  const { weeks, fetchedAt } = await getWeeks(access, leagueKey);
-  const bounds = weeks.find(({ start, end }) => start <= today && today <= end);
-  if (bounds === undefined) {
-    throw new NotFoundError("A scoring week holding today");
-  }
-  const ranges = await Promise.all(
-    teamKeys.map((team) => getTeamDays(access, leagueKey, team, { from: bounds.start, to: today }))
-  );
-  const todays = ranges.flatMap((range) => range.days.filter((day) => day.date === today));
-  const games = await gamesOn(access, leagueKey, rosterKeys(todays), today);
-  return { fetchedAt: [fetchedAt, ...ranges.map((r) => r.fetchedAt)], bounds, ranges, games };
+  const soFar = await weekToDate(access, leagueKey, teamKeys, today);
+  const todays = soFar.ranges.flatMap((range) => range.days.filter((day) => day.date === today));
+  const games = gamesOnDate(await readGameLogs(access, leagueKey, rosterKeys(todays)), today);
+  return { ...soFar, games };
 }
 
 /** Today's starting players whose game hasn't started: the ones a projection still adds to. */
@@ -107,8 +101,6 @@ function sideOut(
   };
 }
 
-const LEADERS = { win: "mine", loss: "theirs", tie: "tied", unavailable: "unknown" } as const;
-
 /** Who is expected to lead each category after tonight, and the expected score. */
 function expectedMatchup(
   categories: readonly LeagueCategory[],
@@ -127,8 +119,8 @@ function expectedMatchup(
       comparison.categories.map((entry) => [
         entry.category.statId,
         {
-          expectedLeaderAfterTonight: LEADERS[entry.result],
-          expectedWinner: lastDay ? LEADERS[entry.result] : NO_PER_GAME_SOURCE,
+          expectedLeaderAfterTonight: leaderOf(entry.result),
+          expectedWinner: lastDay ? leaderOf(entry.result) : NO_PER_GAME_SOURCE,
         },
       ])
     ),
@@ -167,14 +159,14 @@ export async function projectedMatchup(
     )
   ) as [TeamProjection, TeamProjection];
   const categories = table.settings.categories;
-  const lastDay = today === week.bounds.end;
+  const lastDay = today === week.week.end;
   return withSource(
     [table.fetchedAt, ...week.fetchedAt, ...week.games.fetchedAt, projected.fetchedAt],
     {
       source: PROJECTION_SOURCE,
       projectionsFetchedAt: projected.fetchedAt,
       leagueKey,
-      week: { week: week.bounds.week, start: week.bounds.start, end: week.bounds.end },
+      week: week.week,
       date: today,
       categories: categoriesOut(categories),
       team: sideOut(table, teamKey, mine, { categories, lastDay }),

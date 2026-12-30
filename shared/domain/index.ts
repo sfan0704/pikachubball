@@ -25,6 +25,8 @@ export type {
   TeamTable,
 } from "./team-table";
 export type {
+  AddUsage,
+  CapUsage,
   LeagueRules,
   RosterSlot,
   RosterSlotKind,
@@ -32,6 +34,7 @@ export type {
   TradeReview,
   WaiverRules,
 } from "./league-rules";
+export { addUsage } from "./league-rules";
 export {
   percentage,
   competitionRanks,

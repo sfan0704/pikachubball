@@ -573,6 +573,7 @@ sequenceDiagram
 - **Capabilities:** tools only. No resources, prompts, sampling or elicitation.
 - **Requests:** bearer token in `Authorization` only; cookies on `/mcp` are ignored, so a browser session can never call a tool and cross-site request forgery doesn't apply. A request carrying an `Origin` header other than the app's own is refused (the MCP guard against DNS rebinding); agents' servers send none.
 - **Code:** `server/mcp` holds the MCP handler and one file per tool. It may import `server/services`, `shared/` and the request-context middleware, like `server/http` controllers; it never imports `server/fantasy` or `server/storage` directly.
+- **Shared parts** (FAN-225). What more than one tool reads or works out sits beside the tools in `server/mcp`, not inside one of them: a week's opponent, score and games left (`matchup-summary.ts`), the player pool, one filled page or read to its end, always with the most Yahoo pages passed in (`player-pool.ts`), each NBA team's games left (`team-schedules.ts`), game logs read once and then used for any date (`game-logs.ts`) and period totals (`period-totals.ts`). Adds used and left are `addUsage` in `shared/domain`. A new tool uses these; it doesn't copy from another tool.
 
 ### Agent sign-in
 
