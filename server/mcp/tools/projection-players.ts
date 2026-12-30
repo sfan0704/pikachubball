@@ -12,7 +12,7 @@ import { gamesOn, rosterKeys } from "./team-day-players";
 /** The players a projection tool asks about, their roster slot when read from a roster, and their game today. */
 export interface PlayersToday {
   readonly fetchedAt: readonly string[];
-  readonly players: readonly (AskedPlayer & { slot?: string; starting?: boolean })[];
+  readonly players: readonly (AskedPlayer & { selectedPosition?: string; starting?: boolean })[];
   readonly games: ReadonlyMap<string, NbaGame | null>;
 }
 
@@ -31,7 +31,7 @@ export async function rosterToday(
       playerKey: player.playerKey,
       name: player.name,
       nbaTeam: player.nbaTeam,
-      slot,
+      selectedPosition: slot,
       starting: isStartingSlot,
     })),
     games: games.byPlayer,

@@ -246,7 +246,7 @@ function rowsOut(
       playerKey: player.playerKey,
       name: player.name,
       nbaTeam: player.nbaTeam,
-      positions: player.positions,
+      eligiblePositions: player.positions,
       injury: player.injuryToday,
       owner: ownerOf(ownership),
       rostered: {
@@ -280,7 +280,7 @@ export const searchPlayersTool = defineTool({
   title: "Search the league's players",
   description:
     "Up to 25 players of the league's pool in Yahoo's rank order, as the Players screen pages " +
-    "them: playerKey, name, NBA team, positions, injury, owner (a team, waivers " +
+    "them: playerKey, name, NBA team, eligiblePositions, injury, owner (a team, waivers " +
     "with the day they clear, or free agent), Yahoo-wide rostered % and its change this week, " +
     "Yahoo rank, games played, minutes per game and per-game averages in the league's " +
     "categories for the period, and NBA games left this scoring week, tonight and tomorrow. " +

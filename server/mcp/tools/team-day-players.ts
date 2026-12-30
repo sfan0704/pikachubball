@@ -52,7 +52,7 @@ export function rosterKeys(days: readonly Pick<TeamDayResponse, "players">[]): s
 }
 
 /**
- * A team's roster on a date as tools give it: each player's slot, whether it
+ * A team's roster on a date as tools give it: each player's selected position (slot), whether it
  * counted, their line in the league's categories and their game. A no-game
  * line on a date whose game is still to come reads as not yet played. Injury
  * status is today's, so it is given only for today.
@@ -69,8 +69,8 @@ export function rosterOn(
       playerKey: player.playerKey,
       name: player.name,
       nbaTeam: player.nbaTeam,
-      positions: player.positions,
-      slot,
+      eligiblePositions: player.positions,
+      selectedPosition: slot,
       starting: isStartingSlot,
       ...(isToday ? { injury: player.injuryToday } : {}),
       game: game ? { opponent: game.opponent, home: game.isHome, ...gameOut(game.state) } : null,

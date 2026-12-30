@@ -239,7 +239,7 @@ export const getMatchupTool = defineTool({
     "in-progress, not-started) and games played and left (starting slots). A future week " +
     "gives the opponent only; a week with no opponent (a bye, or a playoff week not yet " +
     "set) has opponent and matchup null. Players are for this week only (null for another " +
-    "week): with day today or yesterday, both rosters that date: slot, starting or not, the " +
+    "week): with day today or yesterday, both rosters that date: each player's selectedPosition (their slot), starting or not, eligiblePositions, the " +
     "player's line and their game (scheduled with tip-off, live, final), and each team's " +
     "counted totals that date. With day week, each player's counted games and values so " +
     "far this week. For every week's opponent at once, call get_schedule. " +

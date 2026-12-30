@@ -158,6 +158,7 @@ describe("search_players", () => {
       { kind: "team", teamKey: `${LEAGUE}.t.4`, teamName: "Team 4" },
     ]);
     expect(body.players[0]).toMatchObject({
+      eligiblePositions: ["C"],
       rostered: { percent: null, underOnePercent: true },
       gamesPlayed: 2,
       minutesPerGame: { value: 30.5 },

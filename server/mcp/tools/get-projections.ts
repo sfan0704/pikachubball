@@ -92,11 +92,11 @@ async function projections(
     period: input.period,
     categories: categoriesOut(categories),
     players: projected.players.map((entry, index) => {
-      const { slot, starting } = asked.players[index] ?? {};
+      const { selectedPosition, starting } = asked.players[index] ?? {};
       const game = asked.games.get(entry.player.playerKey);
       return {
         ...entry.player,
-        ...(slot === undefined ? {} : { slot, starting }),
+        ...(selectedPosition === undefined ? {} : { selectedPosition, starting }),
         match: matchOut(entry, playsToday(entry, game)),
         tonight: tonightOut(entry, game, categories),
         ...(input.period === "restOfWeek" ? { restOfWeek: NO_PER_GAME_SOURCE } : {}),
@@ -113,7 +113,7 @@ export function getProjectionsTool(access: ProjectionToolAccess) {
     description:
       "The user's Basketball Monster projections for today's games, for a team's roster today " +
       "(teamKey, the user's own when left out) or up to 25 listed playerKeys (not both). Per " +
-      "player: playerKey, name, NBA team, slot and starting (roster only), how they were matched " +
+      "player: playerKey, name, NBA team, selectedPosition (the roster slot) and starting (roster only), how they were matched " +
       "(matched, override, or unmatched with candidates; null when they have no game), and " +
       "tonight: plays (projected minutes over 0), minutes, opponent, Basketball Monster's injury " +
       "status, the Yahoo game, and a projected value in each league category; or null with " +
