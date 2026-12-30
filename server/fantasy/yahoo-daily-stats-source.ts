@@ -3,6 +3,7 @@ import type { StatPeriod } from "../../shared/api/daily-stats";
 import type {
   DailyStatsSource,
   Draft,
+  FoulsAndStarts,
   GameLogs,
   PendingMoves,
   PlayerNames,
@@ -23,6 +24,7 @@ import type { DailyStatsRequests } from "./yahoo/daily-stats-requests";
 import { parseDraft } from "./yahoo/draft-parser";
 import { parseTransactionPage, parseTransactions } from "./yahoo/transactions-parser";
 import { parsePendingMoves } from "./yahoo/pending-moves-parser";
+import { readFoulsAndStarts } from "./yahoo/fouls-and-starts";
 import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
 import { parsePlayerNames } from "./yahoo/player-names-parser";
@@ -89,6 +91,15 @@ export class YahooDailyStatsSource implements DailyStatsSource {
     playerKeys: readonly string[]
   ): Promise<PlayerStats> {
     return readPlayerPeriodTotals(this.requests, period, checkPlayerKeys(leagueKey, playerKeys));
+  }
+
+  async getFoulsAndStarts(
+    leagueKey: string,
+    date: string,
+    playerKeys: readonly string[]
+  ): Promise<FoulsAndStarts> {
+    const keys = checkPlayerKeys(leagueKey, playerKeys);
+    return readFoulsAndStarts(this.requests, checkDate(date), keys);
   }
 
   /** D5: one call per page of 25. */

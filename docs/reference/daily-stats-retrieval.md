@@ -29,6 +29,9 @@ Inputs: the Linear page "Daily stats data reference (source of truth)" (final fo
 | D8 | Draft results | `/league/{L}/draftresults` (an auction is told by its picks carrying a cost; snake picks have none). The agent tool `get_draft_results` adds the drafted players' names with `/league/{L}/players;player_keys={P1..P25}` (FAN-184) | 1; for names, 1 more per 25 drafted players | League popover draft label; `get_draft_results` | Settled |
 | D9 | Current roster for a team | Served by D2 for today, which the popover reads (FAN-106), so it is not a separate call | 1 | League popover roster | Today's D2 class |
 | D10 | Scoring weeks | `/game/{G}/game_weeks` | 1 | Week picker, games this week, League period names ("Week 3 · Nov 2–8") | Settled |
+| D11 | Fouls and starts: each player's personal fouls, whether they fouled out and whether they started, on a date | `/players;player_keys={P1..P25}/stats;type=date;date={D}` (game context, no `/league` prefix) | 1 per 25 players per date | The daily report's rules (FAN-220); no screen or tool reads it yet | None yet: the browser never reads it |
+
+**D11, fouls and starts (FAN-220).** The game-context call sends every NBA stat, whatever the league scores, so it carries personal fouls (stat 21), fouled out (22) and games started (1), which the league's game log (D3) leaves out. It gives a day's totals, not when each foul came. A role change also needs the start in each player's previous game, so it costs one more call per 25 players for each earlier date involved.
 
 **Fallback for D3.** Not needed: the multi-key form worked (FAN-102). Kept in case Yahoo changes it: the `status=T` pages (D6's call): 9 calls cover every rostered player in the league, which includes both Matchup teams. Dropped contributors in the Week view are no longer rostered; their days come from D2, where `0`/`0/0` on a game day already says the team played.
 
