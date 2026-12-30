@@ -57,9 +57,11 @@ function playerNamed(body: Record<string, unknown>, name: string): Player {
 describe("only the owner", () => {
   it("lists the projection tools for the owner's agent", async () => {
     const { app } = buildAgentApp(standIn, { projections: { fetch: csvFetch() } });
-    expect(await toolNames(app)).toEqual(
-      expect.arrayContaining(["get_projections", "get_projected_matchup"])
-    );
+    const names = await toolNames(app);
+    expect(names.filter((name) => name.includes("project"))).toEqual([
+      "get_projections",
+      "get_projection_history",
+    ]);
   });
 
   it.each([
@@ -69,7 +71,7 @@ describe("only the owner", () => {
     const { app } = buildAgentApp(standIn, { projections });
     const names = await toolNames(app);
     expect(names).not.toContain("get_projections");
-    expect(names).not.toContain("get_projected_matchup");
+    expect(names).not.toContain("get_projection_history");
 
     const { isError, body } = await callTool(app, "get_projections", { leagueKey: AGENT_LEAGUE });
     expect(isError).toBe(true);
@@ -165,6 +167,8 @@ describe("get_projections", () => {
   it.each([
     [{ teamKey: AGENT_TEAM, playerKeys: ["466.p.1105642"] }, "not both"],
     [{ playerKeys: ["999.p.1"] }, "466.p."],
+    [{ view: "matchup", playerKeys: ["466.p.1105642"] }, "view matchup doesn't take playerKeys"],
+    [{ view: "matchup", period: "tonight" }, "view matchup doesn't take period"],
   ])("refuses %o", async (args, message) => {
     const fetch = csvFetch();
     const { app } = buildAgentApp(standIn, { projections: { fetch } });
@@ -184,14 +188,15 @@ describe("get_projections", () => {
   });
 });
 
-describe("get_projected_matchup", () => {
+describe("get_projections, view matchup", () => {
   /** Tonight's projected points of the starters the made-up file matches (Edey has no row). */
   const STARTERS_POINTS = 14.2 + 8.3 + 17.6 + 20.1 + 19.4 + 0 + 9.0 + 7.1 + 11.5;
 
   it("adds tonight's projections for starters still to play to what each team has counted", async () => {
     const { app } = buildAgentApp(standIn, { projections: { fetch: csvFetch() } });
-    const { isError, body } = await callTool(app, "get_projected_matchup", {
+    const { isError, body } = await callTool(app, "get_projections", {
       leagueKey: AGENT_LEAGUE,
+      view: "matchup",
     });
 
     expect(isError).toBe(false);
@@ -217,8 +222,9 @@ describe("get_projected_matchup", () => {
   it("expects the final on the week's last day, for a team asked by key", async () => {
     const { app, clock } = buildAgentApp(standIn, { projections: { fetch: csvFetch() } });
     clock.advance(4 * 24 * 60 * 60 * 1000);
-    const { isError, body } = await callTool(app, "get_projected_matchup", {
+    const { isError, body } = await callTool(app, "get_projections", {
       leagueKey: AGENT_LEAGUE,
+      view: "matchup",
       teamKey: "466.l.100000.t.8",
     });
 
@@ -262,7 +268,10 @@ describe("errors, limits and logs", () => {
         false
       );
     }
-    const limited = await callTool(app, "get_projected_matchup", { leagueKey: AGENT_LEAGUE });
+    const limited = await callTool(app, "get_projections", {
+      leagueKey: AGENT_LEAGUE,
+      view: "matchup",
+    });
     expect(limited.body).toMatchObject({ code: "RATE_LIMITED", retryAfterSeconds: 60 });
     expect(fetch.mock.calls).toHaveLength(PROJECTION_CALLS_PER_MINUTE);
 
@@ -292,14 +301,31 @@ describe("errors, limits and logs", () => {
   });
 });
 
-describe("get_projection_changes", () => {
+describe("get_projection_history", () => {
   it("is listed only for the owner's agent", async () => {
     const owner = buildAgentApp(standIn, { projections: { fetch: csvFetch() } });
-    expect(await toolNames(owner.app)).toContain("get_projection_changes");
+    expect(await toolNames(owner.app)).toContain("get_projection_history");
     const other = buildAgentApp(standIn, {
       projections: { fetch: csvFetch(), ownerUserId: "someone-else" },
     });
-    expect(await toolNames(other.app)).not.toContain("get_projection_changes");
+    expect(await toolNames(other.app)).not.toContain("get_projection_history");
+  });
+
+  it.each([
+    [{}, "view"],
+    [{ view: "changes", snapshot: "firstOfSlate" }, "view changes doesn't take snapshot"],
+    [{ view: "changes", playerKeys: ["466.p.1105642"] }, "view changes doesn't take playerKeys"],
+    [{ view: "accuracy", detail: "summary" }, "view accuracy doesn't take detail"],
+  ])("refuses %o before any read", async (args, message) => {
+    const { app, rpcCalls } = buildAgentApp(standIn, { projections: { fetch: csvFetch() } });
+    const { isError, body } = await callTool(app, "get_projection_history", {
+      leagueKey: AGENT_LEAGUE,
+      ...args,
+    });
+    expect(isError).toBe(true);
+    expect(JSON.stringify(body)).toContain(message);
+    expect(rpcCalls).toEqual([]);
+    expect(await standIn.requests()).toEqual([]);
   });
 
   it("reads the history with the agent's own token, never the file, and lists the gaps", async () => {
@@ -312,8 +338,9 @@ describe("get_projection_changes", () => {
         ],
       },
     });
-    const { isError, body } = await callTool(app, "get_projection_changes", {
+    const { isError, body } = await callTool(app, "get_projection_history", {
       leagueKey: AGENT_LEAGUE,
+      view: "changes",
       from: "2026-11-11",
       to: "2026-11-11",
     });

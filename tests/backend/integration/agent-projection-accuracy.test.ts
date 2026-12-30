@@ -48,11 +48,12 @@ function owner() {
   return { app, readSnapshots, clients, fetch };
 }
 
-describe("get_projection_accuracy", () => {
+describe("get_projection_history, view accuracy", () => {
   it("judges the league's rostered players from the owner's history, without reading Basketball Monster", async () => {
     const { app, readSnapshots, clients, fetch } = owner();
-    const { isError, body } = await callTool(app, "get_projection_accuracy", {
+    const { isError, body } = await callTool(app, "get_projection_history", {
       leagueKey: AGENT_LEAGUE,
+      view: "accuracy",
       from: "2026-11-01",
       to: "2026-11-10",
     });
@@ -82,7 +83,10 @@ describe("get_projection_accuracy", () => {
     const { app } = buildAgentApp(standIn, {
       projections: { fetch: vi.fn() as unknown as typeof fetch, ownerUserId: "someone-else" },
     });
-    const { isError } = await callTool(app, "get_projection_accuracy", { leagueKey: AGENT_LEAGUE });
+    const { isError } = await callTool(app, "get_projection_history", {
+      leagueKey: AGENT_LEAGUE,
+      view: "accuracy",
+    });
     expect(isError).toBe(true);
   });
 });

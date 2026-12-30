@@ -1,4 +1,3 @@
-import { leagueKeySchema, teamKeySchema } from "../../../shared/api/daily-stats-values";
 import { NotFoundError } from "../../../shared/api/errors";
 import {
   addTotals,
@@ -17,7 +16,7 @@ import { getLeagueScope } from "../../services/league-scope-service";
 import { findOwnTeamKey } from "../../services/leagues-service";
 import { projectPlayers, type ProjectedPlayer } from "../../services/projections-service";
 import { requireAgentLeague } from "../agent-access";
-import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import type { ToolContext } from "../agent-tool";
 import {
   NO_PER_GAME_SOURCE,
   PROJECTION_SOURCE,
@@ -27,7 +26,6 @@ import {
   unprojectedReason,
 } from "../projection-values";
 import { categoriesOut, withSource } from "../tool-values";
-import { PROJECTION_RULES } from "./get-projections";
 import type { ProjectionToolAccess } from "./projection-access";
 import { gamesOn, playerDays, rosterKeys, type GamesOnDate } from "./team-day-players";
 
@@ -137,7 +135,8 @@ function expectedMatchup(
   };
 }
 
-async function projectedMatchup(
+/** This week's matchup with tonight's Basketball Monster projections added. */
+export async function projectedMatchup(
   input: { leagueKey: string; teamKey?: string },
   context: ToolContext,
   access: ProjectionToolAccess
@@ -185,28 +184,14 @@ async function projectedMatchup(
   );
 }
 
-/** `get_projected_matchup`: this week's matchup with tonight's Basketball Monster projections added. */
-export function getProjectedMatchupTool(access: ProjectionToolAccess) {
-  return defineTool({
-    name: "get_projected_matchup",
-    title: "Get this week's matchup with tonight's projections",
-    description:
-      "This scoring week's head-to-head for a team (the user's own when teamKey is left out) " +
-      "with Basketball Monster's projections for tonight added. Per category for both teams: " +
-      "countedSoFar (starting-slot stats this week, today's finished and live games included), " +
-      "projectedTonight (starting-slot players today whose game hasn't started; a live game is " +
-      "counted from Yahoo only, unlike get_projections, which shows every game's full line), expectedAfterTonight, and expectedFinal; plus the players with " +
-      "a game still to play who couldn't be projected. matchup gives each category's expected " +
-      "leader after tonight and the expected score. expectedFinal and expectedWinner are null " +
-      "with no-per-game-source except on the week's last day. " +
-      PROJECTION_RULES +
-      AGENT_RULES,
-    input: {
-      leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
-      teamKey: teamKeySchema
-        .optional()
-        .describe("A team of that league; the user's own when left out"),
-    },
-    run: (input, context) => projectedMatchup(input, context, access),
-  });
-}
+/** What `get_projections` says about its matchup view. */
+export const MATCHUP_VIEW =
+  "this scoring week's head-to-head for a team (the user's own when teamKey is left out) with " +
+  "the projections for tonight added. Per category for both teams: countedSoFar " +
+  "(starting-slot stats this week, today's finished and live games included), " +
+  "projectedTonight (starting-slot players today whose game hasn't started; a live game is " +
+  "counted from Yahoo only, unlike view players, which shows every game's full line), " +
+  "expectedAfterTonight, and expectedFinal; plus the players with a game still to play who " +
+  "couldn't be projected. matchup gives each category's expected leader after tonight and the " +
+  "expected score. expectedFinal and expectedWinner are null with no-per-game-source except " +
+  "on the week's last day. ";
