@@ -70,6 +70,16 @@ export function getPlayerStats(
   return readInLeague(access, key, (source) => source.getPlayerStats(key, period, players));
 }
 
+/** D11: the listed players' fouls and starts on a date. */
+export function getFoulsAndStarts(
+  access: DailyStatsAccess,
+  key: string,
+  date: string,
+  players: readonly string[]
+) {
+  return readInLeague(access, key, (source) => source.getFoulsAndStarts(key, date, players));
+}
+
 /** D5: one page of the league's player pool. */
 export function listPlayers(access: DailyStatsAccess, key: string, query: PlayerPoolQuery) {
   return readInLeague(access, key, (source) => source.listPlayers(key, query));

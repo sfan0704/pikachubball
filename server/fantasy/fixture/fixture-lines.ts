@@ -10,9 +10,11 @@ import {
   measured,
   missing,
   missingLine,
+  statOf,
   type CountValue,
   type MissingKind,
   type StatLine,
+  type StatValue,
 } from "../../../shared/domain";
 import type { FixturePlayer } from "./fixture-players";
 
@@ -97,6 +99,17 @@ export function lineOn(
 ): StatLine {
   const kind = missingKind(player, game, date === today);
   return kind === null ? measuredLine(seedOf(player, date)) : missingLine(kind);
+}
+
+/** The player's fouls in a line, and whether they fouled out and started; every third player comes off the bench. */
+export function foulsAndStartOn(
+  player: FixturePlayer,
+  line: StatLine
+): { fouls: CountValue; fouledOut: StatValue<boolean>; started: StatValue<boolean> } {
+  const fouls = statOf(line, STAT_IDS.pf);
+  return fouls.kind === "value"
+    ? { fouls, fouledOut: measured(fouls.value >= 6), started: measured(player.number % 3 !== 0) }
+    : { fouls, fouledOut: fouls, started: fouls };
 }
 
 /** The player's minutes in `game`. */

@@ -73,3 +73,9 @@ Recorded by `npm run capture:yahoo-game-log` on 2026-11-08 (league date 2026-11-
 - File: `d2-team-day-before-tip-off.json`
 - GET `/team/478.l.100000.t.10/roster;date=2026-11-07/players/stats;type=date;date=2026-11-07` (with `?format=json`, league renumbered)
 - Recorded 2026-11-07 (US Eastern) before any game tipped off: Yahoo sends `-` and `-/-` for every stat, the same marks as a day with no game.
+
+## D11 fouls and starts on a date, 3 players (FAN-93 capture)
+
+- File: `d11-players-date.json`
+- GET `/players;player_keys=478.p.10454,478.p.6417,478.p.6165/stats;type=date;date=2026-11-06` (with `?format=json`)
+- Recorded by the FAN-93 capture on 2026-11-07 (US Eastern), already scrubbed; the `response` of that capture's file. HTTP 200; two players started, one sat out (GP 0 and all zeros).

@@ -4,6 +4,7 @@ import { addDays, nbaDateOf } from "../../../shared/domain";
 import type {
   DailyStatsSource,
   Draft,
+  FoulsAndStarts,
   GameLogs,
   PendingMoves,
   PlayerNames,
@@ -25,7 +26,7 @@ import {
   fixtureGame,
   fixtureGames,
 } from "./fixture-games";
-import { lineOn, minutesIn, periodTotals } from "./fixture-lines";
+import { foulsAndStartOn, lineOn, minutesIn, periodTotals } from "./fixture-lines";
 import {
   ADDED_SLOT,
   FIXTURE_TEAM_COUNT,
@@ -149,6 +150,24 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
         playerKey: player.player.playerKey,
         ...periodTotals(player, period),
       })),
+    };
+  }
+
+  async getFoulsAndStarts(
+    leagueKey: string,
+    date: string,
+    playerKeys: readonly string[]
+  ): Promise<FoulsAndStarts> {
+    const today = this.today();
+    return {
+      date,
+      players: this.players(leagueKey, playerKeys).map((player) => {
+        const game = fixtureGame(player.player.nbaTeam, date, today);
+        return {
+          playerKey: player.player.playerKey,
+          ...foulsAndStartOn(player, lineOn(player, date, game, today)),
+        };
+      }),
     };
   }
 

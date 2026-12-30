@@ -10,6 +10,7 @@ import type {
   TransactionsResponse,
   WeeksResponse,
 } from "../../shared/api/daily-stats";
+import type { CountValue, StatValue } from "../../shared/domain";
 
 /** A dataset as the source returns it; the service stamps the fetch time. */
 type Dataset<T extends { fetchedAt: string }> = Omit<T, "fetchedAt">;
@@ -26,6 +27,20 @@ export interface RosteredGameLogs {
 }
 /** D4: each listed player's totals for a period. */
 export type PlayerStats = Dataset<PlayerStatsResponse>;
+/**
+ * D11: each listed player's personal fouls, whether they fouled out and
+ * whether they started on one date, whatever the league scores.
+ */
+export interface FoulsAndStarts {
+  /** US Eastern date, YYYY-MM-DD. */
+  readonly date: string;
+  readonly players: readonly {
+    readonly playerKey: string;
+    readonly fouls: CountValue;
+    readonly fouledOut: StatValue<boolean>;
+    readonly started: StatValue<boolean>;
+  }[];
+}
 /** D5: one page of the league's player pool. */
 export type PlayerPage = Dataset<PlayerListResponse>;
 /** D6: every NBA team's games from yesterday (US Eastern) to about 8 days ahead. */
@@ -155,6 +170,12 @@ export interface DailyStatsSource {
     period: StatPeriod,
     playerKeys: readonly string[]
   ): Promise<PlayerStats>;
+  /** D11: fouls and starts on a date, 25 players a call. */
+  getFoulsAndStarts(
+    leagueKey: string,
+    date: string,
+    playerKeys: readonly string[]
+  ): Promise<FoulsAndStarts>;
   listPlayers(leagueKey: string, query: PlayerPoolQuery): Promise<PlayerPage>;
   /**
    * D6: every NBA team's games from yesterday (US Eastern) on, or from `from`
