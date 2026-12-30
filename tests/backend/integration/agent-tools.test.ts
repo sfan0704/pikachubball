@@ -827,3 +827,53 @@ describe("get_pending_moves", () => {
     expect(await standIn.requests()).toEqual([]);
   });
 });
+
+describe("get_daily_report", () => {
+  it.each(["my_players", "opponent_players"])(
+    "gives %s for the last finished day, inside the size limit and repeatably",
+    async (section) => {
+      const { app } = buildAgentApp(standIn);
+      const args = { leagueKey: AGENT_LEAGUE, punts: ["TO"], section };
+      const { isError, body } = await callTool(app, "get_daily_report", args);
+
+      expect(isError).toBe(false);
+      // The recorded schedule was read while Nov 8's games were being played.
+      expect(body).toMatchObject({ status: "ready", reportDate: "2026-11-07" });
+      expect(list(body.players)[0]).toMatchObject({
+        line: { minutes: { value: 34 }, fouls: { value: 3 }, startedGame: { value: true } },
+        findings: { blowout: { result: "no" }, cause: { result: "no-verified-cause" } },
+      });
+      expect(JSON.stringify(body).length).toBeLessThan(60_000);
+      expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
+    }
+  );
+
+  it("reads each player's game log once", async () => {
+    const { app } = buildAgentApp(standIn);
+    await callTool(app, "get_daily_report", {
+      leagueKey: AGENT_LEAGUE,
+      punts: "none",
+      section: "my_players",
+    });
+
+    const paths = await standIn.requests();
+    const logs = paths.filter((path) => /player_keys=[^;]+;out=game_log/.test(path));
+    expect(logs).toHaveLength(1);
+    expect(paths.filter((path) => path.includes("/stats;type=date;date=2026-11-07"))).toHaveLength(
+      2 // the team's day, and its players' fouls and starts
+    );
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("refuses a call without punts, and a league that isn't the user's", async () => {
+    const { app } = buildAgentApp(standIn);
+    const section = "my_players";
+    const missing = await callTool(app, "get_daily_report", { leagueKey: AGENT_LEAGUE, section });
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.body)).toContain("punts");
+
+    const other = { leagueKey: "466.l.999", punts: "none", section };
+    expect((await callTool(app, "get_daily_report", other)).body.code).toBe("FORBIDDEN");
+    expect(await standIn.requests()).toEqual([]);
+  });
+});
