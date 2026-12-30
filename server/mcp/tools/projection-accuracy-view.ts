@@ -1,9 +1,3 @@
-import { z } from "zod";
-import {
-  dateSchema,
-  leagueKeySchema,
-  playerKeySchema,
-} from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
   addDays,
@@ -21,7 +15,7 @@ import {
 } from "../../services/daily-stats-service";
 import { getLeagueScope } from "../../services/league-scope-service";
 import { requireAgentLeague } from "../agent-access";
-import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import type { ToolContext } from "../agent-tool";
 import {
   fetchRange,
   judgedGames,
@@ -38,9 +32,9 @@ import { categoriesOut, withSource } from "../tool-values";
 export const MAX_ACCURACY_DATES = 30;
 
 /** The most extra players a call adds to the rostered ones. */
-const MAX_LISTED_PLAYERS = 25;
+export const MAX_LISTED_PLAYERS = 25;
 
-/** The input `get_projection_accuracy` takes. */
+/** What the accuracy view reads. */
 interface AccuracyInput {
   readonly leagueKey: string;
   readonly from?: string;
@@ -83,7 +77,8 @@ async function playersRead(access: DailyStatsAccess, leagueKey: string, listed: 
   };
 }
 
-async function accuracy(input: AccuracyInput, context: ToolContext) {
+/** How close the owner's saved Basketball Monster projections came to what happened (FAN-196). */
+export async function projectionAccuracy(input: AccuracyInput, context: ToolContext) {
   const { from, to } = datesOf(input, context.today());
   const { leagueKey } = await requireAgentLeague(context, input.leagueKey);
   const history = context.projectionHistory();
@@ -143,44 +138,25 @@ async function accuracy(input: AccuracyInput, context: ToolContext) {
   });
 }
 
-/** `get_projection_accuracy`: how close the owner's saved Basketball Monster projections came to what happened. */
-export const getProjectionAccuracyTool = defineTool({
-  name: "get_projection_accuracy",
-  title: "Measure Basketball Monster projection accuracy",
-  description:
-    "How accurate the user's saved Basketball Monster daily projections were over finished " +
-    `games from from to to (US Eastern dates, at most ${MAX_ACCURACY_DATES}; default the 30 ` +
-    "ending yesterday), for every player rostered in the league now plus any playerKeys. A " +
-    "game's prediction is the saved file for its slate fetched last before tip-off " +
-    "(snapshot lastBeforeTipOff, the default) or the slate's first saved file (firstOfSlate). " +
-    "Per player game: scoredGames counts games projected to play (minutes over 0) and played. " +
-    "For minutes and each league category in byCategory: games, meanAbsoluteError, bias " +
-    "(projected minus actual; above 0 means too high), and the same games judged by two " +
-    `baselines that use only earlier games: the season average to date and the last ${RECENT_GAMES} ` +
-    "games' average; errorRatio is Basketball Monster's error over the baseline's, below 1 " +
-    "means Basketball Monster was closer. Ratio categories are judged on makes (numerator) " +
-    "and attempts (denominator) per game, with the summed projectedRatio and actualRatio, " +
-    "never averaged percentages; a category the file doesn't project (3PT%) is null with " +
-    "category-not-projected. didNotPlay counts games projected to play that the player sat " +
-    "out, never scored as zeros, with the rate by Basketball Monster's injury word at the " +
-    "time; unprojected lists games played without a projection to play (zero-minutes, " +
-    `not-in-basketball-monster, unmatched); both list at most ${MAX_LISTED_GAMES} games. ` +
-    "datesWithoutSnapshot are dates with games but no saved file from before tip-off " +
-    "(before the history began, or the collector missed them). smallSample is true under " +
-    `${SMALL_SAMPLE_GAMES} scored games: treat the numbers as rough. Saved files are the ` +
-    "user's personal subscription, so never share them. " +
-    AGENT_RULES,
-  input: {
-    leagueKey: leagueKeySchema.describe("From list_leagues, for example 466.l.12345"),
-    from: dateSchema.optional().describe("First US Eastern date judged (YYYY-MM-DD)"),
-    to: dateSchema.optional().describe("Last US Eastern date judged; yesterday when left out"),
-    snapshot: z.enum(["lastBeforeTipOff", "firstOfSlate"]).default("lastBeforeTipOff"),
-    playerKeys: z
-      .array(playerKeySchema)
-      .min(1)
-      .max(MAX_LISTED_PLAYERS)
-      .optional()
-      .describe("Up to 25 more players to judge besides everyone rostered, such as free agents"),
-  },
-  run: (input, context) => accuracy(input, context),
-});
+/** What `get_projection_history` says about its accuracy view. */
+export const ACCURACY_VIEW =
+  "how accurate the saved files were over finished games from `from` to `to` (at most " +
+  `${MAX_ACCURACY_DATES} dates; the ${MAX_ACCURACY_DATES} ending yesterday when left out), for ` +
+  "every player rostered in the league now plus any playerKeys. A " +
+  "game's prediction is the saved file for its slate fetched last before tip-off " +
+  "(snapshot lastBeforeTipOff, the default) or the slate's first saved file (firstOfSlate). " +
+  "Per player game: scoredGames counts games projected to play (minutes over 0) and played. " +
+  "For minutes and each league category in byCategory: games, meanAbsoluteError, bias " +
+  "(projected minus actual; above 0 means too high), and the same games judged by two " +
+  `baselines that use only earlier games: the season average to date and the last ${RECENT_GAMES} ` +
+  "games' average; errorRatio is Basketball Monster's error over the baseline's, below 1 " +
+  "means Basketball Monster was closer. Ratio categories are judged on makes (numerator) " +
+  "and attempts (denominator) per game, with the summed projectedRatio and actualRatio, " +
+  "never averaged percentages; a category the file doesn't project (3PT%) is null with " +
+  "category-not-projected. didNotPlay counts games projected to play that the player sat " +
+  "out, never scored as zeros, with the rate by Basketball Monster's injury word at the " +
+  "time; unprojected lists games played without a projection to play (zero-minutes, " +
+  `not-in-basketball-monster, unmatched); both list at most ${MAX_LISTED_GAMES} games. ` +
+  "datesWithoutSnapshot are dates with games but no saved file from before tip-off " +
+  "(before the history began, or the collector missed them). smallSample is true under " +
+  `${SMALL_SAMPLE_GAMES} scored games: treat the numbers as rough. `;

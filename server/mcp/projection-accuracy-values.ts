@@ -1,5 +1,5 @@
 /**
- * How `get_projection_accuracy` writes its judgement for an agent: rounded
+ * How the accuracy view of `get_projection_history` writes its judgement for an agent: rounded
  * numbers, categories keyed by stat id, and player names next to keys.
  */
 import type {

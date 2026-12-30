@@ -8,7 +8,7 @@ import type {
   SupabaseProjectionHistory,
 } from "../../../../server/storage/projection-history";
 import { fetchRange, readSnapshotsIn } from "../../../../server/mcp/projection-accuracy-games";
-import { getProjectionAccuracyTool } from "../../../../server/mcp/tools/get-projection-accuracy";
+import { getProjectionHistoryTool } from "../../../../server/mcp/tools/get-projection-history";
 import { buildTeamTable } from "../../../support/builders";
 
 const LEAGUE = "466.l.1";
@@ -155,8 +155,8 @@ function setup() {
 }
 
 async function run(input: Json, context: ToolContext) {
-  return (await getProjectionAccuracyTool.run(
-    { snapshot: "lastBeforeTipOff", ...input } as never,
+  return (await getProjectionHistoryTool.run(
+    { view: "accuracy", ...input } as never,
     context
   )) as Json & {
     byCategory: Record<string, Json>;
@@ -165,7 +165,7 @@ async function run(input: Json, context: ToolContext) {
   };
 }
 
-describe("get_projection_accuracy", () => {
+describe("get_projection_history, view accuracy", () => {
   it("judges each game by the last file before tip-off, never one fetched after", async () => {
     const { context, readSnapshots } = setup();
     const body = await run({ leagueKey: LEAGUE, from: "2026-12-08", to: "2026-12-09" }, context);
