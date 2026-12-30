@@ -1,9 +1,9 @@
 /**
  * The daily report's writing rules (FAN-223): the instructions the report tool
  * sends with its facts, so the user's own agent writes the report the same way
- * every time and nobody pastes a prompt. Every section's result carries the
- * whole set, because an agent may read the sections in any order and three
- * report sections (injuries, rotations, news) have no tool section of their own.
+ * every time and nobody pastes a prompt. The whole set comes with my_players
+ * only, and the other sections point to it: repeating it would take the largest
+ * section past the report's size limit.
  *
  * Each rule is one line: `cleanToolValue` removes line breaks from results.
  */
@@ -33,7 +33,7 @@ export interface ReportWritingRules {
 const BEFORE: readonly string[] = [
   "Write one report per league. If the user has several, finish one before starting the next, and never carry a category, punt, player or rule from one league into another.",
   "You need the user's punt categories (or that there are none) and their keeper rules (slots, prices, or that there are none) for this league. Use what the user has told you for this league; if they never have, ask before writing. Never infer punts from the roster or the standings.",
-  "Call the report tool once for each section it offers, with the same league and punts, and wait for all of them before writing. reportDate and rulesVersion must be the same in every section; if they aren't, call them all again. Each section has its own dataFingerprint.",
+  "Call the report tool once for each section it offers, my_players first, with the same league and punts, and wait for all of them before writing. reportDate and rulesVersion must be the same in every section; if they aren't, call them all again. Each section has its own dataFingerprint.",
   "If status isn't ready, tell the user the message and write no report. If one section fails after a retry, write the others and say which one is missing; never fill it from memory.",
 ];
 
@@ -113,11 +113,12 @@ const ACTION_SECTIONS: readonly ReportSectionRules[] = [
   {
     heading: "6. This week's actions",
     rules: [
+      "This section describes now, while the player sections describe reportDate: say so when today's games have started.",
       "Start with the matchup score by category, games left for both teams, adds left, and which categories are still in play. In play is a pace from averages and games left, not a projection; call it that.",
-      "Say how many free agents were read. If the tool says the read is incomplete, say the ranking is too, and recommend with that caution.",
-      "List streaming pickups and long-term holds separately, from the tool's two rankings, aimed at the user's weak categories that are in play. Show every category for each player you recommend, never points alone.",
+      "Say how many players were read. If pool.complete is false, say the rankings may miss players, and recommend with that caution. If openLineupSlots.days is null, say open slots are unknown.",
+      "List streaming pickups and long-term holds separately, from the tool's two rankings, aimed at the user's weak categories that are in play. Show every category for each player you recommend, never points alone. Streams cover this week only; holds ignore it and can include injured players, so give the injury tag. Say when a pickup is on waivers.",
       "You may recommend a lower-ranked player if you say why. Never recommend a player the tool didn't return, or more adds than are left.",
-      "For each add, name who to drop and why, using the drop signal's numbers, the player's injury tag and keeper value. If nobody is worth dropping, say to hold.",
+      "For each add, name who to drop and why, using dropSignals and their numbers, the player's injury tag and keeper value. If nobody is worth dropping, say to hold.",
     ],
   },
 ];
