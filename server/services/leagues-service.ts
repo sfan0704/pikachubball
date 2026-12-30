@@ -69,11 +69,16 @@ export async function listCheckedLeagues(
   return leagues.filter((_, index) => allowed[index]);
 }
 
-/** The user's own team in a league, from Yahoo's list of their teams. */
-export async function findOwnTeamKey(dataSource: LeagueSource, leagueKey: string): Promise<string> {
+/** The user's league as Yahoo lists it now: their own team in it, and whether its season is on. */
+export async function findOwnLeague(dataSource: LeagueSource, leagueKey: string) {
   const league = (await dataSource.listLeagues()).find((entry) => entry.leagueKey === leagueKey);
   if (league === undefined) {
     throw new ForbiddenError("You have no team in that league; call list_leagues");
   }
-  return league.teamKey;
+  return league;
+}
+
+/** The user's own team in a league, from Yahoo's list of their teams. */
+export async function findOwnTeamKey(dataSource: LeagueSource, leagueKey: string): Promise<string> {
+  return (await findOwnLeague(dataSource, leagueKey)).teamKey;
 }

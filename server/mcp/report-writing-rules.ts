@@ -11,6 +11,10 @@
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
 export const REPORT_WRITING_RULES_VERSION = 1;
 
+/** What the other sections carry in place of the rules. */
+export const WRITING_RULES_POINTER =
+  "The my_players result carries the writing rules for the whole report. Call it first if you haven't, and follow them.";
+
 /** One section of the written report. */
 export interface ReportSectionRules {
   readonly heading: string;

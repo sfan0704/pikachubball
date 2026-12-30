@@ -13,6 +13,7 @@ type Json = Record<string, unknown>;
 const RECORDED_GAME = "478";
 const RECORDED_TEAM = "478.l.100000.t.10";
 const RECORDED_DATE = "2026-10-27";
+const RECORDED_FACTS_DATE = "2026-11-06";
 
 /** Each daily-stats recording a relabelled body starts from, under the fixtures' daily-stats folder. */
 const RECORDINGS = {
@@ -21,6 +22,7 @@ const RECORDINGS = {
   season: "d4-players-season",
   lastweek: "d4-players-lastweek",
   lastmonth: "d4-players-lastmonth",
+  playersOnDate: "d11-players-date",
   weeks: "fan-91-week-2/game-weeks",
   transactions: "d7-transactions-own-team",
   leagueTransactions: "d7-transactions-whole-league",
@@ -188,6 +190,10 @@ export class DailyStatsRecordings {
         totals[1].split(",")
       );
     }
+    const onDate = /^\/players;player_keys=([^;/]+)\/stats;type=date;date=([\d-]+)$/.exec(path);
+    if (onDate) {
+      return this.playersOnDate(onDate[2], onDate[1].split(","));
+    }
     const weeks = /^\/game\/(\d+)\/game_weeks$/.exec(path);
     if (weeks) {
       return this.parse(
@@ -267,6 +273,15 @@ export class DailyStatsRecordings {
     const league = (body.fantasy_content as Json).league as Json[];
     const template = firstPlayer(league[1].players as Json);
     league[1] = { ...league[1], players: playersFor(template.entry, template.key, keys) };
+    return body;
+  }
+
+  /** D11: the recorded player who played, for each key asked for, on the date asked for. */
+  private playersOnDate(date: string, keys: readonly string[]): Json {
+    const body = this.parse(relabel(this.texts.playersOnDate, { [RECORDED_FACTS_DATE]: date }));
+    const content = body.fantasy_content as Json;
+    const template = firstPlayer(content.players as Json);
+    content.players = playersFor(template.entry, template.key, keys);
     return body;
   }
 
