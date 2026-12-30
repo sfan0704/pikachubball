@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
+import {
+  REPORT_WRITING_RULES,
+  WRITING_RULES_POINTER,
+} from "../../../../server/mcp/report-writing-rules";
 import { getDailyReportTool } from "../../../../server/mcp/tools/get-daily-report";
 import {
   measured,
@@ -291,6 +295,20 @@ describe("get_daily_report", () => {
   it("says when the day belongs to last week's matchup", async () => {
     const { context } = contextWith({ weekStarts: ["2026-12-21", "2026-12-30"] });
     expect(await report(context)).toMatchObject({ inCurrentWeek: false });
+  });
+});
+
+describe("get_daily_report writing rules", () => {
+  it("come whole with my_players, and the other sections point to them", async () => {
+    const mine = await report(contextWith().context);
+    const theirs = await report(contextWith().context, { section: "opponent_players" });
+    expect(mine.writingRules).toEqual(REPORT_WRITING_RULES);
+    expect(theirs.writingRules).toBe(WRITING_RULES_POINTER);
+  });
+
+  it("are left out when there is no report to write", async () => {
+    const body = await report(contextWith({ status: "preseason" }).context);
+    expect(body).not.toHaveProperty("writingRules");
   });
 });
 

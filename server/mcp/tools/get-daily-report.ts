@@ -14,6 +14,7 @@ import { findOwnLeague } from "../../services/leagues-service";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
 import { dataFingerprint, rounded, type ReportSection } from "../report-section";
+import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-rules";
 import { categoriesOut, withSource } from "../tool-values";
 import { actionsSection } from "./report-actions";
 import { myPlayersSection, opponentPlayersSection } from "./report-players";
@@ -132,7 +133,8 @@ export const getDailyReportTool = defineTool({
     "week. Both show every category and leave punts out of the score only. dropSignals cover " +
     "the user's roster with the numbers; who to drop is your call. Every fact has an id, a source " +
     "and a status (verified, estimate, not-checked). rulesVersion and dataFingerprint show " +
-    "whether two reports differ by rules or by data. Never mix leagues, change a number or " +
+    "whether two reports differ by rules or by data. To write the report, call my_players first: " +
+    "its writingRules say how, for every section. Never mix leagues, change a number or " +
     "make up a cause. " +
     AGENT_RULES,
   input,
@@ -178,6 +180,7 @@ export const getDailyReportTool = defineTool({
       dataFingerprint: dataFingerprint({ reportDate, categories, data: result.data }),
       punts: punted.map(({ statId, displayName }) => ({ statId, name: displayName })),
       categories: categoriesOut(categories),
+      writingRules: section === "my_players" ? REPORT_WRITING_RULES : WRITING_RULES_POINTER,
       ...(rounded(result.body) as object),
     });
   },
