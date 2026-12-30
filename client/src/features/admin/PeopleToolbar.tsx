@@ -1,41 +1,11 @@
 import { useId } from "react";
 import type { UserLeague } from "@shared/api/leagues";
 import { Button } from "@/components/ui/button";
+import { SegmentBar } from "@/features/daily-stats/PlayersFilters";
 import { cn } from "@/lib/utils";
 import { PEOPLE_FILTERS, type PeopleFilter } from "./people-model";
 
 const ALL_LEAGUES = "";
-
-/** The filter chips: All, Has access, and agents connected without access. */
-function FilterChips({
-  value,
-  onChange,
-}: {
-  value: PeopleFilter;
-  onChange: (filter: PeopleFilter) => void;
-}) {
-  return (
-    <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-      {PEOPLE_FILTERS.map((choice) => (
-        <button
-          key={choice.value}
-          type="button"
-          aria-pressed={choice.value === value}
-          onClick={() => onChange(choice.value)}
-          className={cn(
-            "min-h-10 rounded-full border px-4 text-sm font-medium whitespace-nowrap",
-            "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            choice.value === value
-              ? "border-foreground bg-foreground text-background"
-              : "border-border bg-card hover:bg-muted"
-          )}
-        >
-          {choice.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** The league picker: everyone, or the people in one of the admin's own leagues. */
 function LeaguePicker({
@@ -115,7 +85,13 @@ export function PeopleToolbar({
 }) {
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
-      <FilterChips value={filter} onChange={onFilter} />
+      <SegmentBar
+        label="Show"
+        choices={PEOPLE_FILTERS}
+        value={filter}
+        onChange={onFilter}
+        className="md:w-56"
+      />
       <LeaguePicker leagueKey={leagueKey} leagues={leagues} onPick={onPickLeague} />
       {ticked !== null && <GrantBar count={ticked} onGrant={onGrant} className="md:ml-auto" />}
     </div>

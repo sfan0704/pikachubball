@@ -5,13 +5,11 @@ import {
   type AdminPerson,
 } from "@shared/api/admin";
 
-const AGENT_NO_ACCESS = "agent-no-access";
-
 /** Where a person stands with the agent tools. */
-export type AccessStatus = "active" | "ended" | typeof AGENT_NO_ACCESS | "none";
+export type AccessStatus = "active" | "ended" | "none";
 
-/** The People tab's filters. */
-export type PeopleFilter = "all" | "has-access" | typeof AGENT_NO_ACCESS;
+/** The People tab's filters (Howard dropped "Agent, no access" on 2026-12-30). */
+export type PeopleFilter = "all" | "has-access";
 
 /** The filters in the order the bar shows them, with their words. */
 export const PEOPLE_FILTERS: ReadonlyArray<{
@@ -20,14 +18,12 @@ export const PEOPLE_FILTERS: ReadonlyArray<{
 }> = [
   { value: "all", label: "All" },
   { value: "has-access", label: "Has access" },
-  { value: AGENT_NO_ACCESS, label: "Agent, no access" },
 ];
 
-/** The badge each status shows; a person with neither access nor agents shows none. */
+/** The badge each status shows; a person who never had access shows none. */
 export const STATUS_LABELS: Readonly<Record<AccessStatus, string | null>> = {
   active: "Active",
   ended: "Ended",
-  [AGENT_NO_ACCESS]: "Agent, no access",
   none: null,
 };
 
@@ -45,15 +41,14 @@ export function agentGrant(person: AdminPerson): AccessGrant | undefined {
  * Active until the grant's end date, Ended after it (it stays listed until
  * Howard extends or revokes it). The start isn't checked: the console's grants
  * start the moment they are made, by the database's clock, which a page's
- * clock may trail by a moment. Without a grant, connected agents are worth a
- * flag: those people lose their agent when the check is turned on.
+ * clock may trail by a moment.
  */
 export function accessStatus(person: AdminPerson, now: number): AccessStatus {
   const grant = agentGrant(person);
   if (grant) {
     return grant.endsAt !== null && Date.parse(grant.endsAt) <= now ? "ended" : "active";
   }
-  return person.connectedAgents > 0 ? AGENT_NO_ACCESS : "none";
+  return "none";
 }
 
 /** The people a filter keeps. */
@@ -65,8 +60,7 @@ export function filterPeople(
   if (filter === "all") {
     return [...people];
   }
-  const wanted: AccessStatus = filter === "has-access" ? "active" : AGENT_NO_ACCESS;
-  return people.filter((person) => accessStatus(person, now) === wanted);
+  return people.filter((person) => accessStatus(person, now) === "active");
 }
 
 /** People with access now can't be ticked: changing their end date is its own action. */

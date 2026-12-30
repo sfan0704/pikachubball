@@ -183,9 +183,7 @@ describe("the admin console from md", () => {
     await screen.findByTestId("people-table");
 
     expect(within(row("Jamie Park")).getByTestId("access-badge")).toHaveTextContent("Active");
-    expect(within(row("Riley Ortiz")).getByTestId("access-badge")).toHaveTextContent(
-      "Agent, no access"
-    );
+    expect(within(row("Riley Ortiz")).queryByTestId("access-badge")).not.toBeInTheDocument();
     expect(within(row("Lee Chen")).getByTestId("access-badge")).toHaveTextContent("Ended");
     expect(row("Morgan Lee")).toHaveTextContent("no email");
     expect(screen.getByRole("checkbox", { name: "Select Jamie Park" })).toBeDisabled();
@@ -197,7 +195,7 @@ describe("the admin console from md", () => {
     ).toBeVisible();
   });
 
-  it("filters to people with access, or with agents but no access", async () => {
+  it("filters to people with access, and back to everyone", async () => {
     serve();
     show();
     await screen.findByTestId("people-table");
@@ -207,9 +205,9 @@ describe("the admin console from md", () => {
       expect.stringContaining("Howard F."),
       expect.stringContaining("Jamie Park"),
     ]);
-    await userEvent.click(screen.getByRole("button", { name: "Agent, no access" }));
-    expect(screen.getAllByTestId("person-row")).toHaveLength(1);
-    expect(row("Riley Ortiz")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /no access/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getAllByTestId("person-row")).toHaveLength(5);
   });
 
   it("picks a league into the address and shows its people with their nickname", async () => {

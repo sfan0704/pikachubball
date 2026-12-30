@@ -50,7 +50,8 @@ describe("access status", () => {
   it.each([
     [ACTIVE, "active"],
     [ENDED, "ended"],
-    [AGENT_ONLY, "agent-no-access"],
+    // Connected agents without a grant are no status of their own (Howard, 2026-12-30).
+    [AGENT_ONLY, "none"],
     [NOBODY, "none"],
     // The console's grants start when made; a start a moment ahead of the page's clock is still a grant.
     [NOT_STARTED, "active"],
@@ -66,10 +67,9 @@ describe("access status", () => {
 describe("filters and ticking", () => {
   const everyone = [ACTIVE, ENDED, AGENT_ONLY, NOBODY];
 
-  it("keeps everyone, only people with access, or agents without access", () => {
+  it("keeps everyone, or only people with access now", () => {
     expect(filterPeople(everyone, "all", NOW)).toEqual(everyone);
     expect(filterPeople(everyone, "has-access", NOW)).toEqual([ACTIVE]);
-    expect(filterPeople(everyone, "agent-no-access", NOW)).toEqual([AGENT_ONLY]);
   });
 
   it("never ticks someone with access now, but does an ended grant", () => {
