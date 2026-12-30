@@ -1,6 +1,6 @@
 /**
  * Turns the owner's saved Basketball Monster files and Yahoo's game logs into
- * the games `get_projection_accuracy` judges (FAN-196): which saved file was
+ * the games the accuracy view of `get_projection_history` judges (FAN-196): which saved file was
  * the prediction for each finished game, and what it said about the player.
  */
 import type { GameLogsResponse } from "../../shared/api/daily-stats";
