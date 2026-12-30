@@ -1,4 +1,5 @@
 import type { Preferences } from "../../shared/api/account";
+import type { Feature } from "../../shared/api/admin";
 import type { UserLeague, UserLeagueInput } from "../../shared/api/leagues";
 
 export interface YahooTokenInput {
@@ -32,6 +33,8 @@ export interface RequestAccess {
   /** The `sub` of the caller's Yahoo sign-in identity. */
   readonly yahooGuid: string;
   readonly displayName: string | null;
+  /** The features the caller has been granted and may use right now (started, not ended). */
+  readonly features: readonly Feature[];
 }
 
 export interface OwnerScopedStorage extends YahooTokenStorage {

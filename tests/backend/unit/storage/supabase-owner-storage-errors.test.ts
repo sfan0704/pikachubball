@@ -80,6 +80,7 @@ function accessPayload(overrides: Record<string, unknown> = {}) {
     display_name: "Manager A",
     owns_league: null,
     connection: null,
+    features: [],
     ...overrides,
   };
 }

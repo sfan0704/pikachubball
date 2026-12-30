@@ -56,7 +56,8 @@ test("the theme switch sits in the header, and Account is a small menu with sign
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 
   const menu = await openAccount(page);
-  await expect(menu.getByRole("menuitem")).toHaveText(["Agents", "Sign out", "Delete my data"]);
+  // Manager A has no agent access, so no Agents (FAN-211); agents.spec.ts covers it with access.
+  await expect(menu.getByRole("menuitem")).toHaveText(["Sign out", "Delete my data"]);
   await expect(menu.getByRole("button", { name: /theme/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();

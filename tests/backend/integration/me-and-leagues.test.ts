@@ -90,6 +90,7 @@ describe("GET /api/me", () => {
       user: { id: "user-1", displayName: null, email: null },
       yahoo: { connected: true },
       features: { matchupAndLeague: false, players: false, projections: false },
+      access: ["agent_connector"],
       isAdmin: false,
       preferences: { selectedLeagueKey: "466.l.1", selectedTeamKey: null, display: {} },
     });

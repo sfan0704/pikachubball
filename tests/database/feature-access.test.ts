@@ -51,6 +51,38 @@ describe("feature access through the Data API", () => {
     );
   });
 
+  it.each([
+    ["has ended", "now() - interval '2 days'", "now() - interval '1 second'"],
+    ["has not started yet", "now() + interval '1 day'", "null"],
+  ])("leaves agent_connector out of features when the grant %s", async (_case, starts, ends) => {
+    await database.query(
+      `update public.feature_access set starts_at = ${starts}, ends_at = ${ends}
+        where user_id = $1 and feature = 'agent_connector'`,
+      [user.id]
+    );
+    const access = await user.client.rpc("load_request_access", { p_league_key: null });
+    expect(access.data).toMatchObject({ active: true, features: [] });
+
+    await database.query(
+      `update public.feature_access set starts_at = now() - interval '1 day', ends_at = null
+        where user_id = $1 and feature = 'agent_connector'`,
+      [user.id]
+    );
+    const restored = await user.client.rpc("load_request_access", { p_league_key: null });
+    expect(restored.data).toMatchObject({ features: ["agent_connector"] });
+  });
+
+  it("leaves agent_connector out of features once the admin revokes it", async () => {
+    const revoked = await admin.client.rpc("admin_revoke_access", {
+      p_feature: "agent_connector",
+      p_user_id: user.id,
+    });
+    expect(revoked.error).toBeNull();
+
+    const access = await user.client.rpc("load_request_access", { p_league_key: null });
+    expect(access.data).toMatchObject({ active: true, features: [] });
+  });
+
   it("refuses the admin functions to another user and after sign-out", async () => {
     const asUser = await user.client.rpc("admin_list_activity", { p_limit: 10 });
     expect(asUser.error?.code).toBe("42501");

@@ -2,9 +2,9 @@ import type { Features, MeResponse, Preferences } from "../../shared/api/account
 import type { RequestContext } from "../http/request-context";
 import type { AdminAccess } from "../storage/supabase-admin-access";
 
-/** The signed-in user, whether Yahoo is connected, their saved choices, the wired features and whether they are the admin. */
+/** The signed-in user, whether Yahoo is connected, their saved choices, the wired features, their granted features and whether they are the admin. */
 export async function getMe(
-  { user, storage }: RequestContext,
+  { user, storage, features: access }: RequestContext,
   features: Features,
   admin: Pick<AdminAccess, "isAdmin">
 ): Promise<MeResponse> {
@@ -18,6 +18,7 @@ export async function getMe(
     yahoo: { connected: token !== undefined },
     preferences,
     features,
+    access: [...access],
     isAdmin,
   };
 }

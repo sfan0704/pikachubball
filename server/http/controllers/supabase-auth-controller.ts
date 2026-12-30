@@ -87,6 +87,8 @@ async function connectYahoo(
   const context = createRequestContext({
     scope: req.scope,
     user: identity,
+    // The callback only refreshes the stored leagues, which no feature gates.
+    features: [],
     storage,
     clock,
     createYahooClient: dependencies.createYahooClient,

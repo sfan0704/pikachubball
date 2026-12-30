@@ -1,6 +1,6 @@
 # Connect an agent (Claude, Meta Muse)
 
-Use this to connect your own AI agent to Pikachu, to check that a connected agent answers, or to find out why one doesn't. Any Pikachu user can do it; nothing needs the owner. The design is in the [target state](../target-state.md#agent-connector); switching agent sign-in on or off is in [Agent sign-in](agent-sign-in.md).
+Use this to connect your own AI agent to Pikachu, to check that a connected agent answers, or to find out why one doesn't. Agent access is invite-only: you need the owner to have granted it to your Pikachu account in the [admin console](admin-access.md) (sign in to Pikachu once first, so the owner can find you). Without a grant, Account has no **Agents** item, the Allow page says agent access is invite-only, and tool calls answer `FORBIDDEN`. The design is in the [target state](../target-state.md#agent-connector); switching agent sign-in on or off is in [Agent sign-in](agent-sign-in.md).
 
 ## With the setup prompt
 
@@ -72,6 +72,7 @@ League, team and manager names are written by your league mates, and your agent 
 | --- | --- | --- |
 | The agent says it can't reach the server, or it never opens Pikachu | Wrong URL, or agent sign-in is off | Copy the address from Account → Agents → Advanced setup again. The owner checks [Agent sign-in](agent-sign-in.md#2-check-it). |
 | The sign-in page opens on the agent's machine and asks for Yahoo there | The agent opened the link itself | Copy the link and open it in your own browser. |
+| The Allow page says "Agent access is invite-only", or every tool answers `FORBIDDEN` with "Pikachu's agent tools are invite-only" | Your account has no current grant: never granted, ended or revoked | Ask the owner to grant you in the admin console. Access is checked on every call, so the agent works again on its next call, with no reconnect, once a grant is in place (if the Allow page refused, connect again). |
 | A tool answers `FORBIDDEN` for a league | The league isn't one of yours in Pikachu | Open Pikachu once so it fetches your leagues from Yahoo, then ask again. |
 | A tool answers `YAHOO_RECONNECT_REQUIRED` | Yahoo refused Pikachu's stored connection | Sign in to Pikachu in your browser; the agent works again without reconnecting. |
 | A tool answers `RATE_LIMITED` | More than 30 tool calls in a minute | Wait a minute. |

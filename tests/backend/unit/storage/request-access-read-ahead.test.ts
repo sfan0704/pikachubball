@@ -23,6 +23,7 @@ function access(overrides: Record<string, unknown>) {
     display_name: null,
     owns_league: null,
     connection: null,
+    features: [],
     ...overrides,
   };
 }

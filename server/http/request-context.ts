@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import type { Feature } from "../../shared/api/admin";
 import { UnauthorizedError } from "../../shared/api/errors";
 import type { FailureLogFields } from "./failure-log-fields";
 import type { YahooSessionIdentity } from "./auth/supabase-auth";
@@ -22,6 +23,8 @@ export interface RequestScope {
 /** Everything a signed-in request needs, built once by the auth middleware and passed explicitly. */
 export interface RequestContext extends RequestScope {
   readonly user: YahooSessionIdentity;
+  /** The features the user may use right now, read with the request's opening database call. */
+  readonly features: readonly Feature[];
   readonly storage: OwnerScopedStorage;
   readonly clock: Clock;
   /** The OAuth client of the agent making this request; null for the browser. */
@@ -61,6 +64,7 @@ export type YahooClientCreator = (
 export function createRequestContext(options: {
   scope: RequestScope;
   user: YahooSessionIdentity;
+  features: readonly Feature[];
   storage: OwnerScopedStorage;
   clock: Clock;
   createYahooClient: YahooClientCreator;
@@ -69,11 +73,12 @@ export function createRequestContext(options: {
   /** Set only by the agent sign-in check. */
   projectionHistory?: SupabaseProjectionHistory;
 }): RequestContext {
-  const { scope, user, storage, clock, createYahooClient } = options;
+  const { scope, user, features, storage, clock, createYahooClient } = options;
   let client: Promise<YahooApiClient> | undefined;
   return {
     ...scope,
     user,
+    features,
     storage,
     clock,
     agentClientId: options.agentClientId ?? null,

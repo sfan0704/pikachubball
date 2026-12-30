@@ -11,7 +11,11 @@ import { jsonResponse } from "../../support/fetch";
 const ID = "4xtrupa6wugcofkvd2bhefcdy5p2fju3";
 const auth = vi.hoisted(() => ({
   state: {
-    user: { id: "u1", displayName: "Howard" } as { id: string; displayName: string | null } | null,
+    user: { id: "u1", displayName: "Howard", access: ["agent_connector"] } as {
+      id: string;
+      displayName: string | null;
+      access: string[];
+    } | null,
     isLoading: false,
   },
 }));
@@ -44,7 +48,10 @@ function serve(details: unknown, status = 200) {
 const PENDING = { status: "pending", agentName: "Claude", redirectHost: "claude.ai" };
 
 beforeEach(() => {
-  auth.state = { user: { id: "u1", displayName: "Howard" }, isLoading: false };
+  auth.state = {
+    user: { id: "u1", displayName: "Howard", access: ["agent_connector"] },
+    isLoading: false,
+  };
   assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
 });
 
@@ -90,7 +97,10 @@ describe("ConsentPage", () => {
   });
 
   it("leaves the account line out when Yahoo gave no name", async () => {
-    auth.state = { user: { id: "u1", displayName: null }, isLoading: false };
+    auth.state = {
+      user: { id: "u1", displayName: null, access: ["agent_connector"] },
+      isLoading: false,
+    };
     serve(PENDING);
     open();
 
@@ -173,5 +183,57 @@ describe("ConsentPage", () => {
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.getByRole("button", { name: "Allow" })).toBeEnabled();
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  describe("without agent access (FAN-211)", () => {
+    beforeEach(() => {
+      auth.state = { user: { id: "u1", displayName: "Alex Kim", access: [] }, isLoading: false };
+    });
+
+    it("says agent access is invite-only, names the Yahoo account, and offers no Allow", async () => {
+      serve(PENDING);
+      open();
+
+      expect(
+        await screen.findByRole("heading", { name: "Agent access is invite-only" })
+      ).toBeVisible();
+      expect(screen.getByTestId("consent-invite-only")).toHaveTextContent(
+        "Signed in as Alex Kim. This Yahoo account hasn't been invited to use agents with Pikachu yet."
+      );
+      expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+    });
+
+    it("leaves the name out when Yahoo gave none", async () => {
+      auth.state = { user: { id: "u1", displayName: null, access: [] }, isLoading: false };
+      serve(PENDING);
+      open();
+
+      expect(await screen.findByTestId("consent-invite-only")).toHaveTextContent(
+        /^This Yahoo account hasn't been invited/
+      );
+    });
+
+    it("Close denies the sign-in, so no grant is made, and sends the browser back", async () => {
+      const fetch = serve(PENDING);
+      open();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Close" }));
+
+      await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?deny=1"));
+      const posts = fetch.mock.calls.filter(([, init]) => init?.method === "POST");
+      expect(posts).toEqual([
+        [
+          `/api/oauth/authorizations/${ID}`,
+          expect.objectContaining({ body: JSON.stringify({ decision: "deny" }) }),
+        ],
+      ]);
+      expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+    });
+
+    it("still goes straight back when the request was already decided", async () => {
+      serve({ status: "decided", redirectUrl: "https://claude.ai/cb?code=c" });
+      open();
+      await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=c"));
+    });
   });
 });

@@ -52,6 +52,7 @@ const ME = {
   user: { id: SELF, displayName: "Howard", email: null },
   yahoo: { connected: true },
   features: { matchupAndLeague: true, players: true, projections: false },
+  access: ["agent_connector"],
   isAdmin: true,
   preferences: { selectedLeagueKey: LEAGUE, selectedTeamKey: null, display: {} },
 };

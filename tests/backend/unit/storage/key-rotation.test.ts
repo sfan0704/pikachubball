@@ -31,7 +31,7 @@ function fakeDatabase() {
           token_expires_at: existing.token_expires_at,
           token_version: existing.token_version,
         };
-        const access = { yahoo_guid: "guid", display_name: null, owns_league: null };
+        const access = { yahoo_guid: "guid", display_name: null, owns_league: null, features: [] };
         return { data: { active: true, ...access, connection: connection ?? null }, error: null };
       }
       if (name === "upsert_yahoo_connection") {

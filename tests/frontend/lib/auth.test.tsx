@@ -12,6 +12,7 @@ const ME = {
   user: { id: "u1", displayName: "Tester", email: "t@example.test" },
   yahoo: { connected: true },
   features: { matchupAndLeague: false, players: false, projections: false },
+  access: ["agent_connector"],
   isAdmin: false,
   preferences: { selectedLeagueKey: null, selectedTeamKey: null, display: {} },
 };
@@ -48,7 +49,7 @@ describe("useAuth", () => {
 
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.user).toEqual(ME.user);
+    expect(result.current.user).toEqual({ ...ME.user, access: ["agent_connector"] });
   });
 
   it("has no user when the session has ended", async () => {

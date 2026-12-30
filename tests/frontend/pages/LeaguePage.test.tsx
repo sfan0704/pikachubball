@@ -42,6 +42,7 @@ const ME = (connected = true, dailyStats = false) => ({
   user: { id: "u1", displayName: "Tester", email: null },
   yahoo: { connected },
   features: { matchupAndLeague: dailyStats, players: dailyStats, projections: false },
+  access: ["agent_connector"],
   isAdmin: false,
   preferences: { selectedLeagueKey: null, selectedTeamKey: null, display: {} },
 });

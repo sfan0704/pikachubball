@@ -1,4 +1,5 @@
 import type { Preferences } from "../../shared/api/account";
+import { featureSchema } from "../../shared/api/admin";
 import {
   leagueStatusSchema,
   type UserLeague,
@@ -38,6 +39,7 @@ const requestAccessSchema = z.discriminatedUnion("active", [
         token_version: z.number().int().positive(),
       })
       .nullable(),
+    features: z.array(featureSchema),
   }),
 ]);
 
@@ -112,7 +114,11 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
           : undefined,
       connection: access.connection && { owner_id: this.ownerId, ...access.connection },
     };
-    return { yahooGuid: access.yahoo_guid, displayName: access.display_name };
+    return {
+      yahooGuid: access.yahoo_guid,
+      displayName: access.display_name,
+      features: access.features,
+    };
   }
 
   /** The tokens `openRequest` read, once; later reads go to the database so a refresh race sees the latest. */

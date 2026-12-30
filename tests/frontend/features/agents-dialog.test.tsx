@@ -41,7 +41,7 @@ function show(returnFocus = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <AgentsDialog open onOpenChange={() => undefined} returnFocus={returnFocus} />
+      <AgentsDialog open onOpenChange={() => undefined} canConnect returnFocus={returnFocus} />
     </QueryClientProvider>
   );
   return screen.getByRole("dialog", { name: "Agents" });

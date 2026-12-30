@@ -60,10 +60,11 @@ export function createRequireAgentAuth(dependencies: RequireAgentAuthDependencie
         throw new Error("Not an agent token");
       }
       const storage = dependencies.createOwnerStorage(client, claims.userId);
-      const access = await storage.openRequest(null);
+      const { features, ...access } = await storage.openRequest(null);
       req.context = createRequestContext({
         scope,
         user: { ...claims, ...access },
+        features,
         storage,
         clock: dependencies.clock,
         createYahooClient: dependencies.createYahooClient,
