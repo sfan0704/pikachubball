@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(23);
+select plan(26);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, created_at, updated_at
@@ -59,6 +59,30 @@ select results_eq(
   $$select league_key from public.user_leagues$$,
   $$values ('466.l.1'::text)$$,
   'a refused replacement leaves the previous list intact'
+);
+
+-- Leagues are written only by replace_user_leagues, from what Yahoo just
+-- listed, so a user can't claim a league key by writing the table (FAN-214).
+select throws_ok(
+  $$insert into public.user_leagues (owner_id, league_key, team_key, name, status)
+    values ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '466.l.4', '466.l.4.t.1', 'Claimed', 'active')$$,
+  '42501',
+  null,
+  'owner A cannot insert its own league directly'
+);
+
+select throws_ok(
+  $$update public.user_leagues set league_key = '466.l.4'$$,
+  '42501',
+  null,
+  'owner A cannot update its own league directly'
+);
+
+select throws_ok(
+  $$delete from public.user_leagues$$,
+  '42501',
+  null,
+  'owner A cannot delete its own league directly'
 );
 
 select lives_ok(
@@ -127,9 +151,11 @@ select throws_ok(
   'owner B cannot insert preferences for owner A'
 );
 
-select is_empty(
+select throws_ok(
   $$update public.user_leagues set name = 'forged' returning owner_id$$,
-  'an update cannot affect an invisible foreign league'
+  '42501',
+  null,
+  'owner B cannot update a league'
 );
 
 select is_empty(

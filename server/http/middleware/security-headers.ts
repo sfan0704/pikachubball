@@ -19,6 +19,21 @@ export const CONTENT_SECURITY_POLICY = [
 ].join("; ");
 
 /**
+ * Browser features the app never uses, turned off so injected or embedded code
+ * can't ask for them either. Clipboard and fullscreen keep their defaults.
+ */
+export const PERMISSIONS_POLICY = [
+  "accelerometer=()",
+  "camera=()",
+  "geolocation=()",
+  "gyroscope=()",
+  "magnetometer=()",
+  "microphone=()",
+  "payment=()",
+  "usb=()",
+].join(", ");
+
+/**
  * Headers for every response. vercel.json repeats them for the files Vercel's
  * CDN serves itself (a test keeps the two identical).
  */
@@ -28,6 +43,7 @@ export const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "same-origin",
   "X-Frame-Options": "DENY",
+  "Permissions-Policy": PERMISSIONS_POLICY,
 } as const;
 
 /** Headers that must not be sent while developing against the Vite dev server over http. */

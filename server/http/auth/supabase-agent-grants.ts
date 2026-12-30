@@ -5,12 +5,36 @@ import type {
   AuthorizationResponse,
   ConnectedAgent,
 } from "../../../shared/api/agents";
-import { AppError, NotFoundError } from "../../../shared/api/errors";
+import { AppError, NotFoundError, ValidationError } from "../../../shared/api/errors";
 import { othersText } from "../../../shared/domain";
 
 const clientSchema = z.object({ id: z.string(), name: z.string().nullish() });
 
 const grantsSchema = z.array(z.object({ client: clientSchema, granted_at: z.string() }));
+
+/** Schemes a browser can run script or read local files through when it navigates to them. */
+const UNSAFE_SCHEMES = new Set(["javascript:", "data:", "vbscript:", "file:", "blob:", "about:"]);
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Whether the consent page may send the browser to this address. Whoever
+ * registers an agent chooses it, so script-running schemes and plain http to
+ * another machine are refused; https, loopback http (agents on the person's
+ * own computer) and app schemes such as an editor's own link work.
+ */
+export function isSafeAgentRedirect(address: string): boolean {
+  const url = new URL(address);
+  if (UNSAFE_SCHEMES.has(url.protocol)) return false;
+  return url.protocol !== "http:" || LOOPBACK_HOSTS.has(url.hostname);
+}
+
+function checkedRedirect(address: string): string {
+  if (!isSafeAgentRedirect(address)) {
+    throw new ValidationError("This agent's return address isn't allowed");
+  }
+  return address;
+}
 
 const detailsSchema = z.union([
   z.object({
@@ -89,12 +113,12 @@ export function createSupabaseAgentGrants(client: SupabaseClient): AgentGrants {
       if (error) throw failure("authorization read", error);
       const parsed = detailsSchema.parse(data);
       if ("redirect_url" in parsed) {
-        return { status: "decided", redirectUrl: parsed.redirect_url };
+        return { status: "decided", redirectUrl: checkedRedirect(parsed.redirect_url) };
       }
       return {
         status: "pending",
         agentName: agentNameOf(parsed.client.name),
-        redirectHost: new URL(parsed.redirect_uri).host,
+        redirectHost: new URL(checkedRedirect(parsed.redirect_uri)).host,
       };
     },
 
@@ -105,7 +129,7 @@ export function createSupabaseAgentGrants(client: SupabaseClient): AgentGrants {
           ? await oauth.approveAuthorization(authorizationId, options)
           : await oauth.denyAuthorization(authorizationId, options);
       if (error) throw failure("authorization decision", error);
-      return redirectSchema.parse(data).redirect_url;
+      return checkedRedirect(redirectSchema.parse(data).redirect_url);
     },
   };
 }

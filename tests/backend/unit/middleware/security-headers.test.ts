@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 import {
   CONTENT_SECURITY_POLICY,
+  PERMISSIONS_POLICY,
   SECURITY_HEADERS,
   createSecurityHeaders,
 } from "../../../../server/http/middleware/security-headers";
@@ -36,6 +37,14 @@ describe("security headers", () => {
     expect(scriptSrc).toBe("script-src 'self'");
     expect(CONTENT_SECURITY_POLICY).not.toContain("unsafe-eval");
     expect(CONTENT_SECURITY_POLICY).toContain("frame-ancestors 'none'");
+  });
+
+  // FAN-214 (FAN-178 L8).
+  it("turns off camera, microphone, location and payment", () => {
+    expect(run(false).get("Permissions-Policy")).toBe(PERMISSIONS_POLICY);
+    for (const feature of ["camera=()", "microphone=()", "geolocation=()", "payment=()"]) {
+      expect(PERMISSIONS_POLICY).toContain(feature);
+    }
   });
 
   it("matches the headers vercel.json gives static files", () => {

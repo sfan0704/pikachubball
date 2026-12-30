@@ -236,10 +236,14 @@ describe("loadConfig", () => {
       expect(config.trustProxy).toBe(true);
     });
 
-    it("rejects a publishable key in an unsupported format", () => {
-      expect(() =>
-        loadConfig(production({ SUPABASE_PUBLISHABLE_KEY: "sb_secret_leaked" }))
-      ).toThrow(/unsupported format/);
+    it.each([
+      ["a secret key", "sb_secret_leaked"],
+      // FAN-214: a legacy JWT key may be the service-role key.
+      ["a legacy JWT key", "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig"],
+    ])("rejects %s as the publishable key", (_case, key) => {
+      expect(() => loadConfig(production({ SUPABASE_PUBLISHABLE_KEY: key }))).toThrow(
+        /unsupported format/
+      );
     });
   });
 

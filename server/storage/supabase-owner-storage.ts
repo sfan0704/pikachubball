@@ -7,7 +7,6 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type {
-  FantasyMembership,
   OwnerScopedStorage,
   RequestAccess,
   StoredYahooToken,
@@ -189,34 +188,6 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     if (error) {
       throw storageFailure("connection delete", error);
     }
-  }
-
-  async replaceFantasyMemberships(memberships: FantasyMembership[]): Promise<void> {
-    const { error } = await this.client.rpc("replace_fantasy_memberships", {
-      p_memberships: memberships.map(({ leagueKey, teamKey }) => ({
-        league_key: leagueKey,
-        team_key: teamKey,
-      })),
-    });
-    if (error) {
-      throw storageFailure("membership replacement", error);
-    }
-  }
-
-  async ownsFantasyResource(leagueKey: string, teamKey?: string): Promise<boolean> {
-    let query = this.client
-      .from("fantasy_memberships")
-      .select("league_key")
-      .eq("owner_id", this.ownerId)
-      .eq("league_key", leagueKey);
-    if (teamKey) {
-      query = query.eq("team_key", teamKey);
-    }
-    const { data, error } = await query.limit(1);
-    if (error) {
-      throw storageFailure("membership read", error);
-    }
-    return Array.isArray(data) && data.length === 1;
   }
 
   async getPreferences(): Promise<Preferences> {

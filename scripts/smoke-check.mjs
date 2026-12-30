@@ -12,6 +12,7 @@ const SECURITY_HEADERS = [
   "x-content-type-options",
   "referrer-policy",
   "x-frame-options",
+  "permissions-policy",
 ];
 
 // Production is public. A login redirect or Vercel's HTML refusal means someone

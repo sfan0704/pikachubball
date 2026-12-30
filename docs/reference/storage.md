@@ -12,7 +12,7 @@ The repository stores:
 - the stable Yahoo provider subject and minimal display metadata;
 - an AES-256-GCM ciphertext for each Yahoo access and refresh token;
 - an encryption key version (see [key rotation](../runbooks/encryption-key-rotation.md)) and a monotonically increasing token version; and
-- current `fantasy_memberships` pairs used to reject forged league and team keys before a Yahoo request.
+- the user's `user_leagues` rows (league, team, season, name, status), which decide which league keys a request may use before any Yahoo call. Users can read them but write them only through `replace_user_leagues`, so the list is always what Yahoo last returned.
 
 Token ciphertext is bound to the owner UUID, token purpose, and key version as authenticated data. Copying it to another owner, swapping access and refresh values, changing the ciphertext, or using another key fails authentication. The database never receives plaintext provider tokens.
 
@@ -37,8 +37,8 @@ The matrix creates synthetic owners A and B, checks owner reads and writes, reje
 1. Supabase verifies the browser session and produces the owner UUID.
 2. Express attaches a request-scoped repository using that same Supabase client.
 3. The Yahoo callback encrypts provider tokens and upserts the owner's connection through a security-invoker RPC.
-4. League discovery replaces the owner's allowed league/team pairs in one database transaction.
-5. Roster, rankings, matchup, and visualization routes verify the exact pair before requesting data from Yahoo.
+4. League discovery replaces the owner's leagues in one database transaction (`replace_user_leagues`).
+5. Every league route checks the league is the owner's (`load_request_access`) before requesting data from Yahoo.
 6. Token refresh writes only when its expected version is still current.
 
 The repository unit tests use synthetic credentials and inspect only ciphertext shape and sanitized call parameters. Live Supabase verification is part of the sign-in check in [Yahoo sign-in provider setup](../runbooks/yahoo-sign-in-provider.md).

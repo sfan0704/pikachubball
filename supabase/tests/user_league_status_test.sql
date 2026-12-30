@@ -60,6 +60,10 @@ select results_eq(
   'a refused replacement leaves the stored leagues unchanged'
 );
 
+-- Signed-in users can't write the table directly (FAN-214), so the remaining
+-- constraints are checked as the table owner.
+reset role;
+
 select throws_ok(
   $$insert into public.user_leagues (owner_id, league_key, team_key, name, status, is_finished)
     values ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '478.l.9', '478.l.9.t.1', 'Mismatch', 'active', true)$$,
@@ -73,7 +77,7 @@ select throws_ok(
     values ('23f99d06-30ff-4767-8c41-21510b7fd5d0', '478.l.9', '478.l.9.t.1', 'No status', false)$$,
   '23502',
   null,
-  'a direct insert must give a status'
+  'an insert must give a status'
 );
 
 select col_not_null('public', 'user_leagues', 'status', 'every league has a status');

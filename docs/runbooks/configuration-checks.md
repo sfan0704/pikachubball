@@ -55,6 +55,8 @@ The *Deploy* workflow runs `npm run release:config` after its smoke check ([rele
 
 It does not check the site URL or redirect allowlist: Supabase's only API for them takes an account-wide access token, which the workflows don't hold. Check those by hand with the capture above whenever you change Auth settings.
 
+Also check by hand that Yahoo is the only way to sign up: production's public Auth settings (`GET <SUPABASE_URL>/auth/v1/settings` with the publishable key as `apikey`, no secret needed) must show `email`, `phone` and `anonymous_users` as `false` under `external`. Last confirmed 2026-12-29 (FAN-214), when every production identity was `custom:yahoo`. Supabase's leaked-password protection stays off because no account has a password.
+
 To see a mismatch fail it (the seeded-mismatch drill), change one checked setting in a way that doesn't break sign-in, for example add a variable named `CONFIG_VERCEL_TOKEN` with a dummy value to Vercel's Preview scope (forbidden, and read by nothing), then re-run CI on `main`'s newest commit so a fresh *Deploy* runs: its last step reports `mismatch    Vercel variables and isolation`. Remove the variable and re-run again to see it pass.
 
 ## Automation and acceptance boundary
