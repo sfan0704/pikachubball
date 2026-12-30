@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 3;
+export const REPORT_WRITING_RULES_VERSION = 4;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -37,7 +37,7 @@ export interface ReportWritingRules {
 const BEFORE: readonly string[] = [
   "Write one report per league. If the user has several, finish one before starting the next, and never carry a category, punt, player or rule from one league into another.",
   "You need the user's punt categories (or that there are none) and their keeper rules (slots, prices, or that there are none) for this league. Use what the user has told you for this league; if they never have, ask before writing. If they can't say what the keeper rules are, write \"not given\" and make every drop or trade call depend on them. Never infer punts.",
-  "Call the report tool once for each section it offers, my_players first, with the same league and punts, and wait for all of them before writing. If your client shows only a preview of a result, open the whole of it. reportDate and rulesVersion must be the same in every section; if they aren't, call them all again. Each section has its own dataFingerprint.",
+  "Call the report tool once for each section it offers, my_players first, with the same league and punts, and wait for all of them before writing. If your client shows only a preview of a result, open the whole of it. reportDate and rulesVersion must be the same in every section; if they aren't, call them all again.",
   "If status isn't ready, tell the user the message and write no report. If one section fails after a retry, write the others and say which one is missing; never fill it from memory.",
 ];
 
@@ -59,8 +59,8 @@ const EVIDENCE: readonly string[] = [
 /** How it reads. */
 const WRITING: readonly string[] = [
   "Write in the language the user writes to you in, with the headings below in this order.",
-  'Start with a compact block titled "Used for this report": league, reportDate, scoring categories, punts, keeper rules, rulesVersion, the dataFingerprints, and "Player and matchup numbers: Yahoo, through Pikachu", which is the source label for every number of the tool\'s.',
-  'Then a block titled "In short": at most five bullets with the matchup score, the move to make, and what else changes a decision today.',
+  'Title the report with the league and reportDate, then go straight to a block titled "In short": at most five bullets with the matchup score, the move to make, and what else changes a decision today.',
+  "End with one line: the punts and keeper rules used, \"Player and matchup numbers: Yahoo, through Pikachu\", which is the source label for every number of the tool's, and anything you couldn't read. Leave out rulesVersion and dataFingerprint.",
   "Keep the text under 1,200 words, not counting tables, links and source labels. Synthesize: group players or items with the same story into one sentence, and say each thing once in the section where it matters most.",
   'Every sentence answers "so what" for this user\'s team. A number never stands alone: give what caused it (or that no cause is verified) and what it means for the matchup, the roster or a move. Table cells and lines that only state what was used, checked or not found are exempt.',
   "Show all of this league's categories by its names, including punted ones, marked as punts. Punts never count for or against a player.",

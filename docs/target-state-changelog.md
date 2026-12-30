@@ -2,7 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
-- 2026-12-30 · Daily report writing rules: the instructions the report tool sends with its facts, as one versioned constant that comes with `my_players`; version 2 closes the gaps a trial report showed, and version 3 makes reports shorter, conclusions first · FAN-223 (PR #301, #304, PR pending)
+- 2026-12-30 · Daily report writing rules: the instructions the report tool sends with its facts, as one versioned constant that comes with `my_players`; version 2 closes the gaps a trial report showed, version 3 makes reports shorter, conclusions first, and version 4 moves what a report was based on to one closing line · FAN-223 (PR #301, #304, #305, PR pending)
 - 2026-12-30 · `get_daily_report` gains the `actions` section: matchup score, categories in play, adds and lineup slots left, a scan of every available player with streaming and hold rankings, and drop signals; a tool call shares one daily-stats source; report rules version 2 (4 games before a pickup is ranked) · FAN-222 (PR pending)
 - 2026-12-30 · Parts that agent tools share (matchup summary, player pool paging, team schedules, game logs, adds left) sit beside the tools instead of inside one; the pool can be read to its end; results unchanged · FAN-225 (PR pending)
 - 2026-12-30 · Pickup ranking for the daily report: per-category scores against rostered players, with separate long-term hold and streaming rankings, as pure functions; no tool uses them yet · FAN-225 (PR pending)
