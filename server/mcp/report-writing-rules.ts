@@ -33,8 +33,8 @@ export interface ReportWritingRules {
 const BEFORE: readonly string[] = [
   "Write one report per league. If the user has several, finish one before starting the next, and never carry a category, punt, player or rule from one league into another.",
   "You need the user's punt categories (or that there are none) and their keeper rules (slots, prices, or that there are none) for this league. Use what the user has told you for this league; if they never have, ask before writing. Never infer punts from the roster or the standings.",
-  "Call the report tool once for each section it offers, for the same league, punts and date, and wait for all of them. If the results' data fingerprints or dates show they don't belong together, read them again.",
-  "If the tool says the season hasn't started, tell the user that and write no report. If one section fails after a retry, write the others and say which one is missing; never fill it from memory.",
+  "Call the report tool once for each section it offers, with the same league and punts, and wait for all of them before writing. reportDate and rulesVersion must be the same in every section; if they aren't, call them all again. Each section has its own dataFingerprint.",
+  "If status isn't ready, tell the user the message and write no report. If one section fails after a retry, write the others and say which one is missing; never fill it from memory.",
 ];
 
 /** What may be stated, and how it is labelled. */
@@ -53,7 +53,7 @@ const EVIDENCE: readonly string[] = [
 /** How it reads. */
 const WRITING: readonly string[] = [
   "Write in the language the user writes to you in, with the headings below in this order.",
-  'Start with one block titled "Used for this report": league, NBA date covered, scoring categories, punts, keeper rules, the tool\'s rules version and data fingerprint, and "Player and matchup numbers: Yahoo, through Pikachu", which is the source label for every number of the tool\'s.',
+  'Start with one block titled "Used for this report": league, reportDate, scoring categories, punts, keeper rules, rulesVersion, each section\'s dataFingerprint, and "Player and matchup numbers: Yahoo, through Pikachu", which is the source label for every number of the tool\'s.',
   'Every sentence answers "so what" for this user\'s team. A number never stands alone: give what caused it (or that no cause is verified) and what it means for the matchup, the roster or a move.',
   "Name categories as this league does and show all of them, including punted ones, marked as punts. Punts never count for or against a player.",
   "Show stat lines as a table or a compact line, then write about them; don't repeat the whole line in prose.",
@@ -70,13 +70,15 @@ const PLAYER_SECTIONS: readonly ReportSectionRules[] = [
       "It is a trend only when the minutes-trend check answers yes. A verified one-night cause without a trend is temporary. Otherwise write that no trend is found, or that it wasn't checked.",
       "Foul trouble is weak evidence even when its check answers yes: give the fouls and minutes, and don't call them proof.",
       "The sell-high and drop signals are evidence, not decisions. Make the call yourself, name the numbers behind it, weigh keeper value, and say so when you go against a signal.",
-      "Players who sat out belong in section 3.",
+      "Whether they started the NBA game is startedGame; starting is only the fantasy lineup slot. If they were on the fantasy bench, say their numbers didn't count.",
+      "The sellHigh finding is here; the drop signal comes with the actions section. Players in notPlayed belong in section 3 if they are injured.",
     ],
   },
   {
     heading: "2. Opponent's players",
     rules: [
       "The same format for this week's opponent, with what it does to the matchup instead of a sell, hold or drop call.",
+      "If inCurrentWeek is false, that day belongs to last week's matchup: say so, and don't count its numbers in this one.",
       "Lead with whose minutes are rising or falling, and which of the user's categories that puts at risk.",
       "Who may break out in the next few days is an expectation: base it on a trend, a role change or a sourced report, and label it [Speculation].",
     ],
