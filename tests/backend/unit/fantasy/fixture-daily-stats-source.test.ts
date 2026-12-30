@@ -264,6 +264,20 @@ describe("the fixture daily-stats source", () => {
     expect(appearance(players[0].line)).toBe("didNotPlay");
   });
 
+  it("gives fouls and starts to players who played, and why there are none to the rest", async () => {
+    const { players: roster } = await source.getTeamDay(LEAGUE, TEAM, "2026-11-10");
+    const keys = roster.map((entry) => entry.player.playerKey);
+
+    const { players } = await source.getFoulsAndStarts(LEAGUE, "2026-11-10", keys);
+
+    expect(players.map((player) => player.playerKey)).toEqual(keys);
+    expect(players.map((player) => player.fouls.kind === "value")).toEqual(
+      roster.map((entry) => appearance(entry.line) === "played")
+    );
+    const starts = players.flatMap(({ started }) => ("value" in started ? [started.value] : []));
+    expect(new Set(starts)).toEqual(new Set([true, false]));
+  });
+
   it("names every drafted player, and no player it doesn't have", async () => {
     const draft = await source.getDraft(LEAGUE);
     const keys = draft.picks.slice(0, 3).map((pick) => pick.playerKey);
