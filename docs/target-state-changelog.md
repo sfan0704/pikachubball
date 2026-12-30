@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2026-12-30 · Daily report writing rules: the instructions the report tool sends with its facts, as one versioned constant; no tool returns them yet · FAN-223 (PR pending)
 - 2026-12-30 · Parts that agent tools share (matchup summary, player pool paging, team schedules, game logs, adds left) sit beside the tools instead of inside one; the pool can be read to its end; results unchanged · FAN-225 (PR pending)
 - 2026-12-30 · Pickup ranking for the daily report: per-category scores against rostered players, with separate long-term hold and streaming rankings, as pure functions; no tool uses them yet · FAN-225 (PR pending)
 - 2026-12-29 · `search_players` `rankPeriod`: the whole pool in Yahoo's rank order over the last 7 or 30 days (`sort_type=lastweek|lastmonth`), agent tools only · FAN-213 (PR #291)
