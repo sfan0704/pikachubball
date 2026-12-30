@@ -211,3 +211,23 @@ export type {
   UnprojectedReason,
 } from "./projection-accuracy";
 export { judgeProjections, SMALL_SAMPLE_GAMES } from "./projection-accuracy";
+export type {
+  CategoryScale,
+  CategoryScores,
+  PickupRanking,
+  PlayerPeriod,
+  RankedPlayer,
+  RankedStream,
+  ScoringPool,
+  StreamingWeek,
+  UnrankedPlayer,
+  UnrankedReason,
+} from "./pickup-ranking";
+export {
+  holdScores,
+  playerScore,
+  rankHolds,
+  rankStreams,
+  scoringPool,
+  streamScores,
+} from "./pickup-ranking";
