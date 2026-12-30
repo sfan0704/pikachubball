@@ -37,7 +37,7 @@ export interface ToolContext {
   readonly storage: RequestContext["storage"];
   readonly clock: RequestContext["clock"];
   readonly leagues: LeagueSource;
-  /** The daily-stats datasets; NOT_FOUND where none is wired. */
+  /** The daily-stats datasets, one source for the whole call so a page is asked of Yahoo once; NOT_FOUND where none is wired. */
   dailyStats(): DailyStatsAccess;
   /** Today's US Eastern date, as Yahoo dates fantasy days. */
   today(): string;
@@ -76,6 +76,7 @@ export const AGENT_RULES =
 
 function toolContext(request: RequestContext, dependencies: AgentToolDependencies): ToolContext {
   const { createDailyStatsSource } = dependencies;
+  let dailyStats: DailyStatsAccess | undefined;
   return {
     storage: request.storage,
     clock: request.clock,
@@ -85,7 +86,8 @@ function toolContext(request: RequestContext, dependencies: AgentToolDependencie
         throw new NotFoundError("Daily stats");
       }
       const { yahooClient, logger, storage, clock } = request;
-      return { storage, clock, source: createDailyStatsSource({ yahooClient, logger }) };
+      dailyStats ??= { storage, clock, source: createDailyStatsSource({ yahooClient, logger }) };
+      return dailyStats;
     },
     today: () => nbaDateOf(request.clock.now()),
     projectionHistory: () => {

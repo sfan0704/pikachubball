@@ -16,12 +16,14 @@ import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
 import { dataFingerprint, rounded, type ReportSection } from "../report-section";
 import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-rules";
 import { categoriesOut, withSource } from "../tool-values";
+import { actionsSection } from "./report-actions";
 import { myPlayersSection, opponentPlayersSection } from "./report-players";
 
 /** Every section of the report, by the name agents ask for: the one place a new section plugs in. */
 const SECTIONS = {
   my_players: myPlayersSection,
   opponent_players: opponentPlayersSection,
+  actions: actionsSection,
 } as const satisfies Record<string, ReportSection>;
 
 type SectionName = keyof typeof SECTIONS;
@@ -111,7 +113,8 @@ export const getDailyReportTool = defineTool({
   title: "Get a section of the daily report",
   description:
     "The facts for a daily fantasy report on one league, one section a call: my_players (the " +
-    "user's team) or opponent_players (this week's opponent), both in one format. It covers " +
+    "user's team), opponent_players (this week's opponent), both in one format, or actions " +
+    "(what to do for the rest of this week). It covers " +
     "reportDate, the last finished NBA day, never a game in progress; inCurrentWeek says " +
     "whether that day counts in the current matchup. status is ready, or says why there is no " +
     "report, with a message. players are those on the roster that day who played: line " +
@@ -122,7 +125,13 @@ export const getDailyReportTool = defineTool({
     "foulTrouble (weak evidence), roleChange, minutesTrend (3 straight close games) and " +
     "sellHigh answer yes, no or not-checked; cause lists what explains a change in minutes, or " +
     "no-verified-cause, and what couldn't be checked. not-checked means unknown, never no. " +
-    "sellHigh is evidence, not advice: the final call is yours. Every fact has an id, a source " +
+    "sellHigh is evidence, not advice: the final call is yours. " +
+    "actions is as of now, not reportDate: score, categoriesInPlay (a pace), addsLeft, " +
+    "openLineupSlots by date, and pool, the free agents and waiver players read; if " +
+    "pool.complete is false, say the rankings may miss players. streamingPickups rank this " +
+    "week only, by games that fit an open slot (openSlotGames); longTermHolds ignore this " +
+    "week. Both show every category and leave punts out of the score only. dropSignals cover " +
+    "the user's roster with the numbers; who to drop is your call. Every fact has an id, a source " +
     "and a status (verified, estimate, not-checked). rulesVersion and dataFingerprint show " +
     "whether two reports differ by rules or by data. To write the report, call my_players first: " +
     "its writingRules say how, for every section. Never mix leagues, change a number or " +

@@ -85,6 +85,20 @@ describe("a tool call that fails", () => {
     expect(body).toMatchObject({ code: "VALIDATION_ERROR", details: [{ path: "n" }] });
   });
 
+  it("reads through one daily-stats source for the whole call", async () => {
+    const createDailyStatsSource = vi.fn(() => ({}) as never);
+    const tool = defineTool({
+      name: "t",
+      title: "t",
+      description: "t",
+      input: {},
+      run: async (_input, context) => ({ same: context.dailyStats() === context.dailyStats() }),
+    });
+    const result = await runTool(tool, {}, request(), { ...dependencies, createDailyStatsSource });
+    expect(result.isError).not.toBe(true);
+    expect(createDailyStatsSource).toHaveBeenCalledTimes(1);
+  });
+
   it("answers NOT_FOUND where no daily-stats source is wired", async () => {
     const tool = defineTool({
       name: "d",

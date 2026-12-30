@@ -3,10 +3,18 @@
  * can still take a category at its per-game averages and games left. That is a
  * pace from averages, not a projection.
  */
-import { categoryParts, categoryTotal, isPercentage, type StatTotals } from "./categories";
+import {
+  categoryParts,
+  categoryTotal,
+  isPercentage,
+  partsOfAll,
+  type StatTotals,
+} from "./categories";
+import type { PeriodTotals } from "./daily-stats";
 import { addTotals } from "./projected-totals";
 import { checked, known, type Check, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
+import { statOf } from "./stat-value";
 import type { LeagueCategory } from "./team-table";
 import { compareCategories } from "./views";
 
@@ -32,6 +40,39 @@ export interface TeamPaceNumbers {
 export interface CategoryInPlayNumbers {
   readonly mine: TeamPaceNumbers;
   readonly theirs: TeamPaceNumbers;
+}
+
+/** A starter's season so far, and how many games they still have this week. */
+export interface StarterPace {
+  readonly season: PeriodTotals;
+  readonly gamesLeft: number;
+}
+
+/**
+ * What a team averages per starting-slot game still to come: its starters'
+ * season averages, each counted once per game that starter has left. A starter
+ * who hasn't played this season has no average and is left out; a stat that
+ * another starter's totals lack is unknown.
+ */
+export function teamPerGame(
+  starters: readonly StarterPace[],
+  categories: readonly LeagueCategory[]
+): StatTotals {
+  const playing = starters.filter(
+    ({ season, gamesLeft }) => season.gamesPlayed > 0 && gamesLeft > 0
+  );
+  const games = playing.reduce((sum, { gamesLeft }) => sum + gamesLeft, 0);
+  return Object.fromEntries(
+    partsOfAll(categories).map((statId) => {
+      const total = playing.reduce<number | null>((sum, { season, gamesLeft }) => {
+        const value = statOf(season.line, statId);
+        return sum === null || value.kind !== "value"
+          ? null
+          : sum + (value.value / season.gamesPlayed) * gamesLeft;
+      }, 0);
+      return [statId, total === null || games === 0 ? null : total / games];
+    })
+  );
 }
 
 /** The team's totals of the category's stats once its games left are added at its averages. */
