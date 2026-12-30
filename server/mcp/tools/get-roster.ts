@@ -3,9 +3,10 @@ import { getTeamDay } from "../../services/daily-stats-service";
 import { getLeagueScope } from "../../services/league-scope-service";
 import { findOwnTeamKey } from "../../services/leagues-service";
 import { requireAgentLeague } from "../agent-access";
+import { gamesOnDate, readGameLogs } from "../game-logs";
 import { AGENT_RULES, defineTool } from "../agent-tool";
 import { categoriesOut, withSource } from "../tool-values";
-import { gamesOn, rosterKeys, rosterOn } from "./team-day-players";
+import { rosterKeys, rosterOn } from "./team-day-players";
 
 /** `get_roster`: one team's lineup on a date, with each player's line and game. */
 export const getRosterTool = defineTool({
@@ -39,7 +40,10 @@ export const getRosterTool = defineTool({
       getLeagueScope(storage, leagues, checked.leagueKey, "current"),
       getTeamDay(access, checked.leagueKey, teamKey, date),
     ]);
-    const games = await gamesOn(access, checked.leagueKey, rosterKeys([day]), date);
+    const games = gamesOnDate(
+      await readGameLogs(access, checked.leagueKey, rosterKeys([day])),
+      date
+    );
     const categories = table.settings.categories;
     return withSource([table.fetchedAt, day.fetchedAt, ...games.fetchedAt], {
       leagueKey: checked.leagueKey,

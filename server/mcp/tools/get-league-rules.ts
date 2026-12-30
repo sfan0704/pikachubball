@@ -1,5 +1,10 @@
 import { leagueKeySchema } from "../../../shared/api/daily-stats-values";
-import type { LeagueRules, RosterSlot, TeamMoves } from "../../../shared/domain";
+import {
+  addUsage,
+  type LeagueRules,
+  type RosterSlot,
+  type TeamMoves,
+} from "../../../shared/domain";
 import { getLeagueRules } from "../../services/league-scope-service";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool } from "../agent-tool";
@@ -21,21 +26,13 @@ function slotOut(slot: RosterSlot) {
   };
 }
 
-/** How many of a cap are used and left; left is null when the league's cap is unknown. */
-function usage(used: number, cap: number | null) {
-  return { used, cap, left: cap === null ? null : Math.max(cap - used, 0) };
-}
-
 function teamOut(team: TeamMoves, rules: LeagueRules) {
-  const week = team.addsThisWeek;
-  const season = team.addsThisSeason;
+  const adds = addUsage(team, rules);
   return {
     teamKey: team.teamKey,
     teamName: team.teamName,
-    addsThisWeek: knownSetting(
-      week === null ? null : { week: week.week, ...usage(week.used, rules.weeklyAddCap) }
-    ),
-    addsThisSeason: knownSetting(season === null ? null : usage(season, rules.seasonAddCap)),
+    addsThisWeek: knownSetting(adds.thisWeek),
+    addsThisSeason: knownSetting(adds.thisSeason),
     tradesThisSeason: knownSetting(team.tradesThisSeason),
     waiverPriority: knownSetting(team.waiverPriority),
     faabLeft: knownSetting(team.faabLeft),

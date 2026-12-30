@@ -1,13 +1,13 @@
 import type { NbaGame } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
 import {
-  getGameLogs,
   getPlayerNames,
   getTeamDay,
   type DailyStatsAccess,
 } from "../../services/daily-stats-service";
 import type { AskedPlayer } from "../../services/projections-service";
-import { gamesOn, rosterKeys } from "./team-day-players";
+import { gamesOnDate, readGameLogs } from "../game-logs";
+import { rosterKeys } from "./team-day-players";
 
 /** The players a projection tool asks about, their roster slot when read from a roster, and their game today. */
 export interface PlayersToday {
@@ -24,7 +24,7 @@ export async function rosterToday(
   today: string
 ): Promise<PlayersToday> {
   const day = await getTeamDay(access, leagueKey, teamKey, today);
-  const games = await gamesOn(access, leagueKey, rosterKeys([day]), today);
+  const games = gamesOnDate(await readGameLogs(access, leagueKey, rosterKeys([day])), today);
   return {
     fetchedAt: [day.fetchedAt, ...games.fetchedAt],
     players: day.players.map(({ player, slot, isStartingSlot }) => ({
@@ -55,21 +55,15 @@ export async function listedPlayersToday(
   const keys = [...new Set(playerKeys)];
   const [names, logs] = await Promise.all([
     getPlayerNames(access, leagueKey, keys),
-    getGameLogs(access, leagueKey, keys),
+    readGameLogs(access, leagueKey, keys),
   ]);
-  const teams = new Map(logs.players.map((entry) => [entry.playerKey, entry.nbaTeam]));
   return {
-    fetchedAt: [names.fetchedAt, logs.fetchedAt],
+    fetchedAt: [names.fetchedAt, ...logs.fetchedAt],
     players: names.players.map(({ playerKey, name }) => ({
       playerKey,
       name,
-      nbaTeam: teams.get(playerKey) ?? "",
+      nbaTeam: logs.byPlayer.get(playerKey)?.nbaTeam ?? "",
     })),
-    games: new Map(
-      logs.players.map((entry) => [
-        entry.playerKey,
-        entry.games.find((game) => game.date === today) ?? null,
-      ])
-    ),
+    games: gamesOnDate(logs, today).byPlayer,
   };
 }

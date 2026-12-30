@@ -62,3 +62,32 @@ export interface LeagueRules {
   readonly teams: readonly TeamMoves[];
   readonly fetchedAt: string;
 }
+
+/** Adds used against a cap; cap and left are null when the league's cap is unknown. */
+export interface CapUsage {
+  readonly used: number;
+  readonly cap: number | null;
+  readonly left: number | null;
+}
+
+/** A team's adds this scoring week and this season; null where Yahoo sent no count. */
+export interface AddUsage {
+  readonly thisWeek: (CapUsage & { readonly week: number }) | null;
+  readonly thisSeason: CapUsage | null;
+}
+
+function usage(used: number, cap: number | null): CapUsage {
+  return { used, cap, left: cap === null ? null : Math.max(cap - used, 0) };
+}
+
+/** How many adds a team has used and has left, this scoring week and this season. */
+export function addUsage(
+  team: Pick<TeamMoves, "addsThisWeek" | "addsThisSeason">,
+  caps: Pick<LeagueRules, "weeklyAddCap" | "seasonAddCap">
+): AddUsage {
+  const { addsThisWeek: week, addsThisSeason: season } = team;
+  return {
+    thisWeek: week === null ? null : { week: week.week, ...usage(week.used, caps.weeklyAddCap) },
+    thisSeason: season === null ? null : usage(season, caps.seasonAddCap),
+  };
+}

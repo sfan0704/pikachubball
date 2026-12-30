@@ -1,80 +1,21 @@
 import { z } from "zod";
 import { leagueKeySchema, teamKeySchema } from "../../../shared/api/daily-stats-values";
-import { NotFoundError, ValidationError } from "../../../shared/api/errors";
 import {
   addDays,
   categoryTotals,
-  compareCategories,
   countedTotals,
-  gamesPlayed,
-  isSeasonWeek,
-  opponentOf,
-  pairingFor,
-  weekOutcome,
   weekPlayers,
-  weekStatus,
   weekValue,
   type LeagueCategory,
-  type TeamRow,
-  type TeamTable,
 } from "../../../shared/domain";
-import {
-  getTeamDay,
-  getTeamDays,
-  getWeeks,
-  type DailyStatsAccess,
-} from "../../services/daily-stats-service";
-import { getLeagueScope } from "../../services/league-scope-service";
+import { getTeamDay, type DailyStatsAccess } from "../../services/daily-stats-service";
 import { findOwnTeamKey } from "../../services/leagues-service";
 import { requireAgentLeague } from "../agent-access";
-import type { LeagueScope } from "../../../shared/api/league-scope";
 import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
+import { gamesOnDate, readGameLogs } from "../game-logs";
+import { headToHead, teamsIn, weekOf, weekTables } from "../matchup-summary";
 import { categoriesOut, categoryValues, knownValue, withSource } from "../tool-values";
-import { gamesOn, playerDays, rosterKeys, rosterOn } from "./team-day-players";
-
-/** A team's side of the matchup: its week totals from Yahoo and its games played and left. */
-function teamSide(team: TeamRow, categories: readonly LeagueCategory[]) {
-  return {
-    teamKey: team.teamKey,
-    teamName: team.teamName,
-    weekTotals: categoryValues(team.categoryValues, categories),
-    games:
-      team.games === null
-        ? null
-        : { played: gamesPlayed(team.games).played, left: team.games.remaining },
-  };
-}
-
-/** Each category's week totals and who leads it, from the user's side. */
-function weekScore(table: TeamTable, mine: TeamRow, theirs: TeamRow) {
-  const comparison = compareCategories(
-    table.settings.categories,
-    mine.categoryValues,
-    theirs.categoryValues
-  );
-  const pairing = pairingFor(table, mine.teamKey);
-  const started =
-    table.scope.kind === "week" && weekStatus(table.settings, table.scope.week) !== "not-started";
-  return {
-    result: pairing && started ? weekOutcome(pairing, mine.teamKey) : null,
-    score: comparison.score,
-    byCategory: Object.fromEntries(
-      comparison.categories.map((entry) => [
-        entry.category.statId,
-        {
-          leader: leaderOf(entry.result),
-          mine: knownValue(entry.mine),
-          theirs: knownValue(entry.theirs),
-        },
-      ])
-    ),
-  };
-}
-
-function leaderOf(result: "win" | "loss" | "tie" | "unavailable") {
-  const LEADERS = { win: "mine", loss: "theirs", tie: "tied", unavailable: "unknown" } as const;
-  return LEADERS[result];
-}
+import { playerDays, rosterKeys, rosterOn, weekToDate } from "./team-day-players";
 
 /** Both rosters on one date, with each team's counted totals for that date. */
 async function dayBoards(
@@ -85,7 +26,7 @@ async function dayBoards(
   { categories, isToday }: { categories: readonly LeagueCategory[]; isToday: boolean }
 ) {
   const days = await Promise.all(teamKeys.map((team) => getTeamDay(access, leagueKey, team, date)));
-  const games = await gamesOn(access, leagueKey, rosterKeys(days), date);
+  const games = gamesOnDate(await readGameLogs(access, leagueKey, rosterKeys(days)), date);
   return {
     fetchedAt: [...days.map((day) => day.fetchedAt), ...games.fetchedAt],
     teams: days.map((day) => ({
@@ -106,39 +47,27 @@ async function weekBoards(
   teamKeys: readonly string[],
   { categories, today }: { categories: readonly LeagueCategory[]; today: string }
 ) {
-  const { weeks, fetchedAt } = await getWeeks(access, leagueKey);
-  const bounds = weeks.find(({ start, end }) => start <= today && today <= end);
-  if (bounds === undefined) {
-    throw new NotFoundError("A scoring week holding today");
-  }
-  const ranges = await Promise.all(
-    teamKeys.map((team) => getTeamDays(access, leagueKey, team, { from: bounds.start, to: today }))
-  );
+  const { fetchedAt, week, ranges } = await weekToDate(access, leagueKey, teamKeys, today);
   return {
-    fetchedAt: [fetchedAt, ...ranges.map((range) => range.fetchedAt)],
-    week: { week: bounds.week, start: bounds.start, end: bounds.end },
+    fetchedAt,
+    week,
     teams: ranges.map((range, index) => {
       const names = new Map(
         range.days.flatMap((day) => day.players.map(({ player }) => [player.playerKey, player]))
       );
       return {
         teamKey: teamKeys[index],
-        players: weekPlayers(playerDays(range.days), bounds, new Set(), categories).map(
-          (player) => ({
-            playerKey: player.playerKey,
-            name: names.get(player.playerKey)?.name ?? null,
-            nbaTeam: names.get(player.playerKey)?.nbaTeam ?? null,
-            stillOnRoster: player.group !== "dropped",
-            gamesPlayedOnRoster: player.games,
-            countedGames: player.countedGames,
-            counted: Object.fromEntries(
-              categories.map((category) => [
-                category.statId,
-                knownValue(weekValue(player, category)),
-              ])
-            ),
-          })
-        ),
+        players: weekPlayers(playerDays(range.days), week, new Set(), categories).map((player) => ({
+          playerKey: player.playerKey,
+          name: names.get(player.playerKey)?.name ?? null,
+          nbaTeam: names.get(player.playerKey)?.nbaTeam ?? null,
+          stillOnRoster: player.group !== "dropped",
+          gamesPlayedOnRoster: player.games,
+          countedGames: player.countedGames,
+          counted: Object.fromEntries(
+            categories.map((category) => [category.statId, knownValue(weekValue(player, category))])
+          ),
+        })),
       };
     }),
   };
@@ -159,72 +88,6 @@ function boardsFor(
   }
   const date = day === "today" ? today : addDays(today, -1);
   return dayBoards(access, leagueKey, teamKeys, date, { categories, isToday: day === "today" });
-}
-
-/** A team with no matchup that week (a bye, or a playoff week not yet set): its name only. */
-function unpairedSide(team: TeamRow, categories: readonly LeagueCategory[]) {
-  return {
-    teamKey: team.teamKey,
-    teamName: team.teamName,
-    weekTotals: categoryValues({}, categories),
-    games: null,
-  };
-}
-
-/**
- * This week's table, and the asked week's when it is another one. The current
- * week is read first so a week outside the season is refused before Yahoo is
- * asked for it (Yahoo fails such a week instead of saying it has none).
- */
-async function weekTables(
-  { storage, leagues }: ToolContext,
-  leagueKey: string,
-  week: number | undefined
-): Promise<{ current: TeamTable; table: TeamTable }> {
-  const read = (scope: LeagueScope) => getLeagueScope(storage, leagues, leagueKey, scope);
-  const current = await read("current");
-  if (week === undefined || week === current.settings.currentWeek) {
-    return { current, table: current };
-  }
-  if (!isSeasonWeek(current.settings, week)) {
-    const { startWeek, endWeek } = current.settings;
-    throw new ValidationError(
-      `week must be a scoring week of this league: ${startWeek} to ${endWeek}`
-    );
-  }
-  return { current, table: await read(week) };
-}
-
-/** The team and its opponent in that week's table. */
-function teamsIn(table: TeamTable, current: TeamTable, teamKey: string) {
-  const mine = table.teams.find((team) => team.teamKey === teamKey);
-  // In a week with no pairing for the team, Yahoo's table leaves it out: name it from this week's.
-  const named = mine ?? current.teams.find((team) => team.teamKey === teamKey);
-  if (named === undefined) {
-    throw new NotFoundError("That team");
-  }
-  const opponentKey = opponentOf(table, teamKey);
-  return { mine, named, theirs: table.teams.find((team) => team.teamKey === opponentKey) };
-}
-
-/** Both sides of the week and its score; no opponent or score when the team has no pairing. */
-function headToHead(
-  table: TeamTable,
-  { mine, named, theirs }: { mine?: TeamRow; named: TeamRow; theirs?: TeamRow }
-) {
-  const categories = table.settings.categories;
-  return {
-    team: mine ? teamSide(mine, categories) : unpairedSide(named, categories),
-    opponent: theirs ? teamSide(theirs, categories) : null,
-    matchup: mine && theirs ? weekScore(table, mine, theirs) : null,
-  };
-}
-
-/** The table's week number and whether it is over, being played or still to come. */
-function weekOf(table: TeamTable) {
-  return table.scope.kind === "week"
-    ? { week: table.scope.week, status: weekStatus(table.settings, table.scope.week) }
-    : { week: null, status: null };
 }
 
 /** `get_matchup`: a week's head-to-head (this week by default), and this week's players for today, yesterday or the week. */

@@ -1,36 +1,30 @@
-import { MAX_PLAYERS_PER_REQUEST, type TeamDayResponse } from "../../../shared/api/daily-stats";
-import type { NbaGame } from "../../../shared/api/daily-stats-values";
+import type { TeamDayResponse } from "../../../shared/api/daily-stats";
+import { NotFoundError } from "../../../shared/api/errors";
 import { lineWithGame, type LeagueCategory, type PlayerDay } from "../../../shared/domain";
-import { getGameLogs, type DailyStatsAccess } from "../../services/daily-stats-service";
+import { getTeamDays, getWeeks, type DailyStatsAccess } from "../../services/daily-stats-service";
+import type { GamesOnDate } from "../game-logs";
 import { gameOut, lineValues } from "../tool-values";
 
-/** Each player's game on a date (null for none), and when the game logs were read. */
-export interface GamesOnDate {
-  readonly fetchedAt: readonly string[];
-  readonly byPlayer: ReadonlyMap<string, NbaGame | null>;
-}
-
-/** The listed players' games on a date, from their game logs, read in requests of at most 50 players. */
-export async function gamesOn(
+/** The scoring week holding today, and each listed team's days in it so far, in the order asked. */
+export async function weekToDate(
   access: DailyStatsAccess,
   leagueKey: string,
-  playerKeys: readonly string[],
-  date: string
-): Promise<GamesOnDate> {
-  const chunks: string[][] = [];
-  for (let index = 0; index < playerKeys.length; index += MAX_PLAYERS_PER_REQUEST) {
-    chunks.push(playerKeys.slice(index, index + MAX_PLAYERS_PER_REQUEST));
+  teamKeys: readonly string[],
+  today: string
+) {
+  const { weeks, fetchedAt } = await getWeeks(access, leagueKey);
+  const bounds = weeks.find(({ start, end }) => start <= today && today <= end);
+  if (bounds === undefined) {
+    throw new NotFoundError("A scoring week holding today");
   }
-  const logs = await Promise.all(chunks.map((keys) => getGameLogs(access, leagueKey, keys)));
-  const byPlayer = new Map(
-    logs.flatMap((log) =>
-      log.players.map((entry) => [
-        entry.playerKey,
-        entry.games.find((game) => game.date === date) ?? null,
-      ])
-    )
+  const ranges = await Promise.all(
+    teamKeys.map((team) => getTeamDays(access, leagueKey, team, { from: bounds.start, to: today }))
   );
-  return { fetchedAt: logs.map((log) => log.fetchedAt), byPlayer };
+  return {
+    fetchedAt: [fetchedAt, ...ranges.map((range) => range.fetchedAt)],
+    week: { week: bounds.week, start: bounds.start, end: bounds.end },
+    ranges,
+  };
 }
 
 /** The players' days of one team, as the counting rules take them. */
