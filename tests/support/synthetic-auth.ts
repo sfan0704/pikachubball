@@ -106,6 +106,7 @@ export function syntheticAuth() {
               display_name: null,
               owns_league: null,
               connection: null,
+              features: [],
             }
           : { active: false }
       )

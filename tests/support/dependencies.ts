@@ -69,9 +69,14 @@ export const signedInSupabaseClient = {
   },
 } as unknown as SupabaseClient;
 
-/** `openRequest` for a live Yahoo session, for owner-storage stand-ins. */
+/** `openRequest` for a live Yahoo session with agent access, for owner-storage stand-ins. */
 export async function openedRequest(): Promise<RequestAccess> {
-  return { yahooGuid: "yahoo-guid-1", displayName: null };
+  return { yahooGuid: "yahoo-guid-1", displayName: null, features: ["agent_connector"] };
+}
+
+/** `openRequest` for a live Yahoo session that has no agent access (FAN-211). */
+export async function openedRequestWithoutAccess(): Promise<RequestAccess> {
+  return { yahooGuid: "yahoo-guid-1", displayName: null, features: [] };
 }
 
 const notProvided = async (): Promise<never> => {

@@ -99,29 +99,80 @@ function ConsentQuestion({
   );
 }
 
-/** Loads the sign-in request for a signed-in user and shows the question, or why it can't. */
-function SignedInConsent({
+/**
+ * For a signed-in person without agent access (FAN-211): says so, and Close
+ * denies the sign-in, which sends the browser back to the agent with no grant made.
+ */
+function InviteOnlyRefusal({
   authorizationId,
   yahooName,
 }: {
   authorizationId: string;
   yahooName: string | null;
 }) {
+  const decide = useDecideAuthorization(authorizationId);
+  useLeaveFor(decide.data?.redirectUrl ?? null);
+  return (
+    <ConsentCard title="Agent access is invite-only">
+      <p className="text-sm text-muted-foreground" data-testid="consent-invite-only">
+        {yahooName !== null && (
+          <>
+            Signed in as <span className="font-medium text-foreground">{yahooName}</span>.{" "}
+          </>
+        )}
+        This Yahoo account hasn&apos;t been invited to use agents with Pikachu yet.
+      </p>
+      {decide.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {describeError(decide.error).message}
+        </p>
+      )}
+      <div className="flex justify-end">
+        <Button
+          className="h-11"
+          disabled={decide.isPending || decide.isSuccess}
+          onClick={() => decide.mutate("deny")}
+        >
+          Close
+        </Button>
+      </div>
+    </ConsentCard>
+  );
+}
+
+/** Why the sign-in request can't be shown: expired or answered, or another failure. */
+function ConsentFailure({ error }: { error: Error }) {
+  const gone = error instanceof ApiError && error.code === "NOT_FOUND";
+  return (
+    <ConsentCard title="This agent sign-in can't continue">
+      <p role="alert" className="text-sm">
+        {gone
+          ? "This sign-in request has expired or was already answered. Start again from your agent."
+          : describeError(error).message}
+      </p>
+    </ConsentCard>
+  );
+}
+
+/** Loads the sign-in request for a signed-in user and shows the question, or why it can't. */
+function SignedInConsent({
+  authorizationId,
+  yahooName,
+  hasAccess,
+}: {
+  authorizationId: string;
+  yahooName: string | null;
+  /** Whether the person may connect agents; without it the page refuses. */
+  hasAccess: boolean;
+}) {
   const authorization = useAuthorization(authorizationId);
   const decided = authorization.data?.status === "decided" ? authorization.data.redirectUrl : null;
   useLeaveFor(decided);
   if (authorization.error) {
-    const gone =
-      authorization.error instanceof ApiError && authorization.error.code === "NOT_FOUND";
-    return (
-      <ConsentCard title="This agent sign-in can't continue">
-        <p role="alert" className="text-sm">
-          {gone
-            ? "This sign-in request has expired or was already answered. Start again from your agent."
-            : describeError(authorization.error).message}
-        </p>
-      </ConsentCard>
-    );
+    return <ConsentFailure error={authorization.error} />;
+  }
+  if (authorization.data?.status === "pending" && !hasAccess) {
+    return <InviteOnlyRefusal authorizationId={authorizationId} yahooName={yahooName} />;
   }
   if (authorization.data?.status === "pending") {
     return (
@@ -172,5 +223,11 @@ export default function ConsentPage() {
       </ConsentCard>
     );
   }
-  return <SignedInConsent authorizationId={authorizationId} yahooName={user.displayName} />;
+  return (
+    <SignedInConsent
+      authorizationId={authorizationId}
+      yahooName={user.displayName}
+      hasAccess={user.access.includes("agent_connector")}
+    />
+  );
 }

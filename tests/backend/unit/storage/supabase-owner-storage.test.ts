@@ -109,6 +109,7 @@ describe("league membership", () => {
       display_name: null,
       owns_league: owns,
       connection: null,
+      features: [],
     },
     error: null,
   });

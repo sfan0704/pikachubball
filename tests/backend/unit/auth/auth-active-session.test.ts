@@ -11,6 +11,7 @@ const LIVE = {
   display_name: "Manager A",
   owns_league: null,
   connection: null,
+  features: ["agent_connector"],
 };
 
 function storageFor(result: unknown) {
@@ -25,6 +26,7 @@ describe("active session boundary", () => {
     await expect(storage.openRequest("466.l.1")).resolves.toEqual({
       yahooGuid: "guid-1",
       displayName: "Manager A",
+      features: ["agent_connector"],
     });
     expect(rpc).toHaveBeenCalledExactlyOnceWith("load_request_access", {
       p_league_key: "466.l.1",

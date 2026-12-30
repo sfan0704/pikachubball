@@ -1,6 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z, ZodError } from "zod";
-import { AppError, NotFoundError, type ErrorCode } from "../../shared/api/errors";
+import { AppError, ForbiddenError, NotFoundError, type ErrorCode } from "../../shared/api/errors";
 import { nbaDateOf } from "../../shared/domain";
 import { failureLogFields } from "../http/failure-log-fields";
 import type { ServerDependencies } from "../http/dependencies";
@@ -97,6 +97,11 @@ function toolContext(request: RequestContext, dependencies: AgentToolDependencie
   };
 }
 
+/** What every tool call answers for a caller without agent access (FAN-211). */
+export const INVITE_ONLY_TOOL_MESSAGE =
+  "Pikachu's agent tools are invite-only, and this Yahoo account doesn't have access. " +
+  "Ask the person who invited you to Pikachu.";
+
 /** The body of a failed tool call: an error code from `shared/api`, what to tell the user, and the request id. */
 interface ToolFailure {
   readonly code: ErrorCode;
@@ -111,15 +116,19 @@ function retryAfterOf(details: unknown): number | undefined {
   return typeof value === "number" ? value : undefined;
 }
 
+/** A refusal the agent is told as it is (invite-only, or a pointer to list_leagues); otherwise a league or team that isn't the user's. */
+function forbiddenMessage(error: AppError): string {
+  const asIs = error.message === INVITE_ONLY_TOOL_MESSAGE || error.message.includes("list_leagues");
+  return asIs ? error.message : "That league or team isn't one of yours; call list_leagues.";
+}
+
 /** What the agent is told for each code; codes not listed keep the error's own message. */
 function messageFor(error: AppError, appOrigin: string): string {
   switch (error.code) {
     case "YAHOO_RECONNECT_REQUIRED":
       return `Pikachu's Yahoo sign-in for you has expired. Sign in again at ${appOrigin}, then ask again.`;
     case "FORBIDDEN":
-      return error.message.includes("list_leagues")
-        ? error.message
-        : `That league or team isn't one of yours; call list_leagues.`;
+      return forbiddenMessage(error);
     case "RATE_LIMITED":
     case "YAHOO_RATE_LIMITED":
       return "Too many calls; wait retryAfterSeconds and try again.";
@@ -171,8 +180,9 @@ function failureOf(error: unknown, request: RequestContext, appOrigin: string): 
 }
 
 /**
- * Runs one tool call for the request's user: counts it against the agent
- * limit, runs it, and writes one log line (tool, agent, user, duration, Yahoo
+ * Runs one tool call for the request's user: refuses it without agent access
+ * (read with this request, so a revoked grant stops the next call), counts it
+ * against the agent limit, runs it, and writes one log line (tool, agent, user, duration, Yahoo
  * calls, result code), never tokens or Yahoo bodies. A failure becomes a tool
  * result with `isError` and `{ code, message, requestId }`.
  */
@@ -186,6 +196,9 @@ export async function runTool(
   const yahooCallsBefore = request.yahooCalls.count;
   let code: ErrorCode | "OK" = "OK";
   try {
+    if (!request.features.includes("agent_connector")) {
+      throw new ForbiddenError(INVITE_ONLY_TOOL_MESSAGE);
+    }
     const retryAfterSeconds = dependencies.callLimit.take(request.user.userId);
     if (retryAfterSeconds !== null) {
       throw new AppError("RATE_LIMITED", "Too many tool calls", { retryAfterSeconds });

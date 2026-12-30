@@ -8,6 +8,7 @@ import { NotFoundError } from "../../../shared/api/errors";
 import {
   buildTestDependencies,
   openedRequest,
+  openedRequestWithoutAccess,
   signedInSupabaseClient,
 } from "../../support/dependencies";
 
@@ -15,7 +16,7 @@ const APP_ORIGIN = "https://basketball.example.test";
 const CLIENT_ID = "9a8b7c6d-5e4f-4a2b-8c0d-9e8f7a6b5c4d";
 const AUTHORIZATION = "4xtrupa6wugcofkvd2bhefcdy5p2fju3";
 
-function buildApp(signedIn = true) {
+function buildApp(signedIn = true, hasAccess = true) {
   const grants: AgentGrants = {
     list: vi.fn(async () => [
       { clientId: CLIENT_ID, name: "Claude", allowedAt: "2026-12-27T10:30:16Z" },
@@ -34,7 +35,10 @@ function buildApp(signedIn = true) {
   };
   const dependencies = buildTestDependencies({
     ...(signedIn ? { createSupabaseClient: () => signedInSupabaseClient } : {}),
-    createOwnerStorage: () => ({ openRequest: openedRequest }) as unknown as OwnerScopedStorage,
+    createOwnerStorage: () =>
+      ({
+        openRequest: hasAccess ? openedRequest : openedRequestWithoutAccess,
+      }) as unknown as OwnerScopedStorage,
     createAgentGrants: () => grants,
   });
   const app = createApp(dependencies);
@@ -128,6 +132,28 @@ describe("the consent page's calls", () => {
     expect(response.status).toBe(200);
     expect(response.body.redirectUrl).toContain(expected);
     expect(grants.decide).toHaveBeenCalledWith(AUTHORIZATION, decision);
+  });
+
+  it("refuses Allow without agent access and makes no grant, but still lets Deny through", async () => {
+    const { app, grants } = buildApp(true, false);
+    const approve = await request(app)
+      .post(`/api/oauth/authorizations/${AUTHORIZATION}`)
+      .set("Origin", APP_ORIGIN)
+      .send({ decision: "approve" });
+
+    expect(approve.status).toBe(403);
+    expect(approve.body).toMatchObject({
+      code: "FORBIDDEN",
+      message: "Agent access is invite-only",
+    });
+    expect(grants.decide).not.toHaveBeenCalled();
+
+    const deny = await request(app)
+      .post(`/api/oauth/authorizations/${AUTHORIZATION}`)
+      .set("Origin", APP_ORIGIN)
+      .send({ decision: "deny" });
+    expect(deny.status).toBe(200);
+    expect(grants.decide).toHaveBeenCalledExactlyOnceWith(AUTHORIZATION, "deny");
   });
 
   it("refuses a malformed request id or decision, another site, and no session", async () => {

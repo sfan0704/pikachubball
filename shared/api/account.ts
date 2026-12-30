@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { featureSchema } from "./admin";
 
 /** What the user has chosen to keep: the selected league and team, and display options. */
 export const preferencesSchema = z
@@ -39,6 +40,8 @@ export const meResponseSchema = z.object({
   yahoo: z.object({ connected: z.boolean() }),
   preferences: preferencesSchema,
   features: featuresSchema,
+  /** The invite-only features the user may use right now, such as `agent_connector` (FAN-211). */
+  access: z.array(featureSchema),
   /** Whether the user is the app's admin, so the Account menu shows Admin. The database decides every admin action itself. */
   isAdmin: z.boolean(),
 });

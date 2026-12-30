@@ -24,6 +24,7 @@ export function buildRequestContext(overrides: Partial<RequestContext> = {}): Re
       displayName: "Test User",
       email: "test@example.com",
     },
+    features: ["agent_connector"],
     storage: {} as OwnerScopedStorage,
     clock: fixedClock(),
     agentClientId: null,

@@ -82,17 +82,20 @@ function ConnectedAgents({ open }: { open: boolean }) {
 }
 
 /**
- * Account → Agents: how to connect an AI agent to Pikachu, and the agents the
- * user allowed, each with Disconnect. A sheet from the bottom on a phone and a
+ * Account → Agents: how to connect an AI agent to Pikachu (only with agent
+ * access), and the agents the user allowed, each with Disconnect. A sheet from the bottom on a phone and a
  * centred dialog from `md`, like the app's other dialogs.
  */
 export function AgentsDialog({
   open,
   onOpenChange,
+  canConnect,
   returnFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whether the user has agent access; without it only Disconnect is offered. */
+  canConnect: boolean;
   /** Where focus goes once it closes: the dialog has no trigger of its own to return to. */
   returnFocus: () => void;
 }) {
@@ -118,7 +121,7 @@ export function AgentsDialog({
             Agents can only read; they can&apos;t change anything.
           </DialogDescription>
         </div>
-        <ConnectAgent />
+        {canConnect && <ConnectAgent />}
         <ConnectedAgents open={open} />
       </DialogContent>
     </Dialog>

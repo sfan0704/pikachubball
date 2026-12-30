@@ -1,12 +1,15 @@
 import { createContext, useContext } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { signOut } from "@/api/endpoints";
+import type { Feature } from "@shared/api/admin";
 import { useMe } from "@/api/hooks";
 
 interface User {
   id: string;
   displayName: string | null;
   email: string | null;
+  /** The invite-only features the user may use right now. */
+  access: readonly Feature[];
 }
 
 interface AuthContextType {
@@ -26,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const value: AuthContextType = {
-    user: me.data?.user ?? null,
+    user: me.data ? { ...me.data.user, access: me.data.access } : null,
     isLoading: me.isPending,
     logout: async () => {
       await logoutMutation.mutateAsync();

@@ -19,6 +19,7 @@ function contextWith(createYahooClient: YahooClientCreator) {
   const context = createRequestContext({
     scope,
     user,
+    features: [],
     storage,
     clock: fixedClock(),
     createYahooClient,

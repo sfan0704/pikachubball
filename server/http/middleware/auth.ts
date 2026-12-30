@@ -47,11 +47,12 @@ export function createRequireAuth(dependencies: RequireAuthDependencies) {
         throw new Error("Agent tokens are refused on browser routes");
       }
       const storage = dependencies.createOwnerStorage(client, claims.userId);
-      const access = await storage.openRequest(requestedLeagueKey(req));
+      const { features, ...access } = await storage.openRequest(requestedLeagueKey(req));
       const user: YahooSessionIdentity = { ...claims, ...access };
       req.context = createRequestContext({
         scope,
         user,
+        features,
         storage,
         clock: dependencies.clock,
         createYahooClient: dependencies.createYahooClient,

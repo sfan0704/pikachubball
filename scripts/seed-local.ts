@@ -1,6 +1,7 @@
 // Seeds the throwaway local Supabase stack with two synthetic managers who are
-// signed in to Yahoo and belong to the recorded league; Manager B is the admin,
-// as the admin runbook makes the owner in production. Refuses anything but
+// signed in to Yahoo and belong to the recorded league; Manager B is the admin
+// with agent access, as the admin runbook makes the owner in production, and
+// everyone else has no agent access until the admin grants it (FAN-211). Refuses anything but
 // loopback addresses. Run through `npm run dev`, which supplies the environment.
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
@@ -69,8 +70,13 @@ async function main(): Promise<void> {
       },
     ]);
     if (manager.key === LOCAL_ADMIN) {
-      // The admin runbook's row; Manager A stays a plain user, as most people are.
+      // The admin runbook's rows; Manager A stays a plain user, as most people are.
       await database.query("insert into public.app_admins (user_id) values ($1)", [data.user.id]);
+      await database.query(
+        `insert into public.feature_access (user_id, feature, source, ends_at, granted_by, note)
+         values ($1, 'agent_connector', 'admin', null, $1, 'Owner, by runbook')`,
+        [data.user.id]
+      );
     }
     console.log(`Seeded ${manager.email} (${manager.teamKey})`);
   }

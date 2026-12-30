@@ -1,19 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AgentCallLimit } from "../../../../server/mcp/agent-call-limit";
-import { defineTool, runTool } from "../../../../server/mcp/agent-tool";
+import { defineTool, INVITE_ONLY_TOOL_MESSAGE, runTool } from "../../../../server/mcp/agent-tool";
 import type { RequestContext } from "../../../../server/http/request-context";
 import { NotFoundError } from "../../../../shared/api/errors";
 import { findOwnTeamKey } from "../../../../server/services/leagues-service";
 import { silentLogger } from "../../../support/dependencies";
 
-function request(): RequestContext {
+function request(features: RequestContext["features"] = ["agent_connector"]): RequestContext {
   return {
     requestId: "req-1",
     logger: { ...silentLogger, error: vi.fn() },
     yahooCalls: { count: 0 },
     failure: {},
     user: { userId: "user-1", yahooGuid: "g", displayName: null, email: null },
+    features,
     storage: {} as RequestContext["storage"],
     clock: { now: () => 0 },
     agentClientId: "client-1",
@@ -43,6 +44,27 @@ async function failureOf(run: () => Promise<object>, input: unknown = {}) {
   const result = await runTool(tool, input, context, dependencies);
   return { result, body: JSON.parse((result.content[0] as { text: string }).text), context };
 }
+
+describe("a caller without agent access (FAN-211)", () => {
+  it("gets the invite-only tool error on every call, without the tool running or the call counting", async () => {
+    const run = vi.fn(async () => ({ ok: true }));
+    const take = vi.fn(() => null);
+    const tool = defineTool({ name: "t", title: "t", description: "t", input: {}, run });
+    const result = await runTool(tool, {}, request([]), {
+      ...dependencies,
+      callLimit: { take } as unknown as AgentCallLimit,
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual({
+      code: "FORBIDDEN",
+      message: INVITE_ONLY_TOOL_MESSAGE,
+      requestId: "req-1",
+    });
+    expect(run).not.toHaveBeenCalled();
+    expect(take).not.toHaveBeenCalled();
+  });
+});
 
 describe("a tool call that fails", () => {
   it("hides an unexpected error behind INTERNAL_ERROR with the request id, and logs it", async () => {
