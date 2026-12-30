@@ -25,6 +25,11 @@ const REASONS: Readonly<Record<MissingKind, MissingReason>> = {
   unavailable: "unavailable",
 };
 
+/** Why a value of this kind is missing, in the words tool results use. */
+export function missingReason(kind: MissingKind): MissingReason {
+  return REASONS[kind];
+}
+
 /** A value as a tool returns it: measured, or null with why. */
 export type AgentValue =
   | { readonly value: number; readonly numerator?: number; readonly denominator?: number }

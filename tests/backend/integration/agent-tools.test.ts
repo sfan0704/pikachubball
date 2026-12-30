@@ -23,7 +23,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the twelve read-only tools, each telling the agent the rules", async () => {
+  it("lists the thirteen read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -49,6 +49,7 @@ describe("tools/list", () => {
       "get_draft_results",
       "get_transactions",
       "get_pending_moves",
+      "get_daily_report",
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
