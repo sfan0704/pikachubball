@@ -1,0 +1,257 @@
+// A small made-up league for the report's actions section: two teams, their
+// rosters, a schedule and a pool of available players, read through a fake
+// daily-stats source. It is Wednesday 2026-11-11, 3 PM Eastern, in the week of
+// 2026-11-09 to 2026-11-15.
+import type { DailyStatsSource } from "../../server/fantasy/daily-stats-source";
+import type { ToolContext } from "../../server/mcp/agent-tool";
+import type { PlayerListResponse } from "../../shared/api/daily-stats";
+import {
+  addDays,
+  missingLine,
+  type LeagueCategory,
+  type LeagueRules,
+  type RosterSlot,
+  type StatLine,
+} from "../../shared/domain";
+import {
+  buildLeagueSettings,
+  buildStatLine,
+  buildTeamTable,
+  STANDARD_CATEGORIES,
+  type TestLine,
+} from "./builders";
+import { fixedClock } from "./clock";
+import { noProjectionHistory } from "./context";
+
+export const LEAGUE = "466.l.1";
+export const MINE = `${LEAGUE}.t.1`;
+export const THEIRS = `${LEAGUE}.t.2`;
+export const TODAY = "2026-11-11";
+const NOW = "2026-11-11T20:00:00.000Z";
+
+/** One made-up player: an even season of `games` games, each with `line`'s numbers. */
+export interface TestPlayer {
+  readonly id: number;
+  readonly nbaTeam?: string;
+  readonly positions?: string[];
+  readonly injury?: string;
+  /** The rostered player's slot; a bench slot doesn't count. */
+  readonly slot?: string;
+  readonly ownership?: PlayerListResponse["players"][number]["ownership"];
+  readonly line?: TestLine;
+  readonly games?: number;
+  /** Games in the last 14 days, each like the season's. */
+  readonly recentGames?: number;
+}
+
+/** What one test's league holds. */
+export interface TestLeague {
+  readonly mine: TestPlayer[];
+  readonly theirs: TestPlayer[];
+  readonly available: TestPlayer[];
+  /** Each NBA team's game dates this week; a team not listed is missing from the schedule. */
+  readonly schedule: Record<string, string[]>;
+  /** NBA teams whose game today has begun. */
+  readonly live?: string[];
+  /** Dates whose games are over. */
+  readonly final?: string[];
+  readonly slots?: RosterSlot[];
+  readonly categories?: readonly LeagueCategory[];
+  /** Fails Yahoo's pool pages from this position on. */
+  readonly poolFailsFrom?: number;
+  readonly noOpponent?: boolean;
+}
+
+export const playerKey = (id: number) => `466.p.${id}`;
+
+const ANY = ["PG", "SG", "SF", "PF", "C"];
+
+/** One guard slot, one centre slot, a bench and an injured slot. */
+export const SLOTS: RosterSlot[] = [
+  { position: "G", count: 1, kind: "starting", fits: ["PG", "SG"] },
+  { position: "C", count: 1, kind: "starting", fits: ["C"] },
+  { position: "BN", count: 2, kind: "bench", fits: ANY },
+  { position: "IL", count: 1, kind: "injured", fits: ANY },
+];
+
+function identity({ id, nbaTeam = "BOS", positions = ["C"], injury }: TestPlayer) {
+  return {
+    playerKey: playerKey(id),
+    name: `Player ${id}`,
+    nbaTeam,
+    positions,
+    injuryToday: injury === undefined ? null : { designation: injury, reason: null },
+  };
+}
+
+/** `games` games of the player's line, summed. */
+function totalLine(line: TestLine = {}, games: number): StatLine {
+  const one = buildStatLine(line);
+  return {
+    ...one,
+    stats: Object.fromEntries(
+      Object.entries(one.stats).map(([statId, value]) => [
+        statId,
+        value.kind === "value" ? { kind: "value", value: value.value * games } : value,
+      ])
+    ),
+  };
+}
+
+function gameLog(player: TestPlayer) {
+  return {
+    playerKey: playerKey(player.id),
+    name: `Player ${player.id}`,
+    nbaTeam: player.nbaTeam ?? "BOS",
+    games: Array.from({ length: player.recentGames ?? 5 }, (_, index) => ({
+      date: addDays(TODAY, -1 - index),
+      state: { kind: "final" },
+      line: buildStatLine(player.line),
+    })),
+  };
+}
+
+const isStarting = (slot: string) => slot !== "BN" && slot !== "IL";
+
+function teamDay(team: string, players: TestPlayer[], date: string) {
+  return {
+    teamKey: team,
+    date,
+    players: players.map((player) => ({
+      player: identity(player),
+      slot: player.slot ?? "BN",
+      isStartingSlot: isStarting(player.slot ?? "BN"),
+      line: date < TODAY ? buildStatLine(player.line) : missingLine("notYetPlayed"),
+    })),
+  };
+}
+
+function rulesOf({ slots = SLOTS, categories = STANDARD_CATEGORIES }: TestLeague): LeagueRules {
+  const team = (teamKey: string, used: number) => ({
+    teamKey,
+    teamName: teamKey,
+    addsThisWeek: { week: 5, used },
+    addsThisSeason: 10,
+    tradesThisSeason: 0,
+    waiverPriority: 1,
+    faabLeft: null,
+  });
+  return {
+    leagueKey: LEAGUE,
+    categories,
+    rosterSlots: slots,
+    seasonAddCap: null,
+    weeklyAddCap: 4,
+    waivers: { type: null, days: 2, usesFaab: false },
+    tradeDeadline: null,
+    tradeReview: { by: null, days: null },
+    playoffStartWeek: null,
+    playoffTeams: null,
+    draftType: null,
+    teams: [team(MINE, 1), team(THEIRS, 4)],
+    fetchedAt: NOW,
+  };
+}
+
+/** This week's table: both teams with two games left, and their pairing. */
+export function tableOf({ categories = STANDARD_CATEGORIES, noOpponent }: TestLeague) {
+  const table = buildTeamTable([{}, {}], {
+    settings: buildLeagueSettings({ categories, currentWeek: 5 }),
+    pairings: noOpponent ? [] : [{ teamKeys: [MINE, THEIRS], winnerTeamKey: null, isTied: false }],
+  });
+  return {
+    ...table,
+    teams: table.teams.map((team) => ({
+      ...team,
+      games: { completed: 4, live: 0, remaining: 2 },
+    })),
+  };
+}
+
+function stateOf({ final, live }: TestLeague, nbaTeam: string, date: string) {
+  if (final?.includes(date)) {
+    return "final";
+  }
+  return date === TODAY && live?.includes(nbaTeam) ? "live" : "scheduled";
+}
+
+function sourceOf(league: TestLeague): DailyStatsSource {
+  const rostered = [...league.mine, ...league.theirs];
+  const byKey = new Map([...rostered, ...league.available].map((p) => [playerKey(p.id), p]));
+  const known = (key: string) => {
+    const player = byKey.get(key);
+    if (player === undefined) {
+      throw new Error(`Unknown test player ${key}`);
+    }
+    return player;
+  };
+  return {
+    getTeamDay: async (_key: string, team: string, date: string) =>
+      teamDay(team, team === MINE ? league.mine : league.theirs, date),
+    getWeeks: async () => ({ weeks: [{ week: 5, start: "2026-11-09", end: "2026-11-15" }] }),
+    getSchedule: async () => ({
+      teams: Object.entries(league.schedule).map(([nbaTeam, dates]) => ({
+        nbaTeam,
+        games: dates.map((date) => ({
+          date,
+          state: {
+            kind: stateOf(league, nbaTeam, date),
+            tipOff: `${date}T23:30:00.000Z`,
+          },
+        })),
+      })),
+    }),
+    getRosteredGameLogs: async () => ({ players: rostered.map(gameLog), complete: true }),
+    getGameLogs: async (_key: string, keys: string[]) => ({
+      players: keys.map((key) => gameLog(known(key))),
+    }),
+    getPlayerStats: async (_key: string, period: string, keys: string[]) => ({
+      period,
+      players: keys.map((key) => {
+        const { line, games = 10 } = known(key);
+        return {
+          playerKey: key,
+          gamesPlayed: games,
+          line: games === 0 ? missingLine("didNotPlay") : totalLine(line, games),
+        };
+      }),
+    }),
+    listPlayers: async (_key: string, { start }: { start: number }) => {
+      if (league.poolFailsFrom !== undefined && start >= league.poolFailsFrom) {
+        throw new Error("Yahoo failed");
+      }
+      const page = league.available.slice(start, start + 25);
+      return {
+        start,
+        hasMore: page.length === 25,
+        players: page.map((player) => ({
+          player: identity(player),
+          ownership: player.ownership ?? { kind: "freeAgent" },
+          rostered: { week: 5, percent: 10, change: 0 },
+          rank: player.id,
+        })),
+      };
+    },
+  } as unknown as DailyStatsSource;
+}
+
+/** The tool context over the test league. */
+export function contextOf(league: TestLeague): ToolContext {
+  const clock = fixedClock(NOW);
+  const storage = { ownsLeague: async () => true } as unknown as ToolContext["storage"];
+  return {
+    storage,
+    clock,
+    leagues: {
+      listLeagues: async () => [
+        { leagueKey: LEAGUE, teamKey: MINE, name: "Test league", season: 2026, status: "active" },
+      ],
+      getSeason: async () => tableOf(league),
+      getWeek: async () => tableOf(league),
+      getLeagueRules: async () => rulesOf(league),
+    },
+    dailyStats: () => ({ storage, clock, source: sourceOf(league) }),
+    today: () => TODAY,
+    projectionHistory: noProjectionHistory,
+  };
+}

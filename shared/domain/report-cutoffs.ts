@@ -5,7 +5,7 @@
  * rules or the data changed. The numbers were tested on this season's games
  * (FAN-219).
  */
-export const REPORT_RULES_VERSION = 1;
+export const REPORT_RULES_VERSION = 2;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */
@@ -34,6 +34,11 @@ export const REPORT_CUTOFFS = {
   sellHighScoringShare: 0.5,
   /** Drop: at least this many free agents score higher. */
   dropBetterFreeAgents: 5,
+  /**
+   * Pickup rankings: a free agent needs at least this many games this season,
+   * so one big night can't top the list. The one cut-off FAN-219 didn't test.
+   */
+  pickupMinGames: 4,
   /** Category in play: a percentage stays open while the gap at pace is at most this. */
   inPlayPercentageGap: 0.05,
 } as const;
