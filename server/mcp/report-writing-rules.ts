@@ -43,7 +43,7 @@ const BEFORE: readonly string[] = [
 
 /** What may be stated, and how it is labelled. */
 const EVIDENCE: readonly string[] = [
-  "Use only three things: this tool's results, what the user told you about this league, and what you find in your own web search for this report. Nothing from memory, earlier chats or general knowledge of a player.",
+  "Use only three things: this tool's results, what the user told you about this league, and what you find in your own web search for this report. Nothing from memory, earlier chats or general knowledge of a player. When keeper rules depend on what a player cost or how they were acquired, you may also read get_draft_results and get_transactions for that, and only that.",
   "Copy numbers from the tool exactly. You may round to one decimal (three for a percentage); never estimate, add up, project or correct one, except to count the dates in a list the tool gives. If a web page shows a different number, keep the tool's.",
   "A null value is missing: write why it is missing, never 0. A check that answers not-checked was not checked: say so, never treat it as a no.",
   "A cause is verified only when the tool's check answers yes. The checks explain minutes, not shooting or other production, so don't blame a blowout for missed shots, and when the minutes are at the player's normal there is no change to explain, even if a role change is verified. If a check says no where the user may expect a yes, give its numbers without guessing at the cut-off.",
