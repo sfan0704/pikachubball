@@ -69,6 +69,33 @@ describe("readPool", () => {
   });
 });
 
+describe("readPool when a page fails", () => {
+  const failingFrom =
+    (from: number) =>
+    async (_key: string, { start }: { start: number }) => {
+      if (start >= from) {
+        throw new Error("Yahoo failed");
+      }
+      return {
+        start,
+        hasMore: true,
+        players: Array.from({ length: 25 }, (_, id) => row(start + id)),
+      };
+    };
+
+  it("keeps what it read and says the pool isn't complete", async () => {
+    const access = accessWith({ listPlayers: failingFrom(125) });
+    const pool = await readPool(access, LEAGUE, QUERY, 40);
+    expect(pool.complete).toBe(false);
+    expect(pool.players).toHaveLength(125);
+  });
+
+  it("fails when no page could be read", async () => {
+    const access = accessWith({ listPlayers: failingFrom(0) });
+    await expect(readPool(access, LEAGUE, QUERY, 40)).rejects.toThrow("Yahoo failed");
+  });
+});
+
 describe("fillPoolPage", () => {
   it("reads no more Yahoo pages than its limit", async () => {
     const { access, listPlayers } = poolOf(540);

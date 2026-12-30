@@ -63,6 +63,11 @@ export function findingFact<Numbers extends object>(
   return { id, source: RULES_SOURCE, status, result, numbers };
 }
 
+/** Something Pikachu worked out that isn't a yes or no, such as a place in a ranking, as a fact. */
+export function workedOutFact<Data extends object>(id: string, status: FactStatus, data: Data) {
+  return { id, source: RULES_SOURCE, status, ...data };
+}
+
 /** The same value with every object's keys in one order, so equal data always reads the same. */
 function inKeyOrder(value: unknown): unknown {
   if (Array.isArray(value)) {

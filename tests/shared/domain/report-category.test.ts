@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { categoryInPlayCheck, REPORT_CUTOFFS, type TeamPace } from "../../../shared/domain";
-import { CATEGORY, STAT, type StatName } from "../../support/builders";
+import {
+  categoryInPlayCheck,
+  missing,
+  missingLine,
+  REPORT_CUTOFFS,
+  teamPerGame,
+  type StatLine,
+  type TeamPace,
+} from "../../../shared/domain";
+import { buildStatLine, CATEGORY, STAT, type StatName } from "../../support/builders";
 
 const totals = (stats: Partial<Record<StatName, number | null>>) =>
   Object.fromEntries(
@@ -93,5 +101,39 @@ describe("categoryInPlayCheck", () => {
     expect(check(team({ pts: 400 }, {}, 5))).toBe("not-checked");
     expect(check(team({ pts: 400 }, { pts: 10 }, null))).toBe("not-checked");
     expect(categoryInPlayCheck(CATEGORY.mpg, fine, fine).result).toBe("not-checked");
+  });
+});
+
+describe("teamPerGame", () => {
+  const categories = [CATEGORY.pts, CATEGORY.fgPct];
+  const starter = (gamesPlayed: number, line: StatLine, gamesLeft: number) => ({
+    season: { gamesPlayed, line },
+    gamesLeft,
+  });
+
+  it("weighs each starter's average by the games they have left", () => {
+    const perGame = teamPerGame(
+      [
+        starter(10, buildStatLine({ pts: 200, fgm: 80, fga: 160 }), 3),
+        starter(5, buildStatLine({ pts: 50, fgm: 20, fga: 60 }), 1),
+        starter(5, buildStatLine({ pts: 500 }), 0),
+      ],
+      categories
+    );
+    expect(perGame).toEqual({ [STAT.pts]: 17.5, [STAT.fgm]: 7, [STAT.fga]: 15 });
+  });
+
+  it("leaves out a starter who hasn't played, and knows nothing without starters", () => {
+    const played = starter(10, buildStatLine({ pts: 200 }), 2);
+    const out = starter(0, missingLine("didNotPlay"), 4);
+    expect(teamPerGame([played, out], categories)[STAT.pts]).toBe(20);
+    expect(teamPerGame([out], categories)[STAT.pts]).toBeNull();
+  });
+
+  it("doesn't know a stat one starter's totals lack", () => {
+    const lacking = starter(10, buildStatLine({ pts: missing("unavailable") }), 2);
+    const perGame = teamPerGame([lacking, starter(10, buildStatLine({ pts: 100 }), 2)], categories);
+    expect(perGame[STAT.pts]).toBeNull();
+    expect(perGame[STAT.fgm]).toBe(0.6);
   });
 });
