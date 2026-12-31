@@ -257,6 +257,7 @@ export {
   minutesTrendCheck,
   normalMinutes,
   previousGame,
+  roleChangeCauseCheck,
   roleChangeCheck,
 } from "./report-minutes";
 export type {
