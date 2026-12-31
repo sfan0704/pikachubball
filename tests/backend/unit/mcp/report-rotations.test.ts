@@ -57,6 +57,14 @@ async function run(players: RotationTestPlayer[] = NBA, failures: RotationFailur
 }
 
 describe("the rotations section", () => {
+  it("warns that Yahoo doesn't tell a new arrival from a regular who went out", async () => {
+    const { result } = await run();
+
+    expect(result.body).toMatchObject({
+      tradedPlayers: expect.stringContaining("Check for a recent trade"),
+    });
+  });
+
   it("covers every NBA team, listing only players with a trend or a role change", async () => {
     const { body, team } = await run();
 

@@ -133,7 +133,7 @@ export const getDailyReportTool = defineTool({
     "players with a minutes trend or a change between starting and the bench are listed, a " +
     "finding left out was a measured no, no injury means no tag, and trendTeammateOut and " +
     "roleTeammateOut (evidence, not proof) name a regular " +
-    "at their position who was out. If coverage.complete is false, say which teams weren't read. " +
+    "at their position who was out; read tradedPlayers before naming one. If coverage.complete is false, say which teams weren't read. " +
     "actions is as of now, not reportDate: score, categoriesInPlay (a pace), addsLeft, " +
     "openLineupSlots by date, and pool, the free agents and waiver players read; if " +
     "pool.complete is false, say the rankings may miss players. streamingPickups rank this " +
