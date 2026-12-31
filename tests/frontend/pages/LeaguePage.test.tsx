@@ -187,7 +187,7 @@ describe("LeaguePage", () => {
     const nav = await screen.findByRole("navigation", { name: "Screens" });
 
     await userEvent.click(within(nav).getByRole("link", { name: "Analytics" }));
-    expect(await screen.findByRole("region", { name: "Last night" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "You" })).toBeInTheDocument();
     expect(location.history?.at(-1)).toBe(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/analytics`);
     expect(await screen.findByTestId("header-context")).toHaveTextContent(/^Week \d+ · /);
   });
