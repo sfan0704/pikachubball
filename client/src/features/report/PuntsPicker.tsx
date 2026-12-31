@@ -51,7 +51,7 @@ function PuntsForm({ categories, punts, onSave }: PuntsFormProps) {
         })}
       </div>
       <p className="text-xs text-muted-foreground">
-        Remembered on this device, for this league only.
+        Saved in this browser, for this league only.
       </p>
       <div className="flex gap-2">
         <button

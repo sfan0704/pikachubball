@@ -7,7 +7,7 @@ const savedPuntsSchema = z.array(z.string());
 /** One key per league, so each league keeps its own punts. */
 const storageKey = (leagueKey: string) => `report-punts:${leagueKey}`;
 
-/** The punts this device remembers for a league, as stat ids; null when none were chosen or the saved value can't be read. */
+/** The punts this browser remembers for a league, as stat ids; null when none were chosen or the saved value can't be read. */
 export function readPunts(leagueKey: string): readonly string[] | null {
   const saved = localStorage.getItem(storageKey(leagueKey));
   if (saved === null) {
@@ -22,7 +22,7 @@ export function readPunts(leagueKey: string): readonly string[] | null {
 }
 
 /**
- * The league's punts and how to change them. They stay on this device; the
+ * The league's punts and how to change them. They stay in this browser; the
  * server only gets them as part of a report request. Null until the user
  * chooses, which is not the same as punting nothing.
  */

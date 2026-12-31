@@ -216,7 +216,7 @@ flowchart TD
 | Selected league, team and scope | The URL |
 | Sorting, chosen opponent, open panels, daily-stats filters | Local component state |
 | Preferences that follow the user | The server, through the API |
-| The report's punts, per league | This device only (`localStorage`); sent with a report request, never saved |
+| The report's punts, per league | This browser only (`localStorage`); sent with a report request, never saved |
 
 ### Code quality and design
 

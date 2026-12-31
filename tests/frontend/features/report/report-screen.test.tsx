@@ -133,6 +133,7 @@ describe("Report, this week", () => {
 
     await user.click(pickups.getByRole("button", { name: "Choose your punts" }));
     const picker = within(await screen.findByRole("dialog", { name: "Your punts" }));
+    expect(picker.getByText("Saved in this browser, for this league only.")).toBeInTheDocument();
     expect(picker.getByRole("button", { name: "Pick a category" })).toBeDisabled();
     await user.click(picker.getByRole("button", { name: "TO" }));
     await user.click(picker.getByRole("button", { name: "FG%" }));
