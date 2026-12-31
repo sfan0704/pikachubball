@@ -1,7 +1,7 @@
 /**
- * One section of a league's daily report, read once for whoever shows it: the
- * agent tool `get_daily_report` and the Analytics screen's endpoint. Both run the
- * same rules and rankings on the same reads, so they can't disagree.
+ * One section of a league's report, read once for whoever shows it: the agent
+ * tools (`answerReport`) and the Analytics screen's endpoint. Both run the same
+ * rules and rankings on the same reads, so they can't disagree.
  */
 import {
   addDays,
@@ -15,42 +15,6 @@ import { getLeagueScope } from "../services/league-scope-service";
 import { findOwnLeague } from "../services/leagues-service";
 import type { ToolContext } from "./agent-tool";
 import type { ReportSection, SectionResult } from "./report-section";
-import type { AskedTrade } from "./trade-inputs";
-import { actionsSection } from "./tools/report-actions";
-import { myPlayersSection, opponentPlayersSection } from "./tools/report-players";
-import { rotationsSection } from "./tools/report-rotations";
-import { tradeSection } from "./tools/report-trade";
-
-/** Every section's name, as agents ask for it. */
-export const SECTION_NAMES = [
-  "my_players",
-  "opponent_players",
-  "rotations",
-  "actions",
-  "trade",
-] as const;
-
-/** A section's name. */
-export type SectionName = (typeof SECTION_NAMES)[number];
-
-/**
- * The section a name stands for; with `SECTION_NAMES`, where a new section
- * plugs in. A switch, so a name from a request never picks what is called.
- */
-function sectionNamed(name: SectionName): ReportSection {
-  switch (name) {
-    case "my_players":
-      return myPlayersSection;
-    case "opponent_players":
-      return opponentPlayersSection;
-    case "rotations":
-      return rotationsSection;
-    case "actions":
-      return actionsSection;
-    case "trade":
-      return tradeSection;
-  }
-}
 
 /** How far back to look for a finished NBA day: longer than the All-Star break. */
 const LOOK_BACK_DAYS = 14;
@@ -104,9 +68,7 @@ export interface DailyReportRequest {
   readonly teamKey: string | null;
   /** Picks the punted ones out of the league's categories, or refuses a name it doesn't have. */
   readonly punts: (categories: readonly LeagueCategory[]) => readonly LeagueCategory[];
-  readonly section: SectionName;
-  /** The trade to evaluate; null for every section but trade. */
-  readonly trade: AskedTrade | null;
+  readonly read: ReportSection;
   /** Whether the Analytics screen asks, which shows more than agents are given. */
   readonly forScreen: boolean;
 }
@@ -129,7 +91,7 @@ export type DailyReport =
 /** Reads one section of a league's report for the last finished NBA day. */
 export async function readDailyReport(
   context: ToolContext,
-  { leagueKey, teamKey, punts, section, trade, forScreen }: DailyReportRequest
+  { leagueKey, teamKey, punts, read, forScreen }: DailyReportRequest
 ): Promise<DailyReport> {
   const league = await findOwnLeague(context.leagues, leagueKey);
   if (league.status !== "active") {
@@ -148,8 +110,7 @@ export async function readDailyReport(
   if (day.beforeSeason) {
     return { status: "season-not-started", fetchedAt };
   }
-  const readSection = sectionNamed(section);
-  const result = await readSection(
+  const result = await read(
     {
       leagueKey,
       teamKey: teamKey ?? league.teamKey,
@@ -157,7 +118,6 @@ export async function readDailyReport(
       table,
       reportDate: day.date,
       seasonStart: day.seasonStart,
-      trade,
       forScreen,
     },
     context

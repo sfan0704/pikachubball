@@ -7,6 +7,7 @@ import {
   WRITING_RULES_POINTER,
 } from "../../../../server/mcp/report-writing-rules";
 import { readDailyReport } from "../../../../server/mcp/daily-report";
+import { myPlayersSection } from "../../../../server/mcp/tools/report-players";
 import { getDailyReportTool } from "../../../../server/mcp/tools/get-daily-report";
 import {
   measured,
@@ -335,8 +336,7 @@ describe("get_daily_report writing rules", () => {
     const { section } = properties;
     const sections = typeof section === "object" ? (section.enum ?? []) : [];
     expect(sections).toContain("my_players");
-    // A trade is judged on its own, with its own rules, and is no part of the report.
-    for (const name of [...required, ...sections.filter((name) => name !== "trade")]) {
+    for (const name of [...required, ...sections]) {
       expect(before).toContain(name);
     }
   });
@@ -400,8 +400,7 @@ describe("the day a report covers, as the Analytics screen says it", () => {
       leagueKey: LEAGUE,
       teamKey: T(2),
       punts: () => [],
-      section: "my_players",
-      trade: null,
+      read: myPlayersSection,
       forScreen: false,
     });
     return read.status === "ready" ? [read.reportDate, read.yesterday] : [read.status];

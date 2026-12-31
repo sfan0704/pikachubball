@@ -1,70 +1,45 @@
 import { z } from "zod";
-import { leagueKeySchema } from "../../../shared/api/daily-stats-values";
-import { REPORT_RULES_VERSION } from "../../../shared/domain";
-import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool } from "../agent-tool";
-import {
-  readDailyReport,
-  SECTION_NAMES,
-  type NoReportStatus,
-  type SectionName,
-} from "../daily-report";
-import { puntedCategories, puntsOut, puntsSchema } from "../punted-categories";
-import { dataFingerprint, rounded } from "../report-section";
+import { answerReport, reportInput } from "../report-answer";
+import type { ReportSection } from "../report-section";
 import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-rules";
-import { categoriesOut, withSource } from "../tool-values";
-import { askedTrade, tradeInput } from "../trade-inputs";
-import { TRADE_WRITING_RULES } from "../trade-writing-rules";
+import { actionsSection } from "./report-actions";
+import { myPlayersSection, opponentPlayersSection } from "./report-players";
+import { rotationsSection } from "./report-rotations";
 
-/** The writing rules each section carries; the sections not listed point to the report's. */
-const WRITING_RULES: Partial<Record<SectionName, object>> = {
-  my_players: REPORT_WRITING_RULES,
-  trade: TRADE_WRITING_RULES,
-};
+/** Every section of the report, by the name agents ask for: the one place a new section plugs in. */
+const SECTIONS = {
+  my_players: myPlayersSection,
+  opponent_players: opponentPlayersSection,
+  rotations: rotationsSection,
+  actions: actionsSection,
+} as const satisfies Record<string, ReportSection>;
+
+type SectionName = keyof typeof SECTIONS;
+
+const SECTION_NAMES = Object.keys(SECTIONS) as [SectionName, ...SectionName[]];
 
 /** Why there is no report, in place of an empty one. */
-const NO_REPORT: Readonly<Record<NoReportStatus, string>> = {
+const NO_REPORT = {
   "season-not-started":
     "This league's season hasn't started, so there are no games to report yet. Tell the user; don't write a report.",
   "season-finished":
     "This league's season is over, so there is no daily report. Tell the user; don't write a report.",
   "no-finished-games":
     "Yahoo shows no finished NBA day in the last two weeks, so there is nothing to report. Tell the user; don't write a report.",
-};
+} as const;
 
 const input = {
-  leagueKey: leagueKeySchema.describe("Exactly one league, from list_leagues: 466.l.12345"),
-  punts: puntsSchema.describe(
-    'The categories the user punts in this league, by name or stat id (["FT%", "TO"]), or ' +
-      "\"none\". Ask the user if you don't know; don't guess"
-  ),
-  section: z
-    .enum(SECTION_NAMES)
-    .describe("Which section to return: trade evaluates a trade, the others make the daily report"),
-  ...tradeInput,
+  ...reportInput,
+  section: z.enum(SECTION_NAMES).describe("Which section of the report to return"),
 };
-
-/** The answer when there is nothing to report: why, in words for the user. */
-function noReport(
-  status: NoReportStatus,
-  { leagueKey, section }: { leagueKey: string; section: SectionName },
-  fetchedAt: readonly string[]
-) {
-  return withSource(fetchedAt, { leagueKey, section, status, message: NO_REPORT[status] });
-}
 
 /** `get_daily_report`: one section of a league's daily report, facts and findings only. */
 export const getDailyReportTool = defineTool({
   name: "get_daily_report",
-  title: "Evaluate a trade, or get a section of the daily report",
+  title: "Get a section of the daily report",
   description:
-    "Two jobs, on one league. 1) Evaluate a fantasy trade (should I do this trade, is this " +
-    "offer fair, what to offer for a player): section trade with otherTeamKey, give and get " +
-    "returns what the trade changes in every category for both teams, season and last 14 days " +
-    "apart, and rivals beaten before and after. An uneven trade is filled with streamers, at " +
-    "two fixed counts, so never add up players yourself. It gives numbers, no verdict: its own " +
-    "writingRules say how to make the call. 2) The facts for a daily fantasy report, one " +
-    "section a call: my_players (the " +
+    "The facts for a daily fantasy report on one league, one section a call: my_players (the " +
     "user's team), opponent_players (this week's opponent), both in one format, rotations " +
     "(minutes and starters across every NBA team), or actions " +
     "(the facts for deciding the rest of this week). It covers " +
@@ -99,37 +74,18 @@ export const getDailyReportTool = defineTool({
     "reasons. Every fact has an id, a source " +
     "and a status (verified, estimate, not-checked). rulesVersion and dataFingerprint show " +
     "whether two reports differ by rules or by data. To write the report, call my_players first: " +
-    "its writingRules say how, for every section but trade. Never mix leagues, change a number or " +
+    "its writingRules say how, for every section. For a trade, use evaluate_trade. Never mix leagues, change a number or " +
     "make up a cause. " +
     AGENT_RULES,
   input,
-  async run({ leagueKey: asked, punts, section, ...tradeAsked }, context) {
-    const trade = askedTrade(section === "trade", tradeAsked);
-    const { leagueKey } = await requireAgentLeague(context, asked);
-    const about = { leagueKey, section };
-    const report = await readDailyReport(context, {
-      ...about,
-      teamKey: null,
-      punts: (categories) => puntedCategories(punts, categories),
-      trade,
-      forScreen: false,
-    });
-    if (report.status !== "ready") {
-      return noReport(report.status, about, report.fetchedAt);
-    }
-    const { reportDate, categories, result } = report;
-    return withSource(report.fetchedAt, {
-      ...about,
-      status: "ready",
-      reportDate,
-      week: report.week,
-      inCurrentWeek: report.inCurrentWeek,
-      rulesVersion: REPORT_RULES_VERSION,
-      dataFingerprint: dataFingerprint({ reportDate, categories, data: result.data }),
-      punts: puntsOut(report.punted),
-      categories: categoriesOut(categories),
-      writingRules: WRITING_RULES[section] ?? WRITING_RULES_POINTER,
-      ...(rounded(result.body) as object),
+  async run({ leagueKey, punts, section }, context) {
+    return answerReport(context, {
+      leagueKey,
+      punts,
+      read: SECTIONS[section],
+      about: { section },
+      writingRules: section === "my_players" ? REPORT_WRITING_RULES : WRITING_RULES_POINTER,
+      noReport: NO_REPORT,
     });
   },
 });

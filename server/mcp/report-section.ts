@@ -1,12 +1,12 @@
 /**
  * What a section of the daily report is, and how sections write facts, so
- * every section plugs into `get_daily_report` the same way (FAN-221).
+ * every section plugs into `get_daily_report` the same way (FAN-221). The trade
+ * behind `evaluate_trade` is read and written as a section too.
  */
 import { createHash } from "node:crypto";
 import type { Check, TeamTable } from "../../shared/domain";
 import type { ToolContext } from "./agent-tool";
 import { SOURCE } from "./tool-values";
-import type { AskedTrade } from "./trade-inputs";
 
 /** What the tool has already checked and read before it runs a section. */
 export interface ReportRequest {
@@ -21,8 +21,6 @@ export interface ReportRequest {
   readonly reportDate: string;
   /** The first day of the league's first scoring week; null when Yahoo doesn't date it. */
   readonly seasonStart: string | null;
-  /** The trade to evaluate; null in every section but `trade`. */
-  readonly trade: AskedTrade | null;
   /** Whether the Analytics screen asks: a section then adds what only the screen shows. */
   readonly forScreen: boolean;
 }

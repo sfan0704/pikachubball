@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanToolValue } from "../../../../server/mcp/others-text-step";
 import { TRADE_WRITING_RULES } from "../../../../server/mcp/trade-writing-rules";
-import { getDailyReportTool } from "../../../../server/mcp/tools/get-daily-report";
+import { evaluateTradeTool } from "../../../../server/mcp/tools/evaluate-trade";
 import { REPORT_RULES_VERSION } from "../../../../shared/domain";
 import { CATEGORY, STANDARD_CATEGORIES, STAT } from "../../../support/builders";
 import {
@@ -76,8 +76,8 @@ const TWO_FOR_ONE = { otherTeamKey: THEIRS, give: [P(1), P(2)], get: [P(3)] };
 const ONE_FOR_ONE = { otherTeamKey: THEIRS, give: [P(1)], get: [P(3)] };
 
 const ask = async (asked: object = TWO_FOR_ONE, league: Partial<TestLeague> = {}) =>
-  (await getDailyReportTool.run(
-    { leagueKey: LEAGUE, punts: "none", section: "trade", ...asked },
+  (await evaluateTradeTool.run(
+    { leagueKey: LEAGUE, punts: "none", ...asked },
     contextOf({ ...LEAGUE_BASE, ...league })
   )) as Body;
 
@@ -262,7 +262,6 @@ describe("the trade deadline", () => {
 
 describe("a trade that can't be evaluated is refused", () => {
   it.each([
-    ["inputs missing", { otherTeamKey: undefined }, /needs otherTeamKey, give and get/],
     ["the user's own team", { otherTeamKey: MINE }, /user's own team/],
     ["a team of no league", { otherTeamKey: `${LEAGUE}.t.99` }, /isn't a team of this league/],
     ["giving their player", { give: [P(4)] }, /466\.p\.4 in give isn't on 466\.l\.1\.t\.1/],
@@ -287,11 +286,13 @@ describe("a trade that can't be evaluated is refused", () => {
     });
   });
 
-  it("by every other section, which takes no trade inputs", async () => {
-    await expect(ask({ section: "actions", ...TWO_FOR_ONE })).rejects.toMatchObject({
-      code: "VALIDATION_ERROR",
-      message: 'Only section "trade" takes otherTeamKey, give, get',
-    });
+  it.each([
+    ["preseason", "season-not-started"],
+    ["finished", "season-finished"],
+  ] as const)("in a %s league, saying so without writing rules", async (status, expected) => {
+    const body = await ask(TWO_FOR_ONE, { status });
+    expect(body).toMatchObject({ status: expected, message: expect.stringMatching(/trade/) });
+    expect(body).not.toHaveProperty("writingRules");
   });
 });
 
