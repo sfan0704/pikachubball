@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { getRequestContext, type RequestContext } from "../http/request-context";
 import { runTool, type AgentTool, type AgentToolDependencies } from "./agent-tool";
+import { evaluateTradeTool } from "./tools/evaluate-trade";
 import { getDailyReportTool } from "./tools/get-daily-report";
 import { getDraftResultsTool } from "./tools/get-draft-results";
 import { getLeagueRulesTool } from "./tools/get-league-rules";
@@ -38,6 +39,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getTransactionsTool,
   getPendingMovesTool,
   getDailyReportTool,
+  evaluateTradeTool,
 ];
 
 /**
