@@ -302,7 +302,7 @@ describe("the pool read", () => {
       rosteredPlayersCompared: 4,
     });
     expect(body.longTermHolds.playersRanked).toBe(260);
-    expect(body.longTermHolds.players).toHaveLength(25);
+    expect(body.longTermHolds.players).toHaveLength(20);
   });
 
   it("says so when a page fails, and doesn't call the ranking complete", async () => {
@@ -346,7 +346,7 @@ describe("the pool read", () => {
       ),
     }));
     const body = await run({ ...LEAGUE_BASE, mine, categories, available });
-    expect(body.streamingPickups.players).toHaveLength(25);
+    expect(body.streamingPickups.players).toHaveLength(20);
     expect(body.streamingPickups.unscoredCategories).toEqual([STAT.mpg]);
     expect(JSON.stringify(rounded(body)).length).toBeLessThan(60_000);
   });

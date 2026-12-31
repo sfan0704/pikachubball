@@ -10,7 +10,6 @@ import {
   type LeagueCategory,
   type TeamTable,
 } from "../../shared/domain";
-import { ValidationError } from "../../shared/api/errors";
 import { getSchedule, getWeeks } from "../services/daily-stats-service";
 import { getLeagueScope } from "../services/league-scope-service";
 import { findOwnLeague } from "../services/leagues-service";
@@ -20,29 +19,27 @@ import { actionsSection } from "./tools/report-actions";
 import { myPlayersSection, opponentPlayersSection } from "./tools/report-players";
 import { rotationsSection } from "./tools/report-rotations";
 
-/** Every section of the report, by the name agents ask for: the one place a new section plugs in. */
-const SECTIONS = {
-  my_players: myPlayersSection,
-  opponent_players: opponentPlayersSection,
-  rotations: rotationsSection,
-  actions: actionsSection,
-} as const satisfies Record<string, ReportSection>;
+/** Every section's name, as agents ask for it. */
+export const SECTION_NAMES = ["my_players", "opponent_players", "rotations", "actions"] as const;
 
 /** A section's name. */
-export type SectionName = keyof typeof SECTIONS;
+export type SectionName = (typeof SECTION_NAMES)[number];
 
-/** Every section's name, for an input schema. */
-export const SECTION_NAMES = Object.keys(SECTIONS) as [SectionName, ...SectionName[]];
-
-/** The section by name; a map, so a name can only ever reach a section and never an object's own methods. */
-const READERS: ReadonlyMap<string, ReportSection> = new Map(Object.entries(SECTIONS));
-
+/**
+ * The section a name stands for; with `SECTION_NAMES`, where a new section
+ * plugs in. A switch, so a name from a request never picks what is called.
+ */
 function sectionNamed(name: SectionName): ReportSection {
-  const section = READERS.get(name);
-  if (section === undefined) {
-    throw new ValidationError(`The report has no section ${name}`);
+  switch (name) {
+    case "my_players":
+      return myPlayersSection;
+    case "opponent_players":
+      return opponentPlayersSection;
+    case "rotations":
+      return rotationsSection;
+    case "actions":
+      return actionsSection;
   }
-  return section;
 }
 
 /** How far back to look for a finished NBA day: longer than the All-Star break. */

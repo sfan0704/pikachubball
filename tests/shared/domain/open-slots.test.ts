@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { mayPlay, openSlots, type LineupPlayer, type RosterSlot } from "../../../shared/domain";
+import {
+  mayPlay,
+  openSlots,
+  startersInOrder,
+  type LineupPlayer,
+  type RosterSlot,
+} from "../../../shared/domain";
 
 const slot = (position: string, fits: string[] | null, count = 1): RosterSlot => ({
   position,
@@ -54,6 +60,20 @@ describe("openSlots", () => {
 
   it("can't tell when the league has a starting slot the app doesn't know", () => {
     expect(openSlots([...SLOTS, slot("X", null)], [])).toBeNull();
+  });
+});
+
+describe("startersInOrder", () => {
+  it("places the first listed first and never unseats them", () => {
+    const [combo, point, extra] = [player("PG", "SG"), player("PG"), player("PG")];
+    expect(startersInOrder(SLOTS, [combo, point, extra])).toEqual([combo, point]);
+  });
+
+  it("keeps a locked player's slot taken, and can't tell with an unknown slot", () => {
+    const locked = { positions: [], lockedSlot: "PG" };
+    const point = player("PG");
+    expect(startersInOrder(SLOTS, [locked, point, player("PG")])).toEqual([point]);
+    expect(startersInOrder([slot("X", null)], [point])).toBeNull();
   });
 });
 

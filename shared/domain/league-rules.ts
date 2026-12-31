@@ -53,6 +53,11 @@ export interface LeagueRules {
   readonly seasonAddCap: number | null;
   readonly weeklyAddCap: number | null;
   readonly waivers: WaiverRules;
+  /**
+   * Whether a player added today counts today, as long as their game hasn't
+   * begun. Null when Yahoo's settings don't show it; never a measured no.
+   */
+  readonly addsCountSameDay: true | null;
   /** The last day trades are allowed (YYYY-MM-DD); null when Yahoo sent none. */
   readonly tradeDeadline: string | null;
   readonly tradeReview: TradeReview;

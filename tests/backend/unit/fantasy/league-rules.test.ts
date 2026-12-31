@@ -37,6 +37,17 @@ describe("league rules from the season standings response", () => {
     expect(rules.categories.map((category) => category.displayName)).toContain("FG%");
   });
 
+  it("knows an add counts the same day only from Yahoo's intraday deadline", () => {
+    const withDeadline = (code?: string) => {
+      const response = fixture("league-season");
+      response.fantasy_content.league[0].weekly_deadline = code;
+      return parseLeagueRules(response, FETCHED_AT).addsCountSameDay;
+    };
+    expect(withDeadline("intraday")).toBe(true);
+    expect(withDeadline("")).toBeNull();
+    expect(withDeadline()).toBeNull();
+  });
+
   it("lists the roster slots in order, with what fits each and what it is for", () => {
     expect(rules.rosterSlots.map((slot) => `${slot.position}x${slot.count}`)).toEqual([
       "PGx1",
