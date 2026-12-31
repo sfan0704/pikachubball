@@ -73,6 +73,26 @@ function freeSlots(
 }
 
 /**
+ * Who starts on a date when the players are placed in the order given: an
+ * earlier player keeps a place whatever comes after, so listing the best first
+ * gives the best lineup. Players already locked in are left out of the answer,
+ * their slots taken. Null when what fits a starting slot is unknown.
+ */
+export function startersInOrder<Player extends LineupPlayer>(
+  rosterSlots: readonly RosterSlot[],
+  players: readonly Player[]
+): readonly Player[] | null {
+  const slots = freeSlots(rosterSlots, players);
+  if (slots === null) {
+    return null;
+  }
+  const placed: (readonly string[] | null)[] = slots.map(() => null);
+  return players.filter(
+    ({ lockedSlot, positions }) => lockedSlot === null && place(positions, slots, placed, new Set())
+  );
+}
+
+/**
  * The slots left open on a date by the team's players who play on it. Null
  * when the league has a starting slot the app doesn't know, since what fits
  * it can't be told.

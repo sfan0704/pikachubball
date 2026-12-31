@@ -139,7 +139,11 @@ export const getDailyReportTool = defineTool({
     "pool.complete is false, say the rankings may miss players. streamingPickups rank this " +
     "week only, by games that fit an open slot (openSlotGames); longTermHolds ignore this " +
     "week. Both show every category and leave punts out of the score only. dropSignals cover " +
-    "the user's roster with the numbers; who to drop is your call. Every fact has an id, a source " +
+    "the user's roster with the numbers. dropOrder ranks that roster weakest first, with " +
+    "lineupGamesLeft, the games that fit a starting slot. swapComparison sets the best pickups " +
+    "against the weakest drops: yes means the first swap beats keeping the add this week, no " +
+    "means none does. It leaves out keeper prices and value after this week, so the final call " +
+    "is yours. addsCount says when an add starts to count. Every fact has an id, a source " +
     "and a status (verified, estimate, not-checked). rulesVersion and dataFingerprint show " +
     "whether two reports differ by rules or by data. To write the report, call my_players first: " +
     "its writingRules say how, for every section. Never mix leagues, change a number or " +

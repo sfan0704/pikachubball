@@ -28,7 +28,7 @@ import { openSlotDates, type OpenDay } from "./report-actions-lineup";
 import type { ActionsRead, PlayerPeriods } from "./report-actions-reads";
 
 /** The most rows each ranking returns; the whole pool would pass what an agent can read. */
-export const RANKED_ROWS = 25;
+export const RANKED_ROWS = 20;
 
 /** The most free agents a drop signal names; it always gives how many there are. */
 const NAMED_FREE_AGENTS = 5;
@@ -41,15 +41,17 @@ export interface PickupInputs {
   /** Stat ids of the categories still in play, unchecked ones included. */
   readonly categoriesInPlay: ReadonlySet<string>;
   readonly days: readonly OpenDay[] | null;
+  readonly scales: Scales;
 }
 
 /** The scales of both periods, each measured on the rostered players over that period. */
-interface Scales {
+export interface Scales {
   readonly season: ScoringPool;
   readonly last14: ScoringPool;
 }
 
-function scalesOf({ rostered }: ActionsRead, categories: readonly LeagueCategory[]): Scales {
+/** Both scales, from every rostered player that was read. */
+export function scalesOf({ rostered }: ActionsRead, categories: readonly LeagueCategory[]): Scales {
   const poolOf = (periods: ReadonlyMap<string, PeriodTotals>) =>
     scoringPool(
       categories,
@@ -59,7 +61,7 @@ function scalesOf({ rostered }: ActionsRead, categories: readonly LeagueCategory
 }
 
 /** A player as the drop signal compares them; a period that wasn't read has no score. */
-function compared(
+export function compared(
   playerKey: string,
   injury: string | null,
   periods: Pick<PlayerPeriods, "season" | "last14">,
@@ -139,7 +141,7 @@ function rankingOut<Row extends RankedPlayer>(
 }
 
 /** The available players with enough games to rank, each with the season totals both rankings use. */
-function candidatesOf({ available }: ActionsRead) {
+export function candidatesOf({ available }: ActionsRead) {
   const all = available.pool.players.flatMap((row) => {
     const { playerKey } = row.player;
     const period = available.periods.season.get(playerKey);
@@ -155,10 +157,8 @@ function candidatesOf({ available }: ActionsRead) {
 function dropSignals(
   roster: readonly TeamDayResponse["players"][number][],
   freeAgents: readonly ComparedPlayer[],
-  inputs: PickupInputs,
-  scales: Scales
+  { read, punts, scales }: PickupInputs
 ) {
-  const { read, punts } = inputs;
   const pool = { players: [...freeAgents].sort(byScore), complete: read.available.pool.complete };
   const names = new Map(
     read.available.pool.players.map(({ player }) => [player.playerKey, player.name])
@@ -231,8 +231,7 @@ export function pickupsOut(
   inputs: PickupInputs,
   roster: readonly TeamDayResponse["players"][number][]
 ) {
-  const { read, categories, punts } = inputs;
-  const scales = scalesOf(read, categories);
+  const { read, categories, punts, scales } = inputs;
   const { candidates, tooFewGames } = candidatesOf(read);
   const available = comparedAvailable(read, { scales, punts });
   const byKey = new Map(candidates.map((candidate) => [candidate.playerKey, candidate]));
@@ -265,6 +264,6 @@ export function pickupsOut(
         detail
       ),
     },
-    dropSignals: dropSignals(roster, freeAgents, inputs, scales),
+    dropSignals: dropSignals(roster, freeAgents, inputs),
   };
 }

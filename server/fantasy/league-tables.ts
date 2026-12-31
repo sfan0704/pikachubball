@@ -40,6 +40,7 @@ const leagueMetaSchema = z.object({
   current_week: yahooInteger,
   start_week: yahooInteger,
   end_week: yahooInteger,
+  weekly_deadline: z.string().optional(),
   // Yahoo sends the flag only for a finished league.
   is_finished: yahooFlag.optional(),
 });

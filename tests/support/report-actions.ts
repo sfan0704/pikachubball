@@ -60,6 +60,10 @@ export interface TestLeague {
   /** Fails Yahoo's pool pages from this position on. */
   readonly poolFailsFrom?: number;
   readonly noOpponent?: boolean;
+  /** Null when Yahoo's settings don't show that an add counts the same day. */
+  readonly addsCountSameDay?: true | null;
+  /** The user's adds this week, of a cap of 4. */
+  readonly addsUsed?: number;
 }
 
 export const playerKey = (id: number) => `466.p.${id}`;
@@ -126,7 +130,12 @@ function teamDay(team: string, players: TestPlayer[], date: string) {
   };
 }
 
-function rulesOf({ slots = SLOTS, categories = STANDARD_CATEGORIES }: TestLeague): LeagueRules {
+function rulesOf({
+  slots = SLOTS,
+  categories = STANDARD_CATEGORIES,
+  addsCountSameDay = true,
+  addsUsed = 1,
+}: TestLeague): LeagueRules {
   const team = (teamKey: string, used: number) => ({
     teamKey,
     teamName: teamKey,
@@ -143,12 +152,13 @@ function rulesOf({ slots = SLOTS, categories = STANDARD_CATEGORIES }: TestLeague
     seasonAddCap: null,
     weeklyAddCap: 4,
     waivers: { type: null, days: 2, usesFaab: false },
+    addsCountSameDay,
     tradeDeadline: null,
     tradeReview: { by: null, days: null },
     playoffStartWeek: null,
     playoffTeams: null,
     draftType: null,
-    teams: [team(MINE, 1), team(THEIRS, 4)],
+    teams: [team(MINE, addsUsed), team(THEIRS, 4)],
     fetchedAt: NOW,
   };
 }

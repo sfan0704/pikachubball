@@ -7,7 +7,8 @@ import { datesFrom, mayPlay, openSlots, type LineupPlayer } from "../../../share
 import type { PoolPlayer } from "../player-pool";
 import type { ActionsRead } from "./report-actions-reads";
 
-type RosterEntry = TeamDayResponse["players"][number];
+/** One player on the team today, in the slot they hold. */
+export type RosterEntry = TeamDayResponse["players"][number];
 
 /** One date left this week and the slots the user's own players leave open on it. */
 export interface OpenDay {
@@ -42,7 +43,7 @@ export function datesLeft(
 }
 
 /** The user's players who can still go into a starting slot this week: not in an IL or NA slot, and not out. */
-function canStart({ rules }: ActionsRead, { player, slot }: RosterEntry): boolean {
+export function canStart({ rules }: ActionsRead, { player, slot }: RosterEntry): boolean {
   const kind = rules.rosterSlots.find(({ position }) => position === slot)?.kind;
   const isReserve = kind === "injured" || kind === "not-active";
   return !isReserve && mayPlay(player.injuryToday?.designation ?? null);
