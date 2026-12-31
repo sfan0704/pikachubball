@@ -7,7 +7,6 @@ import {
   checked,
   minutesPerGame,
   perGameAverages,
-  rankDrops,
   rosterLimit,
   TRADE_RULES,
   type BeforeAfter,
@@ -24,7 +23,6 @@ import { workedOutFact, yahooFact } from "../report-section";
 import { categoryValues, knownSetting } from "../tool-values";
 import type { AskedTrade } from "../trade-inputs";
 import { isReserve, type RosterEntry } from "./report-actions-lineup";
-import { comparedRoster, scalesOf } from "./report-actions-pickups";
 import type { TradeRead } from "./report-trade-reads";
 
 /** The two teams of the trade, as results name them. */
@@ -35,9 +33,6 @@ const NOT_CHECKED = "not-checked";
 
 /** The two comparisons, as results name them. */
 type Period = keyof TradeEvaluation;
-
-/** How many of the lowest-scoring players a team over its limit is shown. */
-const LIKELY_DROPS = 3;
 
 /** What the view is written from. */
 export interface TradeView {
@@ -189,31 +184,16 @@ function rosterAfter({ read, trade }: TradeView, side: Side): RosterEntry[] {
   ];
 }
 
-/** Whether a team would be over its roster limit, and its weakest players when it would be. */
+/** Whether a team would be over its roster limit, and by how many; whom to drop is the reader's call. */
 export function rosterSpotsOut(view: TradeView, side: Side) {
-  const { read, categories, punts, teamKeys } = view;
-  const roster = rosterAfter(view, side);
+  const { read, teamKeys } = view;
+  const playersAfter = rosterAfter(view, side).length;
   const limit = rosterLimit(read.rules.rosterSlots);
-  const overBy = limit === null ? null : Math.max(roster.length - limit, 0);
-  const players = comparedRoster(
-    { read, punts: punts[side], scales: scalesOf(read, categories) },
-    roster
-  );
-  const drops = overBy ? rankDrops([...players.values()]).ranked.slice(0, LIKELY_DROPS) : [];
+  const overBy = limit === null ? null : Math.max(playersAfter - limit, 0);
   return workedOutFact(
     `${teamKeys[side]}.rosterSpots`,
     overBy === null ? NOT_CHECKED : "verified",
-    {
-      limit,
-      playersAfter: roster.length,
-      overBy,
-      likelyDrops: drops.map(({ playerKey, strength, basis }) => ({
-        playerKey,
-        name: players.get(playerKey)?.name ?? null,
-        strength,
-        basis,
-      })),
-    }
+    { limit, playersAfter, overBy }
   );
 }
 

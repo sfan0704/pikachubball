@@ -220,6 +220,11 @@ describe("get_daily_report", () => {
         },
       },
     });
+    // Whom to sell or drop is the reader's call, so shooting is a number, never a finding.
+    expect(body.players[0].findings).not.toHaveProperty("sellHigh");
+    const { form } = body.players[0] as { form: Record<string, Json> };
+    expect(form.season).toHaveProperty("shootingEfficiency");
+    expect(form.last14).toHaveProperty("shootingEfficiency");
     const line = body.players[0].line as { stats: Json };
     expect(Object.keys(line.stats)).toHaveLength(table.settings.categories.length);
   });

@@ -68,7 +68,7 @@ interface Body {
   readonly players: TradedRow[];
   readonly season: Comparison;
   readonly last14: Comparison;
-  readonly rosterSpots: Record<"mine" | "theirs", { likelyDrops: { playerKey: string }[] }>;
+  readonly rosterSpots: Record<"mine" | "theirs", object>;
 }
 
 /** Two of the user's players for one of theirs. */
@@ -222,17 +222,13 @@ describe("what never changes the numbers", () => {
 });
 
 describe("roster spots", () => {
-  it("names the three weakest of a team over its limit, players in an IL slot aside", async () => {
+  it("counts how many a team is over its limit and names nobody to drop, players in an IL slot aside", async () => {
     const { rosterSpots } = await ask();
     expect(rosterSpots).toMatchObject({
-      mine: { limit: 4, playersAfter: 1, overBy: 0, likelyDrops: [] },
+      mine: { limit: 4, playersAfter: 1, overBy: 0 },
       theirs: { limit: 4, playersAfter: 5, overBy: 1 },
     });
-    expect(rosterSpots.theirs.likelyDrops.map((player) => player.playerKey)).toEqual([
-      P(6),
-      P(2),
-      P(4),
-    ]);
+    expect(rosterSpots.theirs).not.toHaveProperty("likelyDrops");
   });
 
   it("counts a player who comes from an IL slot, and isn't checked with a slot the app doesn't know", async () => {
@@ -245,7 +241,6 @@ describe("roster spots", () => {
       status: "not-checked",
       limit: null,
       overBy: null,
-      likelyDrops: [],
     });
   });
 });

@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 9;
+export const REPORT_WRITING_RULES_VERSION = 10;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -75,12 +75,12 @@ const PLAYER_SECTIONS: readonly ReportSectionRules[] = [
     heading: "1. My players",
     rules: [
       "Only players who played on the date covered, all in one table: minutes, every category, why the minutes or numbers look that way, temporary or trend, and the call (sell high, hold or drop). Keep those last three to a few words each.",
-      "Below the table, write one to three sentences on each player who needs a decision: a call other than hold, a call against a signal, a trend, a role change, or news that affects the call. Cover the rest together in one or two sentences.",
+      "Below the table, write one to three sentences on each player who needs a decision: a call other than hold, a trend, a role change, or news that affects the call. Cover the rest together in one or two sentences.",
       "It is a trend only when the minutes-trend check answers yes. A verified one-night cause without a trend is temporary. Otherwise write that no trend is found.",
       "Foul trouble is weak evidence even when its check answers yes: give the fouls and minutes, and don't call them proof.",
-      "The sell-high signal is evidence, not a decision, and nothing judges a drop. Make the call yourself, name the numbers behind it, weigh keeper value, and say so when you go against the signal.",
+      "Nothing in the tool judges whom to sell high, hold or drop. Make the call yourself: compare form.last14 with form.season in minutes, every category and shootingEfficiency (points per shooting attempt), name the numbers behind it and weigh keeper value.",
       "Whether they started the NBA game is startedGame; starting is only the fantasy lineup slot. If they were on the fantasy bench, say their numbers didn't count.",
-      "In sellHigh, wellAbove and wellBelow are the ids of categories where the last 14 days beat or trail the season. Players in notPlayed belong in section 3 if they are injured.",
+      "Players in notPlayed belong in section 3 if they are injured.",
     ],
   },
   {

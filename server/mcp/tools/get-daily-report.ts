@@ -118,14 +118,14 @@ export const getDailyReportTool = defineTool({
     "whether that day counts in the current matchup. status is ready, or says why there is no " +
     "report, with a message. players are those on the roster that day who played: line " +
     "(minutes, every league category, fouls, whether they started the NBA game), form (season " +
-    "and the last 14 days to reportDate) and findings. starting is the fantasy slot that day, " +
+    "and the last 14 days to reportDate, with shootingEfficiency, points per shooting attempt) and findings. starting is the fantasy slot that day, " +
     "not the NBA game. notPlayed lists the rest with why; injury is Yahoo's tag today. " +
     "Findings are fixed rules, each with the numbers behind it (null is unknown): blowout, " +
-    "foulTrouble (weak evidence), roleChange, minutesTrend (3 straight close games) and " +
-    "sellHigh answer yes, no or not-checked; cause lists what explains a change in minutes, or " +
+    "foulTrouble (weak evidence), roleChange and minutesTrend (3 straight close games) " +
+    "answer yes, no or not-checked; cause lists what explains a change in minutes, or " +
     "no-verified-cause, and what couldn't be checked; a roleChange yes is a cause only when " +
     "minutes were well off normal. not-checked means unknown, never no. " +
-    "sellHigh is evidence, not advice: the final call is yours. " +
+    "None says whom to sell, hold or drop: that call is yours. " +
     "rotations covers each NBA team's latest game up to reportDate, free agents included: only " +
     "players with a minutes trend or a change between starting and the bench are listed, a " +
     "finding left out was a measured no, no injury means no tag, and trendTeammateOut and " +
