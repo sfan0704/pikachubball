@@ -194,7 +194,7 @@ export function buildPlayersReport(overrides: Partial<PlayersReady> = {}): Playe
         shooting14: 1.21,
         unusual: { "5": [0.184, 1], "12": [12.9, 1] },
       }),
-      of(11105, "Emery Knoll", { minutes: 24 }),
+      of(11105, "Emery Knoll", { minutes: 23, unusual: { "2": [-8.4, 1] } }),
       of(11106, "Finley Knoll", { unusual: null }),
       of(11109, "Indigo Knoll"),
     ],

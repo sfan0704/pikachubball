@@ -79,11 +79,12 @@ describe("a player's findings in words", () => {
     expect(role(true)).toEqual(["5 fouls", "starting"]);
   });
 
-  it("says unexplained only from 4 minutes off normal, when nothing else was found", () => {
-    expect(causes({ minutes: 28 })).toEqual([]);
-    expect(causes({ minutes: 27 })).toEqual(["unexplained"]);
-    expect(causes({ minutes: 35, shooting14: 1.2 })).toEqual(["hot 14 days"]);
-    expect(causes({ minutes: null })).toEqual([]);
+  it("says unexplained only when the MIN cell is unusual and nothing else was found", () => {
+    const unusual = { "2": [-8.4, 1] } as const;
+    expect(causes({ unusual })).toEqual(["unexplained"]);
+    expect(causes({ unusual, shooting14: 1.2 })).toEqual(["hot 14 days"]);
+    expect(causes({ minutes: 26 })).toEqual([]);
+    expect(causes({ minutes: 26, unusual: null })).toEqual([]);
   });
 
   it("names the game, with the score once it is known", () => {

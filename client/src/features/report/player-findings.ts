@@ -4,7 +4,7 @@
  * shared/domain; this only puts their answers and numbers into words.
  */
 import type { ReportedPlayer } from "@shared/api/daily-report";
-import { isShootingHot, REPORT_CUTOFFS } from "@shared/domain";
+import { isShootingHot, MINUTES_STAT_ID, REPORT_CUTOFFS } from "@shared/domain";
 import { countText, isUnchecked, minutesText, usualMinutesText } from "./report-text";
 
 type Findings = ReportedPlayer["findings"];
@@ -30,13 +30,9 @@ function minutesCause(
   }
 }
 
-/** Whether the minutes were far from normal and no check explains them. */
-function isUnexplained({ line, findings }: ReportedPlayer): boolean {
-  const minutes = line.minutes.value;
-  const normal = findings.blowout.numbers.normalMinutes;
-  return (
-    minutes !== null && normal !== null && Math.abs(minutes - normal) >= REPORT_CUTOFFS.shortMinutes
-  );
+/** Whether the minutes themselves were unusual, as the MIN cell shows them. */
+function hadUnusualMinutes({ night }: ReportedPlayer): boolean {
+  return (night?.stats[MINUTES_STAT_ID]?.shade ?? 0) > 0;
 }
 
 /** Whether the player shoots well above their season over the last 14 days; null when it can't be told. */
@@ -56,7 +52,7 @@ export function gameCauses(player: ReportedPlayer): GameCause[] {
   if (hotShooting(player) === true) {
     causes.push(plain("hot 14 days"));
   }
-  return causes.length === 0 && isUnexplained(player) ? [plain("unexplained")] : causes;
+  return causes.length === 0 && hadUnusualMinutes(player) ? [plain("unexplained")] : causes;
 }
 
 /** One line of "What was checked". */

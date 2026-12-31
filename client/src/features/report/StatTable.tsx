@@ -76,6 +76,18 @@ function ColumnHeading({
   );
 }
 
+function GroupHeading({ span, children }: { span: number; children: ReactNode }) {
+  return (
+    <tr>
+      <th scope="rowgroup" colSpan={span} className="border-t pb-1 pt-2.5 text-left">
+        <span className="sticky left-0 inline-flex items-baseline gap-2 pl-2 md:pl-0">
+          {children}
+        </span>
+      </th>
+    </tr>
+  );
+}
+
 function Row({
   row,
   firstHidden,
@@ -166,17 +178,7 @@ export function StatTable({
         {groups.map(({ key, heading, rows }) => (
           <tbody key={key}>
             {heading !== undefined && (
-              <tr>
-                <th
-                  scope="rowgroup"
-                  colSpan={columns.length + 1}
-                  className="border-t pb-1 pt-2.5 text-left"
-                >
-                  <span className="sticky left-0 inline-flex items-baseline gap-2 pl-2 md:pl-0">
-                    {heading}
-                  </span>
-                </th>
-              </tr>
+              <GroupHeading span={columns.length + 1}>{heading}</GroupHeading>
             )}
             {rows.map((row) => (
               <Row key={row.key} row={row} firstHidden={firstHidden} onMore={showMore} />
