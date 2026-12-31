@@ -19,8 +19,9 @@ import { headToHead, teamsIn } from "../matchup-summary";
 import { findingFact, workedOutFact, yahooFact, type ReportSection } from "../report-section";
 import { knownSetting } from "../tool-values";
 import { datesLeft, openDays, rosterToday } from "./report-actions-lineup";
-import { pickupsOut } from "./report-actions-pickups";
+import { pickupsOut, scalesOf } from "./report-actions-pickups";
 import { readActions, type ActionsRead, type PlayerPeriods } from "./report-actions-reads";
+import { swapsOut } from "./report-actions-swaps";
 import { playerDays } from "./team-day-players";
 
 /** One team's counted totals this week, and the pace of the starters it has now. */
@@ -42,19 +43,30 @@ function paceOf(
   };
 }
 
-/** Each category's in-play check; null without an opponent. */
-function inPlayChecks(
+/** Both teams at their pace; null without an opponent. */
+function pacesOf(
   read: ActionsRead,
   { mine, theirs }: { mine?: TeamRow; theirs?: TeamRow },
   categories: readonly LeagueCategory[]
+): { readonly me: TeamPace; readonly them: TeamPace } | null {
+  return mine === undefined || theirs === undefined
+    ? null
+    : { me: paceOf(read, 0, mine, categories), them: paceOf(read, 1, theirs, categories) };
+}
+
+/** Each category's in-play check; null without an opponent. */
+function inPlayChecks(
+  paces: ReturnType<typeof pacesOf>,
+  categories: readonly LeagueCategory[]
 ): ReadonlyMap<string, Check<CategoryInPlayNumbers>> | null {
-  if (mine === undefined || theirs === undefined) {
-    return null;
-  }
-  const [me, them] = [paceOf(read, 0, mine, categories), paceOf(read, 1, theirs, categories)];
-  return new Map(
-    categories.map((category) => [category.statId, categoryInPlayCheck(category, me, them)])
-  );
+  return paces === null
+    ? null
+    : new Map(
+        categories.map((category) => [
+          category.statId,
+          categoryInPlayCheck(category, paces.me, paces.them),
+        ])
+      );
 }
 
 /** The matchup's score and what can still change in it; no opponent means no checks and no adds of theirs. */
@@ -127,6 +139,7 @@ function dataOf(read: ActionsRead, { mine, theirs }: ReturnType<typeof teamsIn>)
     today: read.today,
     teams: [mine, theirs],
     rosterSlots: rules.rosterSlots,
+    addsCountSameDay: rules.addsCountSameDay,
     caps: [rules.weeklyAddCap, rules.seasonAddCap],
     moves: rules.teams.filter(({ teamKey }) => [mine?.teamKey, theirs?.teamKey].includes(teamKey)),
     days: week.ranges.map(({ days }) => days),
@@ -147,11 +160,14 @@ export const actionsSection: ReportSection = async (request, context) => {
   const read = await readActions(context, { leagueKey, reportDate }, teamKeys);
   const roster = rosterToday(read, 0);
   const days = openDays(read, roster);
-  const inPlay = inPlayChecks(read, teams, categories);
+  const paces = pacesOf(read, teams, categories);
+  const inPlay = inPlayChecks(paces, categories);
   // Not checked doesn't mean decided, so only a measured "no" takes a category out.
   const categoriesInPlay = new Set(
     categories.map(({ statId }) => statId).filter((statId) => inPlay?.get(statId)?.result !== "no")
   );
+  const scales = scalesOf(read, categories);
+  const inputs = { read, categories, punts, categoriesInPlay, days, scales };
   return {
     fetchedAt: read.fetchedAt,
     data: dataOf(read, teams),
@@ -164,7 +180,8 @@ export const actionsSection: ReportSection = async (request, context) => {
         { weekEnds: read.week.week.end, days }
       ),
       pool: poolOut(leagueKey, read),
-      ...pickupsOut({ read, categories, punts, categoriesInPlay, days }, roster),
+      ...pickupsOut(inputs, roster),
+      ...swapsOut(inputs, { teamKey, leagueKey, roster, pace: paces?.me ?? null }),
     },
   };
 };

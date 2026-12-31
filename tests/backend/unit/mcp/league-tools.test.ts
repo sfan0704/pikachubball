@@ -213,6 +213,7 @@ describe("get_league_rules", () => {
     weeklyAddCap: 4,
     waivers: { type: "R", days: 2, usesFaab: false },
     tradeDeadline: null,
+    addsCountSameDay: true,
     tradeReview: { by: "vote", days: 2 },
     playoffStartWeek: 19,
     playoffTeams: 6,

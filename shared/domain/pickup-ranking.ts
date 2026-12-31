@@ -238,6 +238,24 @@ export function playerScore(
   );
 }
 
+/**
+ * What one more game from the player adds this week: the mean of their stream
+ * scores in the categories in play that aren't punted. Null when a counted
+ * category is unknown or none counts. Streams rank by it times games, and the
+ * report's swap comparison uses it too.
+ */
+export function oneGameScore(
+  pool: ScoringPool,
+  period: PeriodTotals,
+  punts: ReadonlySet<string>,
+  categoriesInPlay: ReadonlySet<string>
+): number | null {
+  return meanScore(
+    streamScores(pool, period),
+    countedIn(pool, (statId) => categoriesInPlay.has(statId) && !punts.has(statId))
+  );
+}
+
 type Placing<Row extends RankedPlayer> = Omit<Row, "rank"> | UnrankedPlayer;
 
 function isUnranked(placing: object): placing is UnrankedPlayer {
@@ -332,7 +350,7 @@ export function rankStreams(
         return { playerKey, reason, missingCategories: [] };
       }
       const categoryScores = streamScores(pool, player.period);
-      const oneGame = meanScore(categoryScores, counted);
+      const oneGame = oneGameScore(pool, player.period, punts, categoriesInPlay);
       return oneGame === null
         ? withoutScore(player, categoryScores, counted)
         : { playerKey, score: rounded(oneGame * games), games, categoryScores };
