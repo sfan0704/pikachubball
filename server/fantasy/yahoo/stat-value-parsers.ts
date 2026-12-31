@@ -142,9 +142,9 @@ const isZero = (value: CountValue) => value.kind === "value" && value.value === 
 
 /**
  * Yahoo shows `-` on a date without a team game, so numbers mean the team
- * played. GP says whether the player did; without it, nothing but zeros
- * (minutes aside) on such a date means they sat it out. That is "did not
- * play", not a line of zeros.
+ * played. GP says whether the player did; without it, minutes above zero do
+ * (a short appearance can leave every other stat at zero). With neither,
+ * nothing but zeros means they sat it out: "did not play", not a line of zeros.
  */
 function satOut(gamesPlayed: unknown, stats: Readonly<Record<string, CountValue>>): boolean {
   if (gamesPlayed !== undefined) {
@@ -152,6 +152,10 @@ function satOut(gamesPlayed: unknown, stats: Readonly<Record<string, CountValue>
     if (parsed.success && parsed.data.kind === "value") {
       return isZero(parsed.data);
     }
+  }
+  const minutes = stats[MINUTES_STAT_ID];
+  if (minutes?.kind === "value" && minutes.value > 0) {
+    return false;
   }
   const scoring = Object.entries(stats).filter(([statId]) => statId !== MINUTES_STAT_ID);
   return scoring.length > 0 && scoring.every(([, value]) => isZero(value));

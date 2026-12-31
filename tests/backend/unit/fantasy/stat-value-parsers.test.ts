@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { lineOf, measured, missing, missingLine, statOf } from "../../../../shared/domain";
+import {
+  appearance,
+  lineOf,
+  measured,
+  missing,
+  missingLine,
+  statOf,
+} from "../../../../shared/domain";
 import {
   yahooCountValue,
   yahooDateLine,
@@ -141,6 +148,39 @@ describe("Yahoo date line", () => {
     });
 
     expect(yahooDateLine.parse(line)).toEqual(missingLine("didNotPlay"));
+  });
+
+  const NO_STATS = {
+    ...Object.fromEntries(Object.keys(PLAYED).map((id) => [id, "0"])),
+    "9004003": "0/0",
+    "9007006": "0/0",
+    "5": "-",
+    "8": "-",
+  };
+
+  it.each(["2", "0:41"])(
+    "reads %s minutes with no other stats as played, with zeros",
+    (minutes) => {
+      const line = yahooDateLine.parse(stats({ ...NO_STATS, "2": minutes }));
+
+      expect(appearance(line)).toBe("played");
+      expect(["3", "4", "12", "15"].map((id) => statOf(line, id))).toEqual(
+        Array(4).fill(measured(0))
+      );
+    }
+  );
+
+  it.each(["0", "0:00"])("reads %s minutes with no other stats as did not play", (minutes) => {
+    const line = yahooDateLine.parse(stats({ ...NO_STATS, "2": minutes }));
+
+    expect(line).toEqual(missingLine("didNotPlay"));
+  });
+
+  it("believes GP over the other stats, as in the fouls and starts call", () => {
+    const withGp = (gp: string) => yahooDateLine.parse(stats({ ...NO_STATS, "0": gp, "2": "0" }));
+
+    expect(statOf(withGp("1"), "12")).toEqual(measured(0));
+    expect(withGp("0")).toEqual(missingLine("didNotPlay"));
   });
 
   it("reads GP 0 as did not play", () => {

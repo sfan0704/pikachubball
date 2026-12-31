@@ -83,16 +83,28 @@ export function appearance(line: StatLine): Appearance {
   return values.every((value) => value.kind === first) ? first : "unavailable";
 }
 
+/** A game as the player's game log has it: its state and the player's line in it. */
+interface GameLogLine {
+  readonly state: GameState;
+  readonly line: StatLine;
+}
+
 /**
  * A date line read together with the player's game that date. Yahoo's date
  * stats mark every stat `-` before tip-off, the same mark as a day with no
  * game, so a no-game line on a date whose game is scheduled or live is a game
- * still to come. With no game known (game logs loading or failed) the line is
- * kept as Yahoo sent it.
+ * still to come. They also leave minutes out, so a short appearance with no
+ * stats looks like a game sat out; the game log has the minutes, so when it
+ * says the player played, its line is used. With no game known (game logs
+ * loading or failed) the line is kept as Yahoo sent it.
  */
-export function lineWithGame(line: StatLine, game: GameState | null | undefined): StatLine {
-  const gameAhead = game?.kind === "scheduled" || game?.kind === "live";
-  return gameAhead && appearance(line) === "noGame" ? missingLine("notYetPlayed") : line;
+export function lineWithGame(line: StatLine, game: GameLogLine | null | undefined): StatLine {
+  const shown = appearance(line);
+  if (shown === "didNotPlay" && game && appearance(game.line) === "played") {
+    return game.line;
+  }
+  const gameAhead = game?.state.kind === "scheduled" || game?.state.kind === "live";
+  return gameAhead && shown === "noGame" ? missingLine("notYetPlayed") : line;
 }
 
 /** Which missing kind a sum of missing values reads as: a sat-out game outranks one still to come. */

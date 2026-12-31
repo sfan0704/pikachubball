@@ -3,7 +3,6 @@
  * and the last days' totals can all be taken without asking Yahoo again.
  */
 import { MAX_PLAYERS_PER_REQUEST, type GameLogsResponse } from "../../shared/api/daily-stats";
-import type { NbaGame } from "../../shared/api/daily-stats-values";
 import { getGameLogs, type DailyStatsAccess } from "../services/daily-stats-service";
 
 /** Each player's game log, by player key, and when the logs were read. */
@@ -12,10 +11,13 @@ export interface GameLogsRead {
   readonly byPlayer: ReadonlyMap<string, GameLogsResponse["players"][number]>;
 }
 
+/** One game of a player's log, with their minutes and line in it. */
+type LoggedGame = GameLogsResponse["players"][number]["games"][number];
+
 /** Each player's game on a date (null for none), and when the game logs were read. */
 export interface GamesOnDate {
   readonly fetchedAt: readonly string[];
-  readonly byPlayer: ReadonlyMap<string, NbaGame | null>;
+  readonly byPlayer: ReadonlyMap<string, LoggedGame | null>;
 }
 
 /** The listed players' game logs, read in requests of at most 50 players. */
