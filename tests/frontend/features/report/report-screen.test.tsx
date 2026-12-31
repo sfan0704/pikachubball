@@ -410,6 +410,12 @@ describe("Analytics, last night", () => {
     const [row] = within(await screen.findByTestId("last-night-mine")).getAllByRole("listitem");
     expect(row).toHaveTextContent(/— min$/);
     expect(await card("Team 8, your opponent")).toHaveTextContent("Nobody had a game.");
+
+    await userEvent.setup().click(within(row).getByRole("button", { name: "Blake Knoll" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Blake Knoll" }));
+    expect(sheet.getByRole("row", { name: /^MIN/ })).toHaveTextContent("MIN—32.130.8");
+    expect(sheet.getByRole("row", { name: /^FG%/ })).toHaveTextContent("FG%—.490.472");
+    expect(sheet.getByTestId("report-checks")).toHaveTextContent("The final score is missing");
   });
 
   it("keeps the rest of the page when only the opponent can't be read", async () => {
