@@ -75,7 +75,10 @@ export function buildReportedPlayer(
     line: {
       game: { opponent: "UTA", home: id % 2 === 0, result: "W", score: "112-106" },
       minutes: { value: minutes },
-      stats: { ...line, "5": { ...line["5"], numerator: 7, denominator: 14 } },
+      stats: {
+        ...line,
+        "5": { ...line["5"], numerator: Math.round((line["5"]?.value ?? 0) * 20), denominator: 20 },
+      },
     },
     form: {
       season: {
@@ -141,7 +144,7 @@ export function buildPlayersReport(overrides: Partial<PlayersReady> = {}): Playe
         findings: BLOWOUT,
         game: [0.3, 1, 0, 8, 4, 2, 0, 0, 3],
       }),
-      of(11104, "Devon Knoll", { findings: SELL_HIGH, game: [0.61, 0.9, 4, 31, 6, 5, 3, 1, 1] }),
+      of(11104, "Devon Knoll", { findings: SELL_HIGH, game: [0.6, 0.9, 4, 31, 6, 5, 3, 1, 1] }),
       of(11105, "Emery Knoll", { minutes: 24 }),
       of(11106, "Finley Knoll"),
     ],

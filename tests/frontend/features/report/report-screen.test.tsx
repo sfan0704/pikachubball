@@ -342,7 +342,7 @@ describe("Report, players", () => {
 
     const sheet = within(await screen.findByRole("dialog", { name: "Casey Knoll" }));
     expect(sheet.getByTestId("report-form")).toHaveTextContent("Last 14 days6 GP");
-    expect(sheet.getByRole("row", { name: /^FG%/ })).toHaveTextContent("FG%.300 7/14.490.472");
+    expect(sheet.getByRole("row", { name: /^FG%/ })).toHaveTextContent("FG%.300 6/20.490.472");
     expect(sheet.getByRole("row", { name: /^MIN/ })).toHaveTextContent("MIN2132.130.8");
     expect(sheet.getByTestId("report-checks")).toHaveTextContent("BlowoutYes27-point game");
     expect(sheet.getByTestId("report-checks")).toHaveTextContent("TeammatesNot checked");
