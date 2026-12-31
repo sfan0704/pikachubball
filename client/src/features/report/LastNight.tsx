@@ -5,37 +5,59 @@ import type {
   ReportedPlayer,
 } from "@shared/api/daily-report";
 import { InjuryTag } from "@/features/daily-stats/InjuryTag";
+import { cn } from "@/lib/utils";
 import { teamNight } from "./last-night";
 import { NAME_BUTTON } from "./name-button";
 import { ReportCard, ReportHeading } from "./ReportCard";
-import { minutesText, usualMinutesText } from "./report-text";
+import type { Fact } from "./player-findings";
 
 const ROW = "flex min-w-0 items-center gap-x-2 py-2 text-xs";
 
-/** "Casey Knoll · Blowout · 21 min, normally 32": one line; the name opens the rest. */
+/** Good and bad nights as Players colors them against the season average. */
+const TONE = {
+  better: "text-[#15803D] dark:text-green-400",
+  worse: "text-[#DC2626] dark:text-red-400",
+} as const;
+
+/** "31 PTS, normally 17.4": the fact, then the numbers behind it. */
+function FactLine({ fact }: { fact: Fact }) {
+  return (
+    <li>
+      <b className={cn("font-semibold", fact.tone === null ? "text-foreground" : TONE[fact.tone])}>
+        {fact.label}
+      </b>
+      {fact.tone === null ? " · " : ", "}
+      {fact.detail}
+    </li>
+  );
+}
+
+/** A player who stands out, beside a line for each reason; the name opens the rest. */
 function NotedLine({
   player,
-  tags,
+  facts,
   onOpen,
 }: {
   player: ReportedPlayer;
-  tags: readonly string[];
+  facts: readonly Fact[];
   onOpen: (player: ReportedPlayer) => void;
 }) {
-  const normal = player.findings.blowout.numbers.normalMinutes;
   return (
-    <li className={ROW}>
-      <button type="button" className={NAME_BUTTON} onClick={() => onOpen(player)}>
-        {player.name}
-      </button>
-      <InjuryTag player={{ playerKey: player.playerKey, injuryToday: player.injury.tag }} compact />
-      <span className="min-w-0 flex-1 font-semibold">{tags.join(" · ")}</span>
-      <span className="shrink-0 text-muted-foreground">
-        <b className="font-semibold text-foreground">
-          {minutesText(player.line.minutes.value)} min
-        </b>
-        {normal !== null && `, normally ${usualMinutesText(normal)}`}
+    <li className="flex min-w-0 items-start justify-between gap-x-3 py-2 text-xs">
+      <span className="flex min-w-0 max-w-[45%] items-center gap-x-2">
+        <button type="button" className={NAME_BUTTON} onClick={() => onOpen(player)}>
+          {player.name}
+        </button>
+        <InjuryTag
+          player={{ playerKey: player.playerKey, injuryToday: player.injury.tag }}
+          compact
+        />
       </span>
+      <ul className="min-w-0 space-y-1 pt-0.5 text-right text-muted-foreground">
+        {facts.map((fact) => (
+          <FactLine key={fact.label} fact={fact} />
+        ))}
+      </ul>
     </li>
   );
 }
@@ -69,8 +91,8 @@ export function TeamNightCard({ title, report, testId, onOpenPlayer }: TeamNight
       <ReportHeading>{title}</ReportHeading>
       {listed && (
         <ul className="mt-1 divide-y" data-testid={testId}>
-          {noted.map(({ player, tags }) => (
-            <NotedLine key={player.playerKey} player={player} tags={tags} onOpen={onOpenPlayer} />
+          {noted.map(({ player, facts }) => (
+            <NotedLine key={player.playerKey} player={player} facts={facts} onOpen={onOpenPlayer} />
           ))}
           {missed.map((player) => (
             <MissedLine key={player.playerKey} player={player} />

@@ -115,12 +115,18 @@ const RESULT_TEXT: Readonly<Record<CheckLine["result"], string>> = {
 };
 
 /** Every check with its answer and the numbers behind it. */
-function Checks({ player }: { player: ReportedPlayer }) {
+function Checks({
+  player,
+  categories,
+}: {
+  player: ReportedPlayer;
+  categories: readonly LeagueCategory[];
+}) {
   return (
     <section className="space-y-1">
       <ReportHeading>What was checked</ReportHeading>
       <ul className="text-xs leading-snug" data-testid="report-checks">
-        {checkLines(player).map(({ label, result, detail }) => (
+        {checkLines(player, categories).map(({ label, result, detail }) => (
           <li key={label} className="grid grid-cols-[6rem_5rem_minmax(0,1fr)] gap-2 border-t py-2">
             <span className="font-semibold">{label}</span>
             <span
@@ -166,7 +172,7 @@ export function ReportPlayerDetails({
         )}
       </header>
       <FormTable player={player} reportDate={reportDate} categories={categories} />
-      <Checks player={player} />
+      <Checks player={player} categories={categories} />
     </div>
   );
 }

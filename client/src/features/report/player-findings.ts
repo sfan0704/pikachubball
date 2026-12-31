@@ -4,8 +4,15 @@
  * only puts their answers and numbers into words.
  */
 import type { ReportedPlayer } from "@shared/api/daily-report";
-import { REPORT_CUTOFFS } from "@shared/domain";
-import { countText, isUnchecked, minutesText, usualMinutesText } from "./report-text";
+import {
+  REPORT_CUTOFFS,
+  statNight,
+  type LeagueCategory,
+  type StandoutStat,
+  type StatNight,
+} from "@shared/domain";
+import { averageValueText, cardValueText, categoryLabel } from "@/features/league/categories";
+import { countText, isUnchecked, listText, minutesText, usualMinutesText } from "./report-text";
 
 type Findings = ReportedPlayer["findings"];
 
@@ -18,7 +25,7 @@ function gameTags({ blowout, foulTrouble, roleChange }: Findings): string[] {
         : "Now off the bench"
       : null,
     blowout.result === "yes" ? "Blowout" : null,
-    foulTrouble.result === "yes" ? "Foul trouble" : null,
+    foulTrouble.result === "yes" ? countText(foulTrouble.numbers.fouls ?? 0, "foul") : null,
   ].filter((tag) => tag !== null);
 }
 
@@ -34,15 +41,84 @@ function isUnexplained({ line, findings }: ReportedPlayer): boolean {
   );
 }
 
-/** What stands out about a player, in a word or two each: what was different about the game, then the trends. Empty when nothing does. */
-export function findingTags(player: ReportedPlayer): string[] {
-  const { minutesTrend, sellHigh } = player.findings;
+/** One thing that stands out about a player, with the numbers behind it. */
+export interface Fact {
+  /** What it is: "Blowout", or the stat itself, "31 PTS". */
+  readonly label: string;
+  readonly detail: string;
+  /** Whether a stat was good or bad for the player; null for everything else. */
+  readonly tone: StandoutStat["tone"] | null;
+}
+
+/** The most stats one line shows, so a wild night stays short. */
+const MOST_STATS = 2;
+
+/** "31 PTS", "3/20 FG". */
+function gameStatText({ category, game }: StandoutStat): string {
+  const label = categoryLabel(category);
+  return game.numerator === undefined || game.denominator === undefined
+    ? `${cardValueText(category, game.value)} ${label}`
+    : `${game.numerator}/${game.denominator} ${label.replace("%", "")}`;
+}
+
+/** The game's stats against the player's season. */
+export function playerStatNight(
+  player: ReportedPlayer,
+  categories: readonly LeagueCategory[]
+): StatNight {
+  return statNight(categories, player.line.stats, player.form.season.averages);
+}
+
+function statFacts(player: ReportedPlayer, categories: readonly LeagueCategory[]): Fact[] {
+  return playerStatNight(player, categories)
+    .standouts.slice(0, MOST_STATS)
+    .map((stat) => ({
+      label: gameStatText(stat),
+      detail: `normally ${averageValueText(stat.category, stat.average)}`,
+      tone: stat.tone,
+    }));
+}
+
+/** The labels about playing time, on one line with the minutes they are about. */
+function minutesFact(player: ReportedPlayer): Fact | null {
+  const { minutesTrend, blowout } = player.findings;
   const { direction } = minutesTrend.numbers;
-  const game = gameTags(player.findings);
   const trend = minutesTrend.result === "yes" && direction !== null ? [`Minutes ${direction}`] : [];
-  const form = sellHigh.result === "yes" ? ["Hot shooting"] : [];
-  const tags = [...game, ...trend];
-  return [...(tags.length === 0 && isUnexplained(player) ? ["No cause found"] : tags), ...form];
+  const found = [...gameTags(player.findings), ...trend];
+  const labels = found.length === 0 && isUnexplained(player) ? ["No cause found"] : found;
+  if (labels.length === 0) {
+    return null;
+  }
+  const normal = blowout.numbers.normalMinutes;
+  const usual = normal === null ? "" : `, normally ${usualMinutesText(normal)}`;
+  return {
+    label: labels.join(" · "),
+    detail: `${minutesText(player.line.minutes.value)} min${usual}`,
+    tone: null,
+  };
+}
+
+function shootingFact(
+  { findings: { sellHigh } }: ReportedPlayer,
+  categories: readonly LeagueCategory[]
+): Fact | null {
+  const up = categories.filter(({ statId }) => sellHigh.numbers.wellAbove.includes(statId));
+  return sellHigh.result === "yes"
+    ? {
+        label: "Hot shooting",
+        detail: `${listText(up.map(categoryLabel))} up in 14 days`,
+        tone: null,
+      }
+    : null;
+}
+
+/** What stands out about a player: the game's stats, then playing time, then form. Empty when nothing does. */
+export function playerFacts(player: ReportedPlayer, categories: readonly LeagueCategory[]): Fact[] {
+  return [
+    ...statFacts(player, categories),
+    minutesFact(player),
+    shootingFact(player, categories),
+  ].filter((fact) => fact !== null);
 }
 
 /** One line of "What was checked". */
@@ -114,10 +190,25 @@ function sellHighDetail(check: Findings["sellHigh"]): string {
   return `${countText(wellAbove.length, "category", "categories")} up, ${wellBelow.length} down in 14 days`;
 }
 
+function statNightLine(player: ReportedPlayer, categories: readonly LeagueCategory[]): CheckLine {
+  const label = "Stat night";
+  const { standouts, complete } = playerStatNight(player, categories);
+  if (standouts.length > 0) {
+    return { label, result: "yes", detail: standouts.map(gameStatText).join(", ") };
+  }
+  return complete
+    ? { label, result: "no", detail: "No stat far from the season average" }
+    : { label, result: "not-checked", detail: "Some of the numbers are missing" };
+}
+
 /** Everything the report checks about a player, each with its answer and the numbers behind it. */
-export function checkLines({ findings }: ReportedPlayer): CheckLine[] {
-  const { blowout, foulTrouble, roleChange, minutesTrend, sellHigh } = findings;
+export function checkLines(
+  player: ReportedPlayer,
+  categories: readonly LeagueCategory[]
+): CheckLine[] {
+  const { blowout, foulTrouble, roleChange, minutesTrend, sellHigh } = player.findings;
   return [
+    statNightLine(player, categories),
     { label: "Blowout", result: blowout.result, detail: blowoutDetail(blowout) },
     { label: "Foul trouble", result: foulTrouble.result, detail: foulDetail(foulTrouble) },
     { label: "Role change", result: roleChange.result, detail: roleDetail(roleChange) },

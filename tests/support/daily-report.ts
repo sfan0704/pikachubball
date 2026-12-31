@@ -66,6 +66,10 @@ export function buildReportedPlayer(
 ): ReportedPlayer {
   const shown = categories ?? STANDARD_CATEGORIES;
   const line = values(game ?? [0.5, 0.75, 2, 21, 7, 3, 1, 1, 2], shown);
+  const attempts = (statId: string, denominator: number) => {
+    const value = line[statId]?.value ?? 0;
+    return { [statId]: { value, numerator: Math.round(value * denominator), denominator } };
+  };
   return {
     playerKey: `466.p.${id}`,
     name,
@@ -77,7 +81,8 @@ export function buildReportedPlayer(
       minutes: { value: minutes },
       stats: {
         ...line,
-        "5": { ...line["5"], numerator: Math.round((line["5"]?.value ?? 0) * 20), denominator: 20 },
+        ...attempts("5", 20),
+        ...attempts("8", 4),
       },
     },
     form: {
@@ -146,7 +151,8 @@ export function buildPlayersReport(overrides: Partial<PlayersReady> = {}): Playe
       }),
       of(11104, "Devon Knoll", { findings: SELL_HIGH, game: [0.6, 0.9, 4, 31, 6, 5, 3, 1, 1] }),
       of(11105, "Emery Knoll", { minutes: 24 }),
-      of(11106, "Finley Knoll"),
+      of(11106, "Finley Knoll", { game: [0.15, 0.75, 1, 9, 6, 4, 1, 4, 2] }),
+      of(11109, "Indigo Knoll"),
     ],
     notPlayed: [
       {
