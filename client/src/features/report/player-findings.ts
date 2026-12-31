@@ -9,8 +9,8 @@ import { countText, isUnchecked, minutesText, usualMinutesText } from "./report-
 
 type Findings = ReportedPlayer["findings"];
 
-/** What the checks found behind a change in minutes. */
-function causeTags({ blowout, foulTrouble, roleChange }: Findings): string[] {
+/** What was different about the game. A role change is a fact here, not the reason for the minutes: it can come with normal ones. */
+function gameTags({ blowout, foulTrouble, roleChange }: Findings): string[] {
   return [
     roleChange.result === "yes"
       ? roleChange.numbers.started
@@ -34,14 +34,14 @@ function isUnexplained({ line, findings }: ReportedPlayer): boolean {
   );
 }
 
-/** What stands out about a player, in a word or two each: the game's causes, then the trends. Empty when nothing does. */
+/** What stands out about a player, in a word or two each: what was different about the game, then the trends. Empty when nothing does. */
 export function findingTags(player: ReportedPlayer): string[] {
   const { minutesTrend, sellHigh } = player.findings;
   const { direction } = minutesTrend.numbers;
-  const causes = causeTags(player.findings);
+  const game = gameTags(player.findings);
   const trend = minutesTrend.result === "yes" && direction !== null ? [`Minutes ${direction}`] : [];
   const form = sellHigh.result === "yes" ? ["Hot shooting"] : [];
-  const tags = [...causes, ...trend];
+  const tags = [...game, ...trend];
   return [...(tags.length === 0 && isUnexplained(player) ? ["No cause found"] : tags), ...form];
 }
 
