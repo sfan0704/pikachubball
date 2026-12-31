@@ -122,6 +122,13 @@ function draftTypeOf(settings: RulesSettings): LeagueRules["draftType"] {
 }
 
 /**
+ * Yahoo's lineup deadline code for "each player locks at their own tip-off".
+ * Adds made during the day started that same day in both recorded leagues with
+ * it (FAN-235); what other codes do to an add isn't known.
+ */
+const INTRADAY = "intraday";
+
+/**
  * The league's rules and every team's moves from a
  * `/league/{key};out=settings,standings` response, the same call as the season
  * table: categories, roster slots, add caps, waivers, trade deadline and
@@ -130,7 +137,7 @@ function draftTypeOf(settings: RulesSettings): LeagueRules["draftType"] {
 export function parseLeagueRules(response: unknown, fetchedAt: string): LeagueRules {
   // The season table checks the league and reads its categories the same way every screen does.
   const table = parseSeasonTable(response, fetchedAt);
-  const { sections } = readLeague(response);
+  const { meta, sections } = readLeague(response);
   const [settings] = parseYahoo(rulesSettingsSchema, leagueSection(sections, "settings"));
   const [standings] = parseYahoo(movesStandingsSchema, leagueSection(sections, "standings"));
   const usesFaab = settings.uses_faab ?? null;
@@ -145,6 +152,7 @@ export function parseLeagueRules(response: unknown, fetchedAt: string): LeagueRu
       days: settings.waiver_time ?? null,
       usesFaab,
     },
+    addsCountSameDay: meta.weekly_deadline === INTRADAY ? true : null,
     tradeDeadline: settings.trade_end_date ?? null,
     tradeReview: tradeReviewOf(settings),
     ...playoffs(settings),

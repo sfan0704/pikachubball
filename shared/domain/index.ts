@@ -228,6 +228,7 @@ export type {
 } from "./pickup-ranking";
 export {
   holdScores,
+  oneGameScore,
   playerScore,
   rankHolds,
   rankStreams,
@@ -283,9 +284,8 @@ export type {
   TeamPace,
   TeamPaceNumbers,
 } from "./report-category";
-export { categoryInPlayCheck, teamPerGame } from "./report-category";
+export { categoryInPlayCheck, finishAtPace, teamPerGame } from "./report-category";
 export type { LineupPlayer, OpenSlots } from "./open-slots";
-export { mayPlay, openSlots } from "./open-slots";
 export type {
   BeforeAfter,
   TeamStatTotals,
@@ -302,3 +302,16 @@ export type {
   TradeUnknownReason,
 } from "./trade-evaluation";
 export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
+export { mayPlay, openSlots, startersInOrder } from "./open-slots";
+export type { DropCandidate, DropOrder, DropReason, RankedDrop } from "./report-drop-order";
+export { rankDrops } from "./report-drop-order";
+export type {
+  LineupWeek,
+  Swap,
+  SwapNumbers,
+  SwapPlayer,
+  SwapReason,
+  SwapSetting,
+  WeekLock,
+} from "./report-swaps";
+export { bestPickups, compareSwaps, gamesThatFit, swapCheck } from "./report-swaps";

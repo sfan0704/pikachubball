@@ -7,7 +7,7 @@
 import { weeklyAllPlay, type AllPlayTable } from "./all-play";
 import { categoryParts, categoryTotals, partsOfAll, type StatTotals } from "./categories";
 import type { PeriodTotals } from "./daily-stats";
-import { rankStreams, scoringPool, type PlayerPeriod, type ScoringPool } from "./pickup-ranking";
+import { oneGameScore, scoringPool, type PlayerPeriod, type ScoringPool } from "./pickup-ranking";
 import { addTotals } from "./projected-totals";
 import { known, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
@@ -223,33 +223,38 @@ function scaled(totals: StatTotals, factor: number): StatTotals {
   );
 }
 
-/** Each player's one-game score, counting every category that isn't punted, best first. */
-function oneGameRanking(
+/**
+ * What one of the player's games adds in the categories that aren't punted,
+ * measured from an empty slot, so filling a free spot always counts for something.
+ */
+function gameScore(
   pool: ScoringPool,
-  players: readonly PlayerPeriod[],
+  { period }: TradedPlayer,
   punts: ReadonlySet<string>
-) {
-  // One game each, with every category in play, makes the stream score a single game's.
-  return rankStreams(pool, players, punts, {
-    categoriesInPlay: new Set(pool.categories.map(({ statId }) => statId)),
-    openSlotGames: new Map(players.map(({ playerKey }) => [playerKey, 1])),
-  }).ranked;
+): number | null {
+  const every = new Set(pool.categories.map(({ statId }) => statId));
+  return period === null ? null : oneGameScore(pool, period, punts, every);
 }
 
 /**
- * The best available players with enough games to judge. Every category counts
- * here, whoever punts what, because both teams' results use the same streamers.
+ * The best available players with enough games to judge, tied ones by player
+ * key. Every category counts here, whoever punts what, because both teams'
+ * results use the same streamers.
  */
 function bestStreamers(
   pool: ScoringPool,
   available: readonly PlayerPeriod[],
   minGames: number
 ): PlayerPeriod[] {
-  const eligible = available.filter(({ period }) => period.gamesPlayed >= minGames);
-  const byKey = new Map(eligible.map((player) => [player.playerKey, player]));
-  return oneGameRanking(pool, eligible, NO_PUNTS)
+  return available
+    .filter(({ period }) => period.gamesPlayed >= minGames)
+    .flatMap((player) => {
+      const score = gameScore(pool, player, NO_PUNTS);
+      return score === null ? [] : [{ player, score }];
+    })
+    .sort((a, b) => b.score - a.score || (a.player.playerKey < b.player.playerKey ? -1 : 1))
     .slice(0, TRADE_RULES.streamerPlayers)
-    .flatMap(({ playerKey }) => byKey.get(playerKey) ?? []);
+    .map(({ player }) => player);
 }
 
 /** The league's teams with everything needed to count rivals beaten. */
@@ -407,13 +412,7 @@ function scoresFor(
   punts: ReadonlySet<string>
 ): Pick<TradeSide, "streamerScore" | "players"> {
   const traded = [...give, ...get].sort((a, b) => (a.playerKey < b.playerKey ? -1 : 1));
-  const withStats = [...traded, ...streamers].flatMap(({ playerKey, period }) =>
-    period === null ? [] : [{ playerKey, period }]
-  );
-  const scores = new Map(
-    oneGameRanking(pool, withStats, punts).map(({ playerKey, score }) => [playerKey, score])
-  );
-  const scoreOf = ({ playerKey }: TradedPlayer) => scores.get(playerKey) ?? null;
+  const scoreOf = (player: TradedPlayer) => gameScore(pool, player, punts);
   const total = streamers.length === 0 ? null : sumKnown(streamers.map(scoreOf));
   const streamerScore = total === null ? null : rounded(total / streamers.length);
   return {

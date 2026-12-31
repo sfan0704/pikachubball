@@ -90,6 +90,11 @@ function totalsAtPace({ counted, perGame, gamesLeft }: TeamPace, parts: readonly
   return { now, atPace: addTotals(now, toCome) };
 }
 
+/** Where the team finishes in the stats behind one category at its per-game averages; null where unknown. */
+export function finishAtPace(pace: TeamPace, category: LeagueCategory): StatTotals {
+  return totalsAtPace(pace, categoryParts(category)).atPace;
+}
+
 const allMeasured = (totals: StatTotals) => Object.values(totals).every((value) => value !== null);
 
 /**
