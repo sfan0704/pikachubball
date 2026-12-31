@@ -85,6 +85,18 @@ describe("an agent's token", () => {
     await expect(storage.ownsLeague("466.l.202")).resolves.toBe(false);
   });
 
+  it("reads only its own user's saved punts, and can't save any (FAN-241)", async () => {
+    const [league, team] = ["466.l.101", "466.l.101.t.1"];
+    const storage = agentStorage(ownerA, agentA.accessToken);
+    await expect(storage.getPunts(league, team)).resolves.toBeNull();
+    await ownerA.storage.savePunts(league, team, ["5", "19"]);
+    await expect(storage.getPunts(league, team)).resolves.toEqual(["5", "19"]);
+    await expect(storage.savePunts(league, team, [])).rejects.toThrow("42501");
+    await expect(agentStorage(ownerB, agentB.accessToken).getPunts(league, team)).rejects.toThrow(
+      "42501"
+    );
+  });
+
   it("can save its user's Yahoo refresh, and the browser reads it", async () => {
     const storage = agentStorage(ownerA, agentA.accessToken);
     await storage.openRequest(null);

@@ -30,7 +30,8 @@ drop function if exists
   public.replace_user_leagues(jsonb),
   public.delete_my_account(),
   public.is_current_session_active(),
-  public.load_request_access(text);
+  public.load_request_access(text),
+  public.read_saved_punts(text, text);
 delete from supabase_migrations.schema_migrations;
 commit;
 ```

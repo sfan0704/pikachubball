@@ -62,7 +62,9 @@ export function createDailyReportController(
         leagueKey,
         teamKey,
         // The saved punts may name a category the league has since dropped; there is nothing left to punt.
-        punts: (categories) => categories.filter(({ statId }) => punts.includes(statId)),
+        punts: (categories) => ({
+          punted: categories.filter(({ statId }) => punts.includes(statId)),
+        }),
         read: sectionNamed(section),
         forScreen: true,
       });

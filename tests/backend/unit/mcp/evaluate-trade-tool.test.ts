@@ -208,6 +208,17 @@ describe("what never changes the numbers", () => {
     expect(await ask()).toEqual(plain);
   });
 
+  it("the user's saved punts for the user's side only, unless the agent sends others", async () => {
+    const saved = await ask({ ...TWO_FOR_ONE, punts: undefined }, { savedPunts: [STAT.pts] });
+    const sent = await ask({ ...TWO_FOR_ONE, punts: ["PTS"] });
+    expect(saved).toMatchObject({ puntsSource: "saved", theirPunts: "not-given" });
+    expect([saved.season, saved.last14]).toEqual([sent.season, sent.last14]);
+
+    const unknown = await ask({ ...TWO_FOR_ONE, punts: undefined });
+    expect(unknown).toMatchObject({ status: "punts-not-chosen" });
+    expect(unknown).not.toHaveProperty("season");
+  });
+
   it("the user's punts, for the other team", async () => {
     const body = await ask({ ...TWO_FOR_ONE, punts: ["PTS"] });
     expect(body.theirPunts).toBe("not-given");

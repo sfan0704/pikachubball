@@ -328,21 +328,19 @@ describe("preferences failures", () => {
 
 describe("punts", () => {
   const storageOver = (result: QueryResult) => {
-    const fake = fakeClient({ table: () => result });
+    const fake = fakeClient({ table: () => result, rpc: async () => result });
     return { ...fake, storage: new SupabaseOwnerStorage(fake.client, OWNER_A, cipher) };
   };
   const TEAM = `${LEAGUE}.t.1`;
 
   it("reads the owner's punts for one team, telling none from never chosen", async () => {
-    const some = storageOver({ data: { stat_ids: ["5"] }, error: null });
+    const some = storageOver({ data: ["5"], error: null });
     await expect(some.storage.getPunts(LEAGUE, TEAM)).resolves.toEqual(["5"]);
-    expect(some.fromCalls).toEqual(["user_punts"]);
-    expect(some.eqCalls).toEqual([
-      ["owner_id", OWNER_A],
-      ["league_key", LEAGUE],
-      ["team_key", TEAM],
+    expect(some.rpcCalls).toEqual([
+      ["read_saved_punts", { p_league_key: LEAGUE, p_team_key: TEAM }],
     ]);
-    const none = storageOver({ data: { stat_ids: [] }, error: null });
+    expect(some.fromCalls).toEqual([]);
+    const none = storageOver({ data: [], error: null });
     await expect(none.storage.getPunts(LEAGUE, TEAM)).resolves.toEqual([]);
     const never = storageOver({ data: null, error: null });
     await expect(never.storage.getPunts(LEAGUE, TEAM)).resolves.toBeNull();

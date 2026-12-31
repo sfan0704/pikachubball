@@ -91,6 +91,8 @@ interface Options {
   readonly weekStarts?: readonly [string, string];
   readonly logs?: typeof LOGS;
   readonly fouls?: number;
+  /** The stat ids saved as punts; null, the default, when the user never chose. */
+  readonly savedPunts?: readonly string[] | null;
 }
 
 const player = (key: string) => ({
@@ -137,7 +139,8 @@ function contextWith(options: Options = {}) {
     })),
   };
   const clock = { now: () => NOW };
-  const storage = { ownsLeague: async () => true } as unknown as ToolContext["storage"];
+  const getPunts = vi.fn(async () => options.savedPunts ?? null);
+  const storage = { ownsLeague: async () => true, getPunts } as unknown as ToolContext["storage"];
   const getWeek = vi.fn(async () => options.table ?? table);
   const context: ToolContext = {
     storage,
@@ -162,7 +165,7 @@ function contextWith(options: Options = {}) {
     today: () => "2026-12-30",
     projectionHistory: noProjectionHistory,
   };
-  return { context, source, getWeek };
+  return { context, source, getWeek, getPunts };
 }
 
 function seasonOf(log: ReturnType<typeof game>[]) {
@@ -371,6 +374,50 @@ describe("get_daily_report punts", () => {
     });
     expect(source.getSchedule).not.toHaveBeenCalled();
   });
+
+  const TO = { statId: "19", name: "TO" };
+  const none = undefined;
+
+  it.each([
+    [
+      "the saved ones, without one the league no longer has",
+      none,
+      ["19", "999"],
+      [TO],
+      "saved",
+      [TO],
+    ],
+    ["a saved choice of none", none, [], [], "saved", []],
+    ["the request's, beside different saved ones", "none", ["19"], [], "request", [TO]],
+    ["the request's, when nothing was ever saved", ["TO"], null, [TO], "request", null],
+  ])("uses %s", async (_name, punts, savedPunts, used, puntsSource, saved) => {
+    const { context, getPunts } = contextWith({ savedPunts });
+    const body = await report(context, { punts });
+
+    expect(body).toMatchObject({ status: "ready", punts: used, puntsSource, savedPunts: saved });
+    expect(getPunts).toHaveBeenCalledWith(LEAGUE, T(1));
+  });
+
+  it("asks for them when none were sent or ever saved, and never reads that as none", async () => {
+    const { context, source } = contextWith({ savedPunts: null });
+    const body = await report(context, { punts: undefined });
+
+    expect(body).toMatchObject({
+      status: "punts-not-chosen",
+      message: expect.stringContaining("Ask them"),
+    });
+    expect(body).not.toHaveProperty("punts");
+    expect(source.getSchedule).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "none"])(
+    "fails when the saved ones can't be read (sent: %s)",
+    async (punts) => {
+      const { context, getPunts } = contextWith();
+      getPunts.mockRejectedValue(new Error("Supabase punts read failed"));
+      await expect(report(context, { punts })).rejects.toThrow("punts read failed");
+    }
+  );
 });
 
 describe("get_daily_report without a report", () => {
@@ -404,7 +451,7 @@ describe("the day a report covers, as the Analytics screen says it", () => {
     const read = await readDailyReport(context, {
       leagueKey: LEAGUE,
       teamKey: T(2),
-      punts: () => [],
+      punts: () => ({ punted: [] }),
       read: myPlayersSection,
       forScreen: false,
     });

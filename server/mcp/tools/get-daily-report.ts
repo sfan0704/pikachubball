@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AGENT_RULES, defineTool } from "../agent-tool";
-import { answerReport, reportInput } from "../report-answer";
+import { answerReport, PUNTS_RULES, reportInput } from "../report-answer";
 import type { ReportSection } from "../report-section";
 import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-rules";
 import { actionsSection } from "./report-actions";
@@ -76,6 +76,7 @@ export const getDailyReportTool = defineTool({
     "whether two reports differ by rules or by data. To write the report, call my_players first: " +
     "its writingRules say how, for every section. For a trade, use evaluate_trade. Never mix leagues, change a number or " +
     "make up a cause. " +
+    PUNTS_RULES +
     AGENT_RULES,
   input,
   async run({ leagueKey, punts, section }, context) {

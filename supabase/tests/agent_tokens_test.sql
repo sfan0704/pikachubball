@@ -1,7 +1,7 @@
 -- FAN-173: an agent token (one with a client_id claim, which Supabase's OAuth
 -- server adds to every token it issues) reads and writes no table directly and
--- can call only load_request_access and rotate_yahoo_tokens, for its own user,
--- while its session is live. Browser sessions keep their rights.
+-- can call only load_request_access, rotate_yahoo_tokens and the read functions
+-- with tests of their own, for its own user, while its session is live. Browser sessions keep their rights.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
@@ -51,11 +51,11 @@ select set_eq(
     'upsert_yahoo_connection', 'rotate_yahoo_tokens',
     'replace_user_leagues', 'delete_my_account',
     'is_current_session_active', 'load_request_access',
-    'read_projection_checks', 'read_projection_snapshots',
+    'read_projection_checks', 'read_projection_snapshots', 'read_saved_punts',
     'admin_list_people', 'admin_grant_access', 'admin_change_access_end',
     'admin_revoke_access', 'admin_list_activity', 'is_app_admin'
   ],
-  'signed-in users can call exactly the functions covered here, in projection_history_read_test, feature_access_test and admin_console_test'
+  'signed-in users can call exactly the functions covered here, in projection_history_read_test, read_saved_punts_test, feature_access_test and admin_console_test'
 );
 
 -- A's agent token.
