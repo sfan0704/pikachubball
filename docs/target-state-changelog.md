@@ -2,7 +2,8 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
-- 2026-12-31 · `get_daily_report` gains the `trade` section: a proposed trade's change in every category for both teams, with rivals beaten, streamers, roster limits and its own writing rules; team rows carry makes and attempts (`statTotals`); report rules version 5 · FAN-238 (PR #318)
+- 2026-12-31 · `get_daily_report` gains the `trade` section: a proposed trade's change in every category for both teams, with rivals beaten, streamers, roster limits and its own writing rules; team rows carry makes and attempts (`statTotals`); report rules version 6 · FAN-238 (PR #318)
+- 2026-12-31 · The daily report names a role change as a cause only when the player's minutes were at least 4 from normal; the role change finding itself is unchanged; report rules version 5, writing rules version 8 · FAN-240 (PR #317)
 - 2026-12-31 · Final review of the daily report's first version: setup and maths that existed twice are now one shared version, and a last 14 days that wasn't read counts as unknown, not as no games; results are otherwise unchanged, so the report rules stay at version 4 · FAN-224 (PR #316)
 - 2026-12-31 · Trade maths: a trade compared for both teams category by category, with streamers filling the free spots of an uneven trade; no tool uses it yet · FAN-237 (PR #314)
 - 2026-12-31 · The `actions` section ranks the user's players weakest first, compares the best swaps with keeping the add, and says when an add starts to count; pickup lists go from 25 to 20 rows; report rules version 4, writing rules version 7 · FAN-235 (PR #312)

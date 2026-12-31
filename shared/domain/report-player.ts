@@ -12,6 +12,7 @@ import {
   foulTroubleCheck,
   minutesTrendCheck,
   normalMinutes,
+  roleChangeCauseCheck,
   roleChangeCheck,
   type BlowoutNumbers,
   type CauseFinding,
@@ -69,6 +70,10 @@ export function playerFindings(
       { season, last14: totalsFromGames(log, reportLast14(game.date)) },
       categories
     ),
-    cause: findCause({ blowout, "foul-trouble": foulTrouble, "role-change": roleChange }),
+    cause: findCause({
+      blowout,
+      "foul-trouble": foulTrouble,
+      "role-change": roleChangeCauseCheck(roleChange, game, normal),
+    }),
   };
 }
