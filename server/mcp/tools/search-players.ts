@@ -41,7 +41,9 @@ const input = {
     "An eligible position: PG, SG, G, SF, PF, F or C"
   ),
   nbaTeam: nbaTeamSchema.optional().describe("An NBA team abbreviation, for example PHI"),
-  search: playerListQuerySchema.shape.search.describe("Part of a player's name"),
+  search: playerListQuerySchema.shape.search.describe(
+    "Part of a player's name; a player on a fantasy team is only found with status owned"
+  ),
   minGamesLeft: z
     .number()
     .int()
@@ -131,6 +133,15 @@ function noneCanMatchReason({ nbaTeam, plays, minGamesLeft }: TeamFilter): strin
       ? `${anyTeam ? "has" : "have"} ${games}`
       : `${anyTeam ? "plays" : "play"} ${days}${games === "" ? "" : ` with ${games}`}`;
   return `${anyTeam ? "No NBA team" : `${nbaTeam} doesn't`} ${what}`;
+}
+
+/** Where else to look when a name finds nobody: a name alone doesn't say whether the player is on a team. */
+function elsewhereHint({ search, status, page }: SearchInput, found: number): object {
+  return search === undefined || status === "owned" || page !== undefined || found > 0
+    ? {}
+    : {
+        hint: `No match with status ${status}. A player on a fantasy team is only found with status owned; search again with it.`,
+      };
 }
 
 /** Whether a row passes the schedule, NBA team, free-agent and healthy filters. */
@@ -246,7 +257,8 @@ export const searchPlayersTool = defineTool({
     "When no NBA team's schedule fits the filters this scoring week, players is empty, " +
     "nextPage is null and noneCanMatch says why. available means free agents and waiver " +
     "players: owner.kind tells them apart, with the day a waiver player clears; " +
-    "freeAgentsOnly drops waiver players. Injured players are included unless healthyOnly " +
+    "freeAgentsOnly drops waiver players. To find a player by name whoever has them, search " +
+    "status owned too: owner gives the team. Injured players are included unless healthyOnly " +
     "is true: otherwise check injury (for example O for out) before suggesting a pickup. " +
     AGENT_RULES,
   input,
@@ -306,6 +318,7 @@ export const searchPlayersTool = defineTool({
           sort: search.sort,
         }),
         nextPage: filled.page.next ? `${filled.page.next.start}:${filled.page.next.skip}` : null,
+        ...elsewhereHint(search, keys.length),
       }
     );
   },

@@ -21,7 +21,7 @@ import { known, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
 import type { LeagueCategory } from "./team-table";
 
-/** The fixed numbers of the approved method (FAN-231). */
+/** The fixed numbers of the approved method (FAN-231). Raise `REPORT_RULES_VERSION` with any change here. */
 export const TRADE_RULES = {
   /** Games a week a held player counts for. */
   heldGamesPerWeek: 3,

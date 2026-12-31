@@ -1,12 +1,19 @@
 import { z } from "zod";
 import { statPeriodSchema } from "../../shared/api/daily-stats";
-import { lastDays, minutesPerGame, totalsFromGames, type PeriodTotals } from "../../shared/domain";
+import {
+  lastDays,
+  minutesPerGame,
+  perGameAverages,
+  totalsFromGames,
+  type LeagueCategory,
+  type PeriodTotals,
+} from "../../shared/domain";
 import {
   getGameLogs,
   getPlayerStats,
   type DailyStatsAccess,
 } from "../services/daily-stats-service";
-import type { AgentValue } from "./tool-values";
+import { categoryValues, type AgentValue } from "./tool-values";
 
 /**
  * The periods agent tools give totals for: Yahoo's own, plus the last 14 days,
@@ -59,6 +66,15 @@ export function periodDates(
   today: string
 ): { from: string; to: string } | null {
   return period === "last14" ? lastDays(today, 14) : null;
+}
+
+/** A player's games, minutes per game and category averages over a period, as the report and trade tools show them. */
+export function averagesOut(period: PeriodTotals, categories: readonly LeagueCategory[]) {
+  return {
+    gamesPlayed: period.gamesPlayed,
+    minutesPerGame: minutesPerGame(period),
+    averages: categoryValues(perGameAverages(period, categories), categories),
+  };
 }
 
 /** Minutes per game played as a tool value: null with did-not-play for no games, unavailable when unknown. */

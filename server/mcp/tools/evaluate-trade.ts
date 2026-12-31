@@ -24,7 +24,8 @@ export const evaluateTradeTool = defineTool({
     "for every trade question, once per version of the trade, and never add up or compare the " +
     "players' averages yourself: an uneven trade leaves a roster spot free, which this fills " +
     "with streamers at two fixed counts. Player keys come from get_roster, the user's team " +
-    "and the other one's. It returns, for both teams, what the trade changes in every " +
+    "and the other one's; to find which team has a player, call search_players with the name " +
+    "and status owned. It returns, for both teams, what the trade changes in every " +
     "category and the rivals beaten before and after, for the season and the last 14 days " +
     "apart; each traded player's averages, games, injury tag and scores; the streamers by " +
     "name; roster spots; and the trade deadline. It covers games up to reportDate, the last " +
@@ -42,7 +43,6 @@ export const evaluateTradeTool = defineTool({
       leagueKey,
       punts,
       read: tradeSection(checkedTrade(asked)),
-      about: {},
       writingRules: TRADE_WRITING_RULES,
       noReport: NO_NUMBERS,
     });

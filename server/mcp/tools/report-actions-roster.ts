@@ -6,16 +6,14 @@
 import {
   datesFrom,
   gamesThatFit,
-  minutesPerGame,
   oneGameScore,
-  perGameAverages,
   rosterLimit,
   type LineupWeek,
   type PeriodTotals,
   type LineupGamesPlayer,
 } from "../../../shared/domain";
+import { averagesOut } from "../period-totals";
 import { workedOutFact } from "../report-section";
-import { categoryValues } from "../tool-values";
 import { canStart, datesLeft, isReserve, type RosterEntry } from "./report-actions-lineup";
 import { formOf, type PickupInputs } from "./report-actions-pickups";
 import type { ActionsRead } from "./report-actions-reads";
@@ -90,11 +88,10 @@ function playerFacts(
   if (percent === undefined) {
     throw new Error("A roster player's rostered percentage wasn't read");
   }
-  const averagesOf = (period: PeriodTotals | undefined) => ({
-    gamesPlayed: period?.gamesPlayed ?? null,
-    minutesPerGame: period ? minutesPerGame(period) : null,
-    averages: period ? categoryValues(perGameAverages(period, categories), categories) : null,
-  });
+  const averagesOf = (period: PeriodTotals | undefined) =>
+    period
+      ? averagesOut(period, categories)
+      : { gamesPlayed: null, minutesPerGame: null, averages: null };
   const form = formOf(playerKey, read.rostered, inputs);
   return {
     playerKey,

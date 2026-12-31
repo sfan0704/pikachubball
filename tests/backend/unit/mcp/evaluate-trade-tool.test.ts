@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanToolValue } from "../../../../server/mcp/others-text-step";
 import { TRADE_WRITING_RULES } from "../../../../server/mcp/trade-writing-rules";
 import { evaluateTradeTool } from "../../../../server/mcp/tools/evaluate-trade";
-import { REPORT_RULES_VERSION } from "../../../../shared/domain";
+import { REPORT_RULES_VERSION, TRADE_RULES } from "../../../../shared/domain";
 import { CATEGORY, STANDARD_CATEGORIES, STAT } from "../../../support/builders";
 import {
   contextOf,
@@ -232,6 +232,20 @@ describe("what never changes the numbers", () => {
   });
 });
 
+describe("the data fingerprint", () => {
+  it("changes when a streamer moves to waivers, which the result shows", async () => {
+    const onWaivers = AVAILABLE.map((player) =>
+      player.id === 10
+        ? { ...player, ownership: { kind: "waivers" as const, clearsOn: "2026-11-13" } }
+        : player
+    );
+    const [before, after] = [await ask(), await ask(TWO_FOR_ONE, { available: onWaivers })];
+    expect(after.season.streamers[0]).toMatchObject({ owner: { kind: "waivers" } });
+    expect(after.season.mine).toEqual(before.season.mine);
+    expect(after.dataFingerprint).not.toBe(before.dataFingerprint);
+  });
+});
+
 describe("roster spots", () => {
   it("counts how many a team is over its limit and names nobody to drop, players in an IL slot aside", async () => {
     const { rosterSpots } = await ask();
@@ -337,5 +351,9 @@ describe("the size and words of the result", () => {
     const { writingRules, ...facts } = (await ask()) as Body & { writingRules: unknown };
     expect(JSON.stringify(facts)).not.toMatch(/\b(good|bad|fair|unfair|accept|reject|win-win)\b/i);
     expect(cleanToolValue(writingRules)).toEqual(TRADE_WRITING_RULES);
+    // The rules name the fixed streamer counts in words, so they must change together.
+    for (const count of TRADE_RULES.streamersPerSpot) {
+      expect(TRADE_WRITING_RULES.rules.join(" ")).toContain(String(count));
+    }
   });
 });
