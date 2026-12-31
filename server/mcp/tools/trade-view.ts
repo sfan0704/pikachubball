@@ -5,8 +5,7 @@
  */
 import {
   checked,
-  minutesPerGame,
-  perGameAverages,
+  REPORT_CUTOFFS,
   rosterLimit,
   TRADE_RULES,
   type BeforeAfter,
@@ -18,6 +17,7 @@ import {
   type TradeOutcome,
   type TradeSide,
 } from "../../../shared/domain";
+import { averagesOut } from "../period-totals";
 import type { PoolPlayer } from "../player-pool";
 import { workedOutFact, yahooFact } from "../report-section";
 import { categoryValues, knownSetting } from "../tool-values";
@@ -48,11 +48,7 @@ export interface TradeView {
 function formOut(period: PeriodTotals | undefined, categories: readonly LeagueCategory[]) {
   return period === undefined
     ? { gamesPlayed: null, minutesPerGame: null, averages: categoryValues({}, categories) }
-    : {
-        gamesPlayed: period.gamesPlayed,
-        minutesPerGame: minutesPerGame(period),
-        averages: categoryValues(perGameAverages(period, categories), categories),
-      };
+    : averagesOut(period, categories);
 }
 
 /** A traded player's score for one team, and whether a streamer's game is worth more. */
@@ -228,5 +224,8 @@ export function poolOut({ read }: TradeView, leagueKey: string) {
 export const METHOD_OUT = {
   gamesPerWeekHeld: TRADE_RULES.heldGamesPerWeek,
   streamersPerFreeSpot: TRADE_RULES.streamersPerSpot,
-  oneStreamer: `The average game of the ${TRADE_RULES.streamerPlayers} best available players with no injury tag`,
+  oneStreamer:
+    `The average game of the best available players, up to ${TRADE_RULES.streamerPlayers}, with no injury tag ` +
+    `and at least ${REPORT_CUTOFFS.pickupMinGames} games this season (season) or ` +
+    `${REPORT_CUTOFFS.recentMinGames} in those days (last14)`,
 };

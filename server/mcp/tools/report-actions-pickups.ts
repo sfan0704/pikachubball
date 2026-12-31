@@ -5,8 +5,6 @@
  */
 import {
   mayPlay,
-  minutesPerGame,
-  perGameAverages,
   playerScore,
   rankHolds,
   rankStreams,
@@ -18,9 +16,9 @@ import {
   type RankedPlayer,
   type ScoringPool,
 } from "../../../shared/domain";
+import { averagesOut } from "../period-totals";
 import type { PoolPlayer } from "../player-pool";
 import { workedOutFact, type FactStatus } from "../report-section";
-import { categoryValues } from "../tool-values";
 import { openSlotDates, type OpenDay } from "./report-actions-lineup";
 import type { ActionsRead, PlayerPeriods } from "./report-actions-reads";
 
@@ -86,9 +84,7 @@ function playerOut(
     injury: player.injuryToday,
     owner: ownership,
     rosteredPercent: rostered.percent,
-    gamesPlayed: season.gamesPlayed,
-    minutesPerGame: minutesPerGame(season),
-    averages: categoryValues(perGameAverages(season, categories), categories),
+    ...averagesOut(season, categories),
     last14: { gamesPlayed: form.last14Games, score: form.last14Score },
   };
 }

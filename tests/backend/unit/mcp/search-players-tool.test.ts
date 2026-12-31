@@ -211,6 +211,25 @@ describe("search_players", () => {
     expect(body.noneCanMatch).toBe(reason);
   });
 
+  it("says to search owned players when a name finds nobody, and only then", async () => {
+    const { context, listPlayers } = contextWith(WEEK);
+    const found = await searchPlayersTool.run(search({ search: "Player" }), context);
+    expect(found).not.toHaveProperty("hint");
+
+    listPlayers.mockImplementation(async (_key, { start }) => ({
+      start,
+      hasMore: false,
+      players: [],
+    }));
+    const run = (args: Json) => searchPlayersTool.run(search(args), context);
+    expect(await run({ search: "Booker" })).toMatchObject({
+      players: [],
+      hint: expect.stringContaining("status owned"),
+    });
+    expect(await run({ search: "Booker", status: "owned" })).not.toHaveProperty("hint");
+    expect(await run({ position: "C" })).not.toHaveProperty("hint");
+  });
+
   it("can't filter on the schedule outside a scoring week", async () => {
     const { context } = contextWith([]);
     await expect(

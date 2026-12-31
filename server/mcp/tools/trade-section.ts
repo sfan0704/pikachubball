@@ -75,7 +75,12 @@ function dataOf(read: TradeRead) {
     rosterSlots: read.rules.rosterSlots,
     tradeDeadline: read.rules.tradeDeadline,
     rosters: [roster(read.rosters.mine), roster(read.rosters.theirs)],
-    healthy: [...healthyKeys(read)].sort(),
+    available: Object.fromEntries(
+      read.available.pool.players.map(({ player, ownership }) => [
+        player.playerKey,
+        [ownership, player.injuryToday === null],
+      ])
+    ),
     complete: [read.available.pool.complete, read.rostered.complete],
     totals: [periods(read.available.periods), periods(read.rostered)],
   };

@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2026-12-31 · Final review of trade evaluation: `search_players` says to look under `owned` when a name finds nobody, `evaluate_trade` says how to find a player's team, and its fingerprint covers each available player's waiver status; the numbers are unchanged · FAN-239
 - 2026-12-31 · The Analytics screen: a fourth tab with the daily report as a daily recap (unusual games against each player's last 30 days) and a weekly outlook (where the difference from the opponent comes from and is heading), without add or drop advice, from one endpoint that runs the agent tool's own section code; punts are saved to the account per league and team in the new `user_punts` table, which agent tokens can't read · FAN-229 (PR #313)
 - 2026-12-31 · The daily report makes no player calls at all: the sell-high finding and the trade tool's likely drops are gone, and shooting efficiency becomes a plain number in each player's form; report rules version 8, writing rules version 10, trade writing rules version 2 · FAN-245 (PR #323)
 - 2026-12-31 · Every screen starts with its controls in full-width rows of one height, with one shared ⓘ button and dialog at the right end; Matchup's period control moves above its score card and Players' filters lose their card · FAN-244 (PR #322)
