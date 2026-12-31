@@ -185,6 +185,26 @@ export function roleChangeCheck(
   return checked(changed, numbers);
 }
 
+/**
+ * Whether a role change can explain the player's minutes: there was one, and
+ * the minutes were the cut-off or more from normal, either way. A change of
+ * role with normal minutes is still a role change, but explains nothing.
+ */
+export function roleChangeCauseCheck(
+  roleChange: Check<RoleChangeNumbers>,
+  game: ReportGame,
+  normal: NormalMinutes
+): Check<RoleChangeNumbers & MinutesNumbers> {
+  const numbers = { ...roleChange.numbers, ...minutesNumbers(game, normal) };
+  const changed = roleChange.result === "not-checked" ? null : roleChange.result === "yes";
+  const moved = known(
+    numbers.minutes,
+    numbers.normalMinutes,
+    (played, usual) => Math.abs(played - usual) >= REPORT_CUTOFFS.shortMinutes
+  );
+  return checked(allOf([changed, moved]), numbers);
+}
+
 /** The numbers behind the minutes trend. */
 export interface MinutesTrendNumbers {
   /** Which way the minutes moved; null unless there is a trend. */
@@ -253,7 +273,8 @@ export interface CauseFinding {
 }
 
 /**
- * The causes that matched; with none, "no verified cause", never a guess. The
+ * The causes that matched; with none, "no verified cause", never a guess. A
+ * role change goes in as a cause (`roleChangeCauseCheck`), not as a finding. The
  * teammate effect is always "not checked" here: it needs the game logs of the
  * player's NBA teammates, which only the rotations section reads
  * (`teammateOutCheck`).
