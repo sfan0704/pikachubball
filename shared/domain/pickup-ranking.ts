@@ -81,13 +81,13 @@ export interface StreamingWeek {
   readonly openSlotGames: ReadonlyMap<string, number>;
 }
 
-/** Scores are rounded here so float noise can't separate equal players. */
-const SCORE_DECIMALS = 9;
+/** Where numbers are rounded, so float noise can't separate equal players. */
+const DECIMALS = 9;
 
-/** A score without float noise, and never -0. */
-export function roundScore(score: number): number {
+/** A number without float noise, and never -0. */
+export function roundOff(score: number): number {
   // Adding 0 turns -0 into 0.
-  return Number(score.toFixed(SCORE_DECIMALS)) + 0;
+  return Number(score.toFixed(DECIMALS)) + 0;
 }
 
 /** Sorts the best score first and unknown ones last; equal scores go by key, so an order never varies. */
@@ -164,7 +164,7 @@ function scaleOf(
   }
   const mean = sum(effects) / effects.length;
   const spread = Math.sqrt(sum(effects.map((effect) => (effect - mean) ** 2)) / effects.length);
-  return roundScore(spread) === 0 ? null : { rosteredRatio, mean, spread };
+  return roundOff(spread) === 0 ? null : { rosteredRatio, mean, spread };
 }
 
 /**
@@ -197,7 +197,7 @@ function scoresOf(
       const effect = scale ? perGameEffect(period, category, scale.rosteredRatio) : null;
       return [
         category.statId,
-        scale === null || effect === null ? null : roundScore(measure(effect, scale)),
+        scale === null || effect === null ? null : roundOff(measure(effect, scale)),
       ];
     })
   );
@@ -232,7 +232,7 @@ function meanScore(scores: CategoryScores, counted: readonly string[]): number |
   const known = counted.flatMap((statId) => scores[statId] ?? []);
   return known.length === 0 || known.length < counted.length
     ? null
-    : roundScore(sum(known) / counted.length);
+    : roundOff(sum(known) / counted.length);
 }
 
 /**
@@ -368,7 +368,7 @@ export function rankStreams(
       const oneGame = oneGameScore(pool, player.period, punts, categoriesInPlay);
       return oneGame === null
         ? withoutScore(player, categoryScores, counted)
-        : { playerKey, score: roundScore(oneGame * games), games, categoryScores };
+        : { playerKey, score: roundOff(oneGame * games), games, categoryScores };
     }
   );
 }

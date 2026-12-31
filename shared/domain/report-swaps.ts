@@ -9,7 +9,7 @@ import { categoryParts, categoryTotal, type CategoryValues, type StatTotals } fr
 import type { PeriodTotals } from "./daily-stats";
 import type { RosterSlot } from "./league-rules";
 import { startersInOrder } from "./open-slots";
-import { bestFirst, roundScore } from "./pickup-ranking";
+import { bestFirst, roundOff } from "./pickup-ranking";
 import { addTotals, sumKnown } from "./projected-totals";
 import { finishAtPace, statOverGames, type TeamPace } from "./report-category";
 import { checked, type Check, type Condition } from "./report-check";
@@ -139,7 +139,7 @@ function gainOf(changes: readonly GamesChange[]): number | null {
   const gain = sumKnown(
     changes.map(({ player: { oneGame }, games }) => (oneGame === null ? null : oneGame * games))
   );
-  return gain === null ? null : roundScore(gain);
+  return gain === null ? null : roundOff(gain);
 }
 
 /** Best gain first. */
