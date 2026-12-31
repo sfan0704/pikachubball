@@ -238,6 +238,27 @@ describe("Matchup cards before tip-off", () => {
     expect(pts(cards).slice(1)).toEqual(cards.slice(1).map(() => "–"));
   });
 
+  it("shows a short appearance with no stats as zeros, not DNP, once the game log has its minutes", async () => {
+    const day = await preGameDay();
+    const satOut = {
+      ...day,
+      players: day.players.map((row) => ({ ...row, line: missingLine("didNotPlay") })),
+    };
+    const final = {
+      kind: "final",
+      tipOff: "2026-11-08T00:00:00.000Z",
+      result: "W",
+      ownScore: 2,
+      opponentScore: 1,
+    } as const;
+    const logs = logsWith(satOut, final);
+    logs.players[0].games[0].line = buildStatLine({ pts: 0 });
+    logs.players[1].games[0].line = missingLine("didNotPlay");
+    const cards = pts(playerCards(satOut, logs, undefined, STANDARD_CATEGORIES));
+
+    expect(cards.slice(0, 2)).toEqual(["0", "DNP"]);
+  });
+
   it("keeps Yahoo's line while game logs are still loading", async () => {
     const day = await preGameDay();
     expect(pts(playerCards(day, undefined, undefined, STANDARD_CATEGORIES))).toEqual(

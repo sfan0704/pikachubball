@@ -2,7 +2,8 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
-- 2026-12-31 · The `actions` section ranks the user's players weakest first, compares the best swaps with keeping the add, and says when an add starts to count; pickup lists go from 25 to 20 rows; report rules version 4, writing rules version 7 · FAN-235 (PR pending)
+- 2026-12-31 · The `actions` section ranks the user's players weakest first, compares the best swaps with keeping the add, and says when an add starts to count; pickup lists go from 25 to 20 rows; report rules version 4, writing rules version 7 · FAN-235 (PR #312)
+- 2026-12-31 · A game with minutes but no other stats counts as played, with zeros, in game logs and wherever a roster day is read with them; it used to read as did not play · FAN-234 (PR #311)
 - 2026-12-31 · The `rotations` section warns that Yahoo lists a traded player's earlier games under the new team, so a regular named as out may be a new arrival · FAN-227 (PR pending)
 - 2026-12-31 · `get_daily_report` gains the `rotations` section: minutes trends and role changes on every NBA team, with a teammate-out check; report rules version 3, writing rules version 5 · FAN-227 (PR #308)
 - 2026-12-30 · Daily report writing rules: the instructions the report tool sends with its facts, as one versioned constant that comes with `my_players`; version 2 closes the gaps a trial report showed, version 3 makes reports shorter, conclusions first, version 4 moves what a report was based on to one closing line, and version 6 closes the gaps the ten-report test in two agents showed · FAN-223 (PR #301, #304, #305, #306, #310)
