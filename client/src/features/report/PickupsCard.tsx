@@ -7,7 +7,7 @@ import { SegmentBar } from "@/features/daily-stats/PlayersFilters";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { CategoryHeader } from "./CategoryCells";
 import { PickupRow } from "./PickupRow";
-import { puntNames, PuntsPicker } from "./PuntsPicker";
+import { puntNames, PuntsPicker, type PuntsSave } from "./PuntsPicker";
 import { NoteLine, ReportCard, ReportHeading } from "./ReportCard";
 import { poolText, slotsUnknown, type WeekReport } from "./week-report";
 
@@ -143,7 +143,7 @@ interface PickupsCardProps {
   punts: readonly string[] | null;
   /** True while the rankings for newly chosen punts load. */
   isRanking: boolean;
-  onPunts: (statIds: readonly string[]) => void;
+  savePunts: PuntsSave;
 }
 
 function puntsLabel(punts: readonly string[] | null, categories: readonly LeagueCategory[]) {
@@ -174,7 +174,7 @@ function PickupsTop({ label, onPunts }: { label: string; onPunts: () => void }) 
 }
 
 /** "Pickups": available players ranked for this week or for longer, without the categories the user punts. */
-export function PickupsCard({ report, categories, punts, isRanking, onPunts }: PickupsCardProps) {
+export function PickupsCard({ report, categories, punts, isRanking, savePunts }: PickupsCardProps) {
   const [ranking, setRanking] = useState<Ranking>("stream");
   const [picking, setPicking] = useState(false);
   return (
@@ -219,7 +219,7 @@ export function PickupsCard({ report, categories, punts, isRanking, onPunts }: P
         onOpenChange={setPicking}
         categories={categories}
         punts={punts}
-        onSave={onPunts}
+        save={savePunts}
       />
     </ReportCard>
   );

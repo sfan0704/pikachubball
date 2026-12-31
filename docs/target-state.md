@@ -35,7 +35,7 @@ Supported leagues are Yahoo head-to-head category leagues, with whatever categor
 1. **Git defines the system.** Code, schema, routing and settings are in the repo. Dashboard-only settings are checked against the repo automatically.
 2. **Only checked changes reach production.** Every change goes through a pull request with passing checks, and every deploy is verified.
 3. **Environments stay apart.** Each has its own database, users, keys and secrets. The few shared items are named, justified and guarded.
-4. **Yahoo is the source of truth.** Fantasy data is read live. The app stores only tokens, each user's leagues and their preferences.
+4. **Yahoo is the source of truth.** Fantasy data is read live. The app stores only tokens, each user's leagues, their preferences and their punts.
 5. **Yahoo's format stops at the boundary.** Everything behind `FantasyDataSource` and `DailyStatsSource` works with typed, validated data.
 6. **Pure core, thin edges.** Fantasy logic is pure functions; I/O sits in small adapters that are passed in, never reached for.
 7. **Stay small.** Free plans, one serverless function, one small database, no background jobs in the app. Add infrastructure only for a measured need.
@@ -216,7 +216,7 @@ flowchart TD
 | Selected league, team and scope | The URL |
 | Sorting, chosen opponent, open panels, daily-stats filters | Local component state |
 | Preferences that follow the user | The server, through the API |
-| The report's punts, per league | This browser only (`localStorage`); sent with a report request, never saved |
+| The report's punts, per league and team | The server, through the API (`user_punts`); a choice that could not be saved counts until the screen closes |
 
 ### Code quality and design
 
@@ -385,6 +385,7 @@ erDiagram
     AUTH_USERS ||--|| YAHOO_CONNECTIONS : has
     AUTH_USERS ||--o{ USER_LEAGUES : belongs_to
     AUTH_USERS ||--o| USER_PREFERENCES : has
+    AUTH_USERS ||--o{ USER_PUNTS : has
 ```
 
 | Table | Holds |
@@ -392,6 +393,7 @@ erDiagram
 | `yahoo_connections` | One per user: Yahoo identity (bound to the signed-in Supabase identity), encrypted tokens, expiry, token and key versions |
 | `user_leagues` | One per league the user belongs to: league key, the user's team key, season, name, status (preseason, active or finished), when it was last synced. Users can read their rows but write them only through `replace_user_leagues`, with the leagues the server just read from Yahoo, because a stored league is what lets a request use that league key |
 | `user_preferences` | Selected league, team and display choices |
+| `user_punts` | One per league and team the user chose punts for: the punted categories' Yahoo stat ids. No row means they never chose, an empty list that they punt nothing. Users write only rows for a stored league of theirs; agent tokens read and write none |
 | `projection_checks` | The owner's scheduled Basketball Monster checks: time, outcome, size, duration and the snapshot it matched ([projection snapshots](#projection-snapshots)) |
 | `projection_snapshots` | The owner's Basketball Monster daily file, gzipped, saved only when its SHA-256 changed: fetch time, hash, header line, row count |
 | `feature_access` | One per person per feature they may use ([feature access](#feature-access)): feature, source (`admin`), start, end (none = no end), who granted it and when, an optional note |
@@ -491,6 +493,7 @@ flowchart LR
 | `GET /api/leagues/:key/players` | One page of 25 owned, available or waiver players, with ownership, rostered % and trend, and Yahoo's rank for the sort; optional position, search and sort |
 | `GET /api/leagues/:key/schedule` | Every NBA team's games from yesterday (US Eastern) to about 8 days ahead |
 | `GET /api/leagues/:key/teams/:team/transactions` | One team's successful adds, drops and trades |
+| `GET`, `PUT /api/leagues/:key/teams/:team/punts` | The punts the user saved for that team, as stat ids: `null` when they never chose, an empty list when they punt nothing |
 | `GET /api/leagues/:key/teams/:team/report/:section?punts=` | One section of the [daily report](#daily-report) for that team: `my_players`, `opponent_players` or `actions`; punts are stat ids. The status says why when there is no report |
 | `GET /api/leagues/:key/draft` | Draft results |
 | `GET /api/leagues/:key/weeks` | The season's scoring weeks |

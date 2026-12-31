@@ -50,6 +50,9 @@ export interface OwnerScopedStorage extends YahooTokenStorage {
   /** The user's saved choices; empty choices when none were ever saved. */
   getPreferences(): Promise<Preferences>;
   savePreferences(preferences: Preferences): Promise<void>;
+  /** The stat ids the user punts for a team; null when they never chose, empty when they chose none. */
+  getPunts(leagueKey: string, teamKey: string): Promise<readonly string[] | null>;
+  savePunts(leagueKey: string, teamKey: string, statIds: readonly string[]): Promise<void>;
   /** The user's stored leagues, newest season first. */
   listUserLeagues(): Promise<UserLeague[]>;
   /** Replaces all of the user's stored leagues in one transaction. */

@@ -42,6 +42,7 @@ export const queryKeys = {
   schedule: (leagueKey: string) => [...league(leagueKey), "schedule"] as const,
   transactions: (leagueKey: string, teamKey: string) =>
     [...team(leagueKey, teamKey), "transactions"] as const,
+  punts: (leagueKey: string, teamKey: string) => [...team(leagueKey, teamKey), "punts"] as const,
   dailyReport: (
     leagueKey: string,
     teamKey: string,

@@ -1,6 +1,6 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 import type { NoReportStatus, PlayersReport, ReadyReport } from "@shared/api/daily-report";
-import { useActionsReport, usePlayersReport } from "@/api/daily-report-hooks";
+import { usePlayersReport } from "@/api/daily-report-hooks";
 import { DatasetState, type DatasetQuery } from "@/features/daily-stats/DatasetState";
 import { DetailSheet } from "@/features/daily-stats/DetailSheet";
 import { FreshnessLabel } from "@/features/daily-stats/FreshnessLabel";
@@ -10,10 +10,10 @@ import { selectionPath, type Selection } from "@/features/league/selection";
 import { useNow } from "@/features/league/useNow";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { PlayersReportView } from "./PlayersReportView";
-import { usePunts } from "./punts";
 import { ReportMessage } from "./ReportCard";
 import { NO_REPORT } from "./report-day-text";
 import { ReportPlayerDetails } from "./ReportPlayerDetails";
+import { useWeekReport } from "./useWeekReport";
 import { WeekReportView } from "./WeekReportView";
 
 const VIEW_LABELS: Readonly<Record<ReportView, string>> = {
@@ -104,10 +104,9 @@ export function ReportScreen({ selection, onSelect, onPickLeague }: ReportScreen
   const { leagueKey, teamKey, report: view } = selection;
   const now = useNow();
   const breakpoint = useBreakpoint();
-  const punts = usePunts(leagueKey);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const isWeek = view === "week";
-  const actions = useActionsReport(leagueKey, teamKey, punts.punts ?? [], isWeek);
+  const week = useWeekReport(leagueKey, teamKey, isWeek);
   const section = view === "opponent" ? "opponent_players" : "my_players";
   const players = usePlayersReport(leagueKey, teamKey, section, true);
   const showPanel = breakpoint === "lg";
@@ -122,15 +121,16 @@ export function ReportScreen({ selection, onSelect, onPickLeague }: ReportScreen
   const bar = <ViewBar selection={selection} />;
   return (
     <div className="flex flex-col gap-3.5">
-      <FreshnessLabel sources={isWeek ? [actions, players] : [players]} now={now} />
+      <FreshnessLabel sources={isWeek ? [week.actions, players] : [players]} now={now} />
       {isWeek ? (
-        <Section query={actions} bar={bar} onPickLeague={onPickLeague}>
+        <Section query={week.query} bar={bar} onPickLeague={onPickLeague}>
           {(report) => (
             <WeekReportView
               report={report}
-              isRanking={actions.isPlaceholderData}
+              isRanking={week.actions.isPlaceholderData}
               players={players}
-              punts={punts}
+              punts={week.punts}
+              savePunts={week.savePunts}
               onOpenPlayer={openFromWeek}
               onPickLeague={onPickLeague}
             />

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { LeagueCategory } from "@shared/domain";
+import type { useSavePunts } from "@/api/punts-hooks";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { categoryLabel } from "@/features/league/categories";
 import { cn } from "@/lib/utils";
@@ -13,14 +14,19 @@ export function puntNames(punts: readonly string[], categories: readonly LeagueC
 const ACTION =
   "min-h-11 rounded-[10px] bg-background px-3 text-[0.8125rem] font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
+/** Saving the punts, and where the last save stands. */
+export type PuntsSave = ReturnType<typeof useSavePunts>;
+
 interface PuntsFormProps {
   categories: readonly LeagueCategory[];
   punts: readonly string[] | null;
   onSave: (statIds: readonly string[]) => void;
+  /** Where the last save stands. */
+  saving: Pick<PuntsSave, "isPending" | "isError">;
 }
 
 /** The toggles and buttons; it mounts with each opening, so it starts from the saved punts. */
-function PuntsForm({ categories, punts, onSave }: PuntsFormProps) {
+function PuntsForm({ categories, punts, onSave, saving }: PuntsFormProps) {
   const [draft, setDraft] = useState<readonly string[]>(punts ?? []);
   const toggle = (statId: string) =>
     setDraft((now) =>
@@ -50,13 +56,18 @@ function PuntsForm({ categories, punts, onSave }: PuntsFormProps) {
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Saved in this browser, for this league only.
-      </p>
+      <p className="text-xs text-muted-foreground">Saved to your account for this team.</p>
+      {saving.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          Your punts weren&apos;t saved. They count until you leave this screen. Try again to keep
+          them.
+        </p>
+      )}
       <div className="flex gap-2">
         <button
           type="button"
           className={cn(ACTION, "flex-1 border border-input")}
+          disabled={saving.isPending}
           onClick={() => onSave([])}
         >
           No punts
@@ -64,7 +75,7 @@ function PuntsForm({ categories, punts, onSave }: PuntsFormProps) {
         <button
           type="button"
           className={cn(ACTION, "min-w-0 flex-[2] border-2 border-foreground")}
-          disabled={names === ""}
+          disabled={names === "" || saving.isPending}
           onClick={() => onSave(puntedCategories(draft, categories).map(({ statId }) => statId))}
         >
           {names === "" ? "Pick a category" : `Punt ${names}`}
@@ -74,13 +85,14 @@ function PuntsForm({ categories, punts, onSave }: PuntsFormProps) {
   );
 }
 
-interface PuntsPickerProps extends PuntsFormProps {
+interface PuntsPickerProps extends Pick<PuntsFormProps, "categories" | "punts"> {
+  save: PuntsSave;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-/** "Your punts": a sheet on a phone, a centred dialog on wider screens. */
-export function PuntsPicker({ open, onOpenChange, onSave, ...form }: PuntsPickerProps) {
+/** "Your punts": a sheet on a phone, a centred dialog on wider screens. It closes once the punts are saved. */
+export function PuntsPicker({ open, onOpenChange, save, ...form }: PuntsPickerProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-5" data-testid="punts-picker">
@@ -90,10 +102,8 @@ export function PuntsPicker({ open, onOpenChange, onSave, ...form }: PuntsPicker
         </DialogDescription>
         <PuntsForm
           {...form}
-          onSave={(statIds) => {
-            onSave(statIds);
-            onOpenChange(false);
-          }}
+          saving={save}
+          onSave={(statIds) => save.mutate(statIds, { onSuccess: () => onOpenChange(false) })}
         />
       </DialogContent>
     </Dialog>

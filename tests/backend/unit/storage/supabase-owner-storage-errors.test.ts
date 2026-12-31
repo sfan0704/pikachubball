@@ -326,6 +326,39 @@ describe("preferences failures", () => {
   });
 });
 
+describe("punts", () => {
+  const storageOver = (result: QueryResult) => {
+    const fake = fakeClient({ table: () => result });
+    return { ...fake, storage: new SupabaseOwnerStorage(fake.client, OWNER_A, cipher) };
+  };
+  const TEAM = `${LEAGUE}.t.1`;
+
+  it("reads the owner's punts for one team, telling none from never chosen", async () => {
+    const some = storageOver({ data: { stat_ids: ["5"] }, error: null });
+    await expect(some.storage.getPunts(LEAGUE, TEAM)).resolves.toEqual(["5"]);
+    expect(some.fromCalls).toEqual(["user_punts"]);
+    expect(some.eqCalls).toEqual([
+      ["owner_id", OWNER_A],
+      ["league_key", LEAGUE],
+      ["team_key", TEAM],
+    ]);
+    const none = storageOver({ data: { stat_ids: [] }, error: null });
+    await expect(none.storage.getPunts(LEAGUE, TEAM)).resolves.toEqual([]);
+    const never = storageOver({ data: null, error: null });
+    await expect(never.storage.getPunts(LEAGUE, TEAM)).resolves.toBeNull();
+  });
+
+  it("reports read and save errors", async () => {
+    const { storage } = storageOver({ data: null, error: { code: "PGRST001", message: "boom" } });
+    await expect(storage.getPunts(LEAGUE, TEAM)).rejects.toThrow(
+      "Supabase punts read failed (PGRST001)"
+    );
+    await expect(storage.savePunts(LEAGUE, TEAM, ["5"])).rejects.toThrow(
+      "Supabase punts save failed (PGRST001)"
+    );
+  });
+});
+
 describe("listUserLeagues", () => {
   it("maps stored rows to leagues", async () => {
     const { client } = fakeClient({

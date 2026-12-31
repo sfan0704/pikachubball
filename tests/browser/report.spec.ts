@@ -4,6 +4,7 @@ import {
   accessibilityViolations,
   LEAGUE,
   MY_TEAM,
+  newPageAtTestTime,
   openScreen,
   setScenario,
   sidewaysOverflow,
@@ -30,6 +31,14 @@ const card = (page: Page, name: string) => page.getByRole("region", { name });
 async function useMadeUpReport(page: Page): Promise<void> {
   await page.route("**/report/actions*", (route) => route.fulfill({ json: buildActionsReport() }));
   await page.route("**/report/*_players", (route) => route.fulfill({ json: buildPlayersReport() }));
+  // Never chosen until this test chooses: the account's punts outlive a test.
+  let statIds: readonly string[] | null = null;
+  await page.route("**/punts", async (route) => {
+    if (route.request().method() === "PUT") {
+      ({ statIds } = route.request().postDataJSON() as { statIds: string[] });
+    }
+    await route.fulfill({ json: { statIds } });
+  });
 }
 
 async function punt(page: Page, ...names: string[]): Promise<void> {
@@ -42,9 +51,13 @@ async function punt(page: Page, ...names: string[]): Promise<void> {
   await expect(picker).toHaveCount(0);
 }
 
-test("opens from the tabs, ranks pickups once punts are chosen, and remembers them", async ({
+test("opens from the tabs, ranks pickups once punts are chosen, and saves them to the account", async ({
   page,
+  browser,
+  baseURL,
 }) => {
+  // The account keeps its punts from one run to the next, so the first visit is made up.
+  await page.route("**/punts", (route) => route.fulfill({ json: { statIds: null } }), { times: 1 });
   await signIn(page, "a", "Matchup");
   await openScreen(page, "Report");
   await expect(page).toHaveURL(new RegExp(`${REPORT_URL}$`));
@@ -59,6 +72,12 @@ test("opens from the tabs, ranks pickups once punts are chosen, and remembers th
   await page.reload();
   await expect(page.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
   await expect(page.getByTestId("pickups")).toBeVisible();
+
+  const otherDevice = await newPageAtTestTime(browser, { baseURL });
+  await signIn(otherDevice, "a", "Matchup");
+  await openScreen(otherDevice, "Report");
+  await expect(otherDevice.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
+  await otherDevice.close();
 
   await card(page, "Pickups").getByRole("button", { name: "Hold" }).click();
   await page.getByRole("button", { name: /^Show all \d+$/ }).click();

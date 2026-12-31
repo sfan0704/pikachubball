@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   byFinding,
   checkLines,
@@ -9,7 +9,7 @@ import {
   playerNotes,
   reportGameText,
 } from "../../../../client/src/features/report/player-findings";
-import { puntedCategories, readPunts } from "../../../../client/src/features/report/punts";
+import { puntedCategories } from "../../../../client/src/features/report/punts";
 import { dayNotes } from "../../../../client/src/features/report/report-day-text";
 import {
   countText,
@@ -354,18 +354,6 @@ describe("the pool", () => {
 });
 
 describe("saved punts", () => {
-  beforeEach(() => localStorage.clear());
-
-  it("tells never chosen from no punts, and ignores what it can't read", () => {
-    expect(readPunts("466.l.1")).toBeNull();
-    localStorage.setItem("report-punts:466.l.1", "[]");
-    expect(readPunts("466.l.1")).toEqual([]);
-    localStorage.setItem("report-punts:466.l.1", "not json");
-    expect(readPunts("466.l.1")).toBeNull();
-    localStorage.setItem("report-punts:466.l.1", '{"a":1}');
-    expect(readPunts("466.l.1")).toBeNull();
-  });
-
   it("keeps the league's order and drops a category the league no longer has", () => {
     expect(puntedCategories(["19", "99", "5"], STANDARD_CATEGORIES).map((c) => c.statId)).toEqual([
       "5",

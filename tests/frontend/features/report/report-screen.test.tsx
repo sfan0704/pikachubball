@@ -28,10 +28,30 @@ const requests: string[] = [];
 let actions: ActionsReport;
 let mine: PlayersReport;
 let theirs: PlayersReport;
+/** The punts each league's team has on the server; a missing one was never chosen. */
+const saved = new Map<string, readonly string[]>();
+/** How many of the next requests for punts fail. */
+let puntsFailures = 0;
 /** How many of the next requests Yahoo fails. */
 let failures = 0;
 
-async function answer(url: string): Promise<Response> {
+async function answerPunts(url: string, init?: RequestInit): Promise<Response> {
+  if (puntsFailures > 0) {
+    puntsFailures -= 1;
+    return jsonResponse({ code: "INTERNAL_ERROR", message: "No database", requestId: "r" }, 500);
+  }
+  const [, league, team] = /leagues\/([^/]+)\/teams\/([^/]+)\/punts$/.exec(url) ?? [];
+  expect(team).toBe(`${league}.t.11`);
+  if (init?.method === "PUT") {
+    saved.set(league, (JSON.parse(String(init.body)) as { statIds: string[] }).statIds);
+  }
+  return jsonResponse({ statIds: saved.get(league) ?? null });
+}
+
+async function answer(url: string, init?: RequestInit): Promise<Response> {
+  if (url.endsWith("/punts")) {
+    return answerPunts(url, init);
+  }
   const path = url.slice(url.indexOf("/report/") + "/report/".length);
   requests.push(path);
   if (failures > 0) {
@@ -72,13 +92,13 @@ function show(report: ReportView = "week", leagueKey = LEAGUE) {
   );
 }
 
-const savePunts = (punts: readonly string[], leagueKey = LEAGUE) =>
-  localStorage.setItem(`report-punts:${leagueKey}`, JSON.stringify(punts));
+const savePunts = (punts: readonly string[], leagueKey = LEAGUE) => saved.set(leagueKey, punts);
 const card = (name: string) => screen.findByRole("region", { name });
 
 beforeEach(() => {
   resizeTo(390);
-  localStorage.clear();
+  saved.clear();
+  puntsFailures = 0;
   requests.length = 0;
   onSelect.mockClear();
   failures = 0;
@@ -133,7 +153,7 @@ describe("Report, this week", () => {
 
     await user.click(pickups.getByRole("button", { name: "Choose your punts" }));
     const picker = within(await screen.findByRole("dialog", { name: "Your punts" }));
-    expect(picker.getByText("Saved in this browser, for this league only.")).toBeInTheDocument();
+    expect(picker.getByText("Saved to your account for this team.")).toBeInTheDocument();
     expect(picker.getByRole("button", { name: "Pick a category" })).toBeDisabled();
     await user.click(picker.getByRole("button", { name: "TO" }));
     await user.click(picker.getByRole("button", { name: "FG%" }));
@@ -145,7 +165,7 @@ describe("Report, this week", () => {
     expect(requests).toContain("actions?punts=5%2C19");
     expect(pickups.getByTestId("punts-button")).toHaveTextContent("Punting FG%, TO");
     expect(await screen.findByText("Finley Knoll")).toBeInTheDocument();
-    expect(localStorage.getItem(`report-punts:${LEAGUE}`)).toBe('["5","19"]');
+    expect(saved.get(LEAGUE)).toEqual(["5", "19"]);
   });
 
   it("shows no old ranking or drop signal while new punts load", async () => {
@@ -157,7 +177,10 @@ describe("Report, this week", () => {
     let finish: () => void = () => undefined;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string) => {
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/punts")) {
+          return answer(url, init);
+        }
         await new Promise<void>((resolve) => (finish = resolve));
         return answer(url);
       })
@@ -173,6 +196,44 @@ describe("Report, this week", () => {
     expect(await card("Score")).toBeVisible();
     finish();
     expect(await pickups.findByTestId("pickups")).toBeInTheDocument();
+  });
+
+  it("opens with the saved punts, reading the rankings once", async () => {
+    savePunts(["5", "19"]);
+    show();
+    await screen.findByTestId("pickups");
+    expect(requests.filter((path) => path.startsWith("actions"))).toEqual(["actions?punts=5%2C19"]);
+  });
+
+  it("says when punts couldn't be saved, ranks by them for this visit, and saves on a retry", async () => {
+    const user = userEvent.setup();
+    savePunts(["19"]);
+    show();
+    await user.click(await screen.findByTestId("punts-button"));
+    const picker = within(await screen.findByRole("dialog", { name: "Your punts" }));
+    await user.click(picker.getByRole("button", { name: "FG%" }));
+    puntsFailures = 1;
+    await user.click(picker.getByRole("button", { name: "Punt FG%, TO" }));
+
+    expect(await picker.findByRole("alert")).toHaveTextContent("Your punts weren't saved.");
+    expect(saved.get(LEAGUE)).toEqual(["19"]);
+    await waitFor(() => expect(requests).toContain("actions?punts=5%2C19"));
+
+    await user.click(picker.getByRole("button", { name: "Punt FG%, TO" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saved.get(LEAGUE)).toEqual(["5", "19"]);
+    expect(screen.getByTestId("punts-button")).toHaveTextContent("Punting FG%, TO");
+  });
+
+  it("shows an error, not an unranked report, when the saved punts can't be read", async () => {
+    const user = userEvent.setup();
+    savePunts(["19"]);
+    puntsFailures = 1;
+    show();
+    const retry = await screen.findByRole("button", { name: /Try again/ });
+    expect(requests.filter((path) => path.startsWith("actions"))).toEqual([]);
+    await user.click(retry);
+    expect(await screen.findByTestId("punts-button")).toHaveTextContent("Punting TO");
   });
 
   it("remembers punts for each league on its own", async () => {

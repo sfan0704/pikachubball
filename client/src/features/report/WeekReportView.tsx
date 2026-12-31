@@ -3,7 +3,7 @@ import type { PlayersReport } from "@shared/api/daily-report";
 import { DatasetState } from "@/features/daily-stats/DatasetState";
 import { PaceCard } from "./PaceCard";
 import { PickupsCard } from "./PickupsCard";
-import type { usePunts } from "./punts";
+import type { PuntsSave } from "./PuntsPicker";
 import { ReportMessage } from "./ReportCard";
 import type { WeekReport } from "./week-report";
 import { WeekScore } from "./WeekScore";
@@ -15,7 +15,9 @@ interface WeekReportViewProps {
   isRanking: boolean;
   /** The user's own players, whose findings are weighed. */
   players: Pick<UseQueryResult<PlayersReport>, "data" | "error" | "refetch">;
-  punts: ReturnType<typeof usePunts>;
+  /** The punts the user saved; null until they choose. */
+  punts: readonly string[] | null;
+  savePunts: PuntsSave;
   onOpenPlayer: (playerKey: string) => void;
   onPickLeague: () => void;
 }
@@ -25,7 +27,8 @@ export function WeekReportView({
   report,
   isRanking,
   players,
-  punts: { punts, save },
+  punts,
+  savePunts,
   onOpenPlayer,
   onPickLeague,
 }: WeekReportViewProps) {
@@ -57,7 +60,7 @@ export function WeekReportView({
           categories={categories}
           punts={punts}
           isRanking={isRanking}
-          onPunts={save}
+          savePunts={savePunts}
         />
       </div>
     </div>

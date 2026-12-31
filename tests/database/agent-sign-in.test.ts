@@ -18,7 +18,7 @@ let ownerB: Owner;
 let agentA: AgentSignIn;
 let agentB: AgentSignIn;
 
-const TABLES = ["yahoo_connections", "user_leagues", "user_preferences"];
+const TABLES = ["yahoo_connections", "user_leagues", "user_preferences", "user_punts"];
 
 function agentStorage(owner: Owner, accessToken: string) {
   return new SupabaseOwnerStorage(newClient(accessToken), owner.id, cipher);
