@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import type { Logger } from "../../../server/utils/logger";
 import {
   AGENT_LEAGUE,
   AGENT_TEAM,
@@ -875,6 +876,67 @@ describe("get_daily_report", () => {
     expect(list(body.teams)[0]).toMatchObject({ latestGame: "2026-11-07" });
     expect(JSON.stringify(body).length).toBeLessThan(60_000);
     expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
+  });
+
+  it("answers a trade on recorded data, and never logs, stores or sends on a keeper price", async () => {
+    const lines: string[] = [];
+    const write = (...parts: unknown[]) => void lines.push(JSON.stringify(parts));
+    const logger: Logger = {
+      debug: write,
+      info: write,
+      warn: write,
+      error: write,
+      child: (fields) => {
+        write(fields);
+        return logger;
+      },
+    };
+    const { app, rpcCalls } = buildAgentApp(standIn, { logger });
+    const otherTeamKey = `${AGENT_LEAGUE}.t.1`;
+    const rosterOf = async (args: object) =>
+      list((await callTool(app, "get_roster", { leagueKey: AGENT_LEAGUE, ...args })).body.players);
+    const [[mine], [theirs]] = await Promise.all([
+      rosterOf({}),
+      rosterOf({ teamKey: otherTeamKey }),
+    ]);
+    const price = "price-31415";
+    const args = {
+      leagueKey: AGENT_LEAGUE,
+      punts: "none",
+      section: "trade",
+      otherTeamKey,
+      give: [mine.playerKey],
+      get: [theirs.playerKey],
+      keeperPrices: [{ playerKey: mine.playerKey, price }],
+    };
+    const { isError, body } = await callTool(app, "get_daily_report", args);
+
+    expect(isError).toBe(false);
+    expect(list(body.players)[0]).toMatchObject({ playerKey: mine.playerKey, keeperPrice: price });
+    // The recorded league-wide game logs are other players', so the change is unknown and says why.
+    expect(body).toMatchObject({
+      rivals: 13,
+      season: {
+        mine: {
+          outcomes: [
+            {
+              rivalsBeaten: { before: 66.5, after: null },
+              categories: { "12": { unknown: { reason: "player-stats-unknown" } } },
+            },
+          ],
+        },
+      },
+    });
+    expect(JSON.stringify(body).length).toBeLessThan(60_000);
+    expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
+    const refused = await callTool(app, "get_daily_report", { ...args, give: [theirs.playerKey] });
+    expect(refused.body.code).toBe("VALIDATION_ERROR");
+    expect(JSON.stringify(refused.body)).not.toContain(price);
+
+    expect(lines.length).toBeGreaterThan(0);
+    for (const seen of [...lines, ...(await standIn.requests()), JSON.stringify(rpcCalls)]) {
+      expect(seen).not.toContain(price);
+    }
   });
 
   it("refuses a call without punts, and a league that isn't the user's", async () => {

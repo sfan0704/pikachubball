@@ -34,7 +34,7 @@ export type {
   TradeReview,
   WaiverRules,
 } from "./league-rules";
-export { addUsage } from "./league-rules";
+export { addUsage, rosterLimit } from "./league-rules";
 export {
   percentage,
   competitionRanks,
@@ -238,6 +238,7 @@ export {
 } from "./pickup-ranking";
 export { REPORT_CUTOFFS, REPORT_RULES_VERSION } from "./report-cutoffs";
 export type { Check, CheckResult } from "./report-check";
+export { checked } from "./report-check";
 export type {
   BlowoutNumbers,
   CauseFinding,
@@ -298,5 +299,7 @@ export type {
 } from "./trade-evaluation";
 export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
 export { mayPlay, openSlots, startersInOrder } from "./open-slots";
+export type { DropCandidate, DropOrder, DropReason, RankedDrop } from "./report-drop-order";
+export { rankDrops } from "./report-drop-order";
 export type { LineupGamesPlayer, LineupWeek, WeekLock } from "./lineup-games";
 export { gamesThatFit } from "./lineup-games";

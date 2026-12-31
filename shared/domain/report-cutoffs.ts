@@ -5,7 +5,7 @@
  * rules or the data changed. The numbers were tested on this season's games
  * (FAN-219, and FAN-227 for a teammate out).
  */
-export const REPORT_RULES_VERSION = 6;
+export const REPORT_RULES_VERSION = 7;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */
@@ -30,7 +30,7 @@ export const REPORT_CUTOFFS = {
    * so only a regular's absence counts.
    */
   regularMinutes: 24,
-  /** Sell-high: a player needs at least this many games in the last 14 days. */
+  /** Sell-high and a trade's likely drops: a player needs at least this many games in the last 14 days. */
   recentMinGames: 4,
   /** Sell-high: categories well above season less those well below, at least. */
   sellHighNetCategories: 3,

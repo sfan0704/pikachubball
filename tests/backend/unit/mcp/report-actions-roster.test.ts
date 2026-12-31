@@ -4,11 +4,10 @@ import { actionsSection } from "../../../../server/mcp/tools/report-actions";
 import { STAT } from "../../../support/builders";
 import {
   contextOf,
-  LEAGUE,
   MINE,
   playerKey,
+  requestOf,
   SLOTS,
-  tableOf,
   type TestLeague,
   type TestPlayer,
 } from "../../../support/report-actions";
@@ -53,16 +52,7 @@ interface Body {
 
 const section = (more: Partial<TestLeague> = {}, punts: string[] = []) => {
   const league = { ...LEAGUE_BASE, ...more };
-  return actionsSection(
-    {
-      leagueKey: LEAGUE,
-      teamKey: MINE,
-      punts: new Set(punts),
-      table: tableOf(league),
-      reportDate: "2026-11-10",
-    },
-    contextOf(league)
-  );
+  return actionsSection(requestOf(league, punts), contextOf(league));
 };
 
 const run = async (more: Partial<TestLeague> = {}, punts: string[] = []) =>

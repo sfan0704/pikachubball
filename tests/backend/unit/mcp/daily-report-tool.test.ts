@@ -328,13 +328,14 @@ describe("get_daily_report writing rules", () => {
     expect(theirs.writingRules).toBe(WRITING_RULES_POINTER);
   });
 
-  it("name every section and every input a call needs", () => {
+  it("name every section of the report and every input its calls need", () => {
     const before = REPORT_WRITING_RULES.before.join(" ");
-    const { properties = {} } = z.toJSONSchema(z.object(getDailyReportTool.input));
+    const { properties = {}, required = [] } = z.toJSONSchema(z.object(getDailyReportTool.input));
     const { section } = properties;
     const sections = typeof section === "object" ? (section.enum ?? []) : [];
     expect(sections).toContain("my_players");
-    for (const name of [...Object.keys(properties), ...sections]) {
+    // A trade is judged on its own, with its own rules, and is no part of the report.
+    for (const name of [...required, ...sections.filter((name) => name !== "trade")]) {
       expect(before).toContain(name);
     }
   });
