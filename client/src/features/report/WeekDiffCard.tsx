@@ -67,7 +67,7 @@ function PartCell({ value, column }: { value: number | null; column: ReportColum
 
 function RowName({ detail, children }: { detail: string; children: string }) {
   return (
-    <span className="block pl-1 font-medium md:pl-2.5">
+    <span className="block pl-0.5 font-medium tracking-tight md:pl-2.5 md:tracking-normal">
       <NameCell
         name={children}
         detail={

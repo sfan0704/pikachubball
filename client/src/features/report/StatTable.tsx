@@ -172,7 +172,9 @@ export function StatTable({
                   colSpan={columns.length + 1}
                   className="border-t pb-1 pt-2.5 text-left"
                 >
-                  <span className="sticky left-0 inline-flex items-baseline gap-2 pl-2 md:pl-0">{heading}</span>
+                  <span className="sticky left-0 inline-flex items-baseline gap-2 pl-2 md:pl-0">
+                    {heading}
+                  </span>
                 </th>
               </tr>
             )}
