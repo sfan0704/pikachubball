@@ -5,7 +5,7 @@
  * rules or the data changed. The numbers were tested on this season's games
  * (FAN-219, and FAN-227 for a teammate out).
  */
-export const REPORT_RULES_VERSION = 7;
+export const REPORT_RULES_VERSION = 8;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */
@@ -30,16 +30,8 @@ export const REPORT_CUTOFFS = {
    * so only a regular's absence counts.
    */
   regularMinutes: 24,
-  /** Sell-high and a trade's likely drops: a player needs at least this many games in the last 14 days. */
+  /** A trade's last-14-day comparison: a streamer needs at least this many games in those days. */
   recentMinGames: 4,
-  /** Sell-high: categories well above season less those well below, at least. */
-  sellHighNetCategories: 3,
-  /** Sell-high: minutes per game are flat when less than this far from season. */
-  sellHighFlatMinutes: 4,
-  /** Sell-high: points per shooting attempt up by at least this much. */
-  sellHighShootingGain: 0.03,
-  /** Sell-high: at least this share of the categories well above season come from scoring. */
-  sellHighScoringShare: 0.5,
   /**
    * Pickup rankings: a free agent needs at least this many games this season,
    * so one big night can't top the list. FAN-219 didn't test it.
