@@ -351,7 +351,7 @@ describe("preferences and stored leagues through the Data API", () => {
     ]);
     await ownerA.storage.savePunts(leagueKey, teamKey, []);
     await expect(ownerA.storage.getPunts(leagueKey, teamKey)).resolves.toEqual([]);
-    await expect(ownerB.storage.getPunts(leagueKey, teamKey)).resolves.toBeNull();
+    await expect(ownerB.storage.getPunts(leagueKey, teamKey)).rejects.toThrow("42501");
     await expect(ownerB.storage.savePunts(leagueKey, teamKey, ["5"])).rejects.toThrow("42501");
   });
 

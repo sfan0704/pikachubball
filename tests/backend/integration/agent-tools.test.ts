@@ -879,12 +879,24 @@ describe("get_daily_report", () => {
     expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
   });
 
-  it("refuses a call without punts, and a league that isn't the user's", async () => {
+  it("uses the punts saved for the user's own team, and fails when they can't be read", async () => {
+    const { app, storage } = buildAgentApp(standIn, { savedPunts: ["19"] });
+    const args = { leagueKey: AGENT_LEAGUE, section: "my_players" };
+    const { body } = await callTool(app, "get_daily_report", args);
+    expect(body).toMatchObject({ status: "ready", puntsSource: "saved", punts: [{ name: "TO" }] });
+    expect(storage.getPunts).toHaveBeenCalledWith(AGENT_LEAGUE, AGENT_TEAM);
+
+    storage.getPunts.mockRejectedValue(new Error("Supabase punts read failed (57014)"));
+    const failed = await callTool(app, "get_daily_report", args);
+    expect([failed.isError, failed.body.code]).toEqual([true, "INTERNAL_ERROR"]);
+  });
+
+  it("asks for punts when none are saved or sent, and refuses a league that isn't the user's", async () => {
     const { app } = buildAgentApp(standIn);
     const section = "my_players";
-    const missing = await callTool(app, "get_daily_report", { leagueKey: AGENT_LEAGUE, section });
-    expect(missing.isError).toBe(true);
-    expect(JSON.stringify(missing.body)).toContain("punts");
+    const unsaid = await callTool(app, "get_daily_report", { leagueKey: AGENT_LEAGUE, section });
+    expect(unsaid).toMatchObject({ isError: false, body: { status: "punts-not-chosen" } });
+    await standIn.scenario("ok");
 
     const other = { leagueKey: "466.l.999", punts: "none", section };
     expect((await callTool(app, "get_daily_report", other)).body.code).toBe("FORBIDDEN");

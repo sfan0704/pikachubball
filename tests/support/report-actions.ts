@@ -56,6 +56,8 @@ export interface TestLeague {
   readonly schedule: Record<string, string[]>;
   /** NBA teams whose game today has begun. */
   readonly live?: string[];
+  /** The stat ids the user saved as punts; null, the default, when they never chose. */
+  readonly savedPunts?: readonly string[] | null;
   /** Dates whose games are over. */
   readonly final?: string[];
   readonly slots?: RosterSlot[];
@@ -285,7 +287,10 @@ function sourceOf(league: TestLeague): DailyStatsSource {
 /** The tool context over the test league. */
 export function contextOf(league: TestLeague): ToolContext {
   const clock = fixedClock(NOW);
-  const storage = { ownsLeague: async () => true } as unknown as ToolContext["storage"];
+  const storage = {
+    ownsLeague: async () => true,
+    getPunts: async () => league.savedPunts ?? null,
+  } as unknown as ToolContext["storage"];
   return {
     storage,
     clock,

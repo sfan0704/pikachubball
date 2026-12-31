@@ -73,7 +73,11 @@ export async function startStandIn(): Promise<StandIn> {
 }
 
 /** Storage for the agent's user: the league check answers from `leagues`, and Yahoo tokens live in memory. */
-function agentStorage(leagues: ReadonlySet<string>, refreshToken: string) {
+function agentStorage(
+  leagues: ReadonlySet<string>,
+  refreshToken: string,
+  savedPunts: readonly string[] | null
+) {
   let stored: StoredYahooToken = {
     userId: "user-1",
     accessToken: "local-access-a",
@@ -84,6 +88,7 @@ function agentStorage(leagues: ReadonlySet<string>, refreshToken: string) {
   return {
     openRequest: vi.fn(openedRequest),
     ownsLeague: vi.fn(async (leagueKey: string) => leagues.has(leagueKey)),
+    getPunts: vi.fn(async (): Promise<readonly string[] | null> => savedPunts),
     getYahooToken: async () => stored,
     saveYahooToken: async (token: Omit<StoredYahooToken, "version">) => {
       stored = { ...stored, ...token, version: (stored.version ?? 0) + 1 };
@@ -125,6 +130,8 @@ export interface AgentAppOptions {
   readonly leagues?: readonly string[];
   /** The stored Yahoo refresh token; "revoked" makes the stand-in refuse a refresh. */
   readonly refreshToken?: string;
+  /** The stat ids the user saved as punts; null, the default, when they never chose. */
+  readonly savedPunts?: readonly string[];
   readonly logger?: Logger;
   /** Rewrites every league and team name Yahoo returns, as a league mate could name them. */
   readonly names?: (name: string) => string;
@@ -185,7 +192,8 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
   const clock = fixedClock(AGENT_TEST_TIME);
   const storage = agentStorage(
     new Set(options.leagues ?? [AGENT_LEAGUE]),
-    options.refreshToken ?? "r1"
+    options.refreshToken ?? "r1",
+    options.savedPunts ?? null
   );
   const rpcCalls: RpcCall[] = [];
   const agentClient = agentClientWith(options.historyRows ?? {}, rpcCalls);

@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 10;
+export const REPORT_WRITING_RULES_VERSION = 11;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -36,8 +36,9 @@ export interface ReportWritingRules {
 /** What to settle before writing. */
 const BEFORE: readonly string[] = [
   "Write one report per league, one after the other, and never carry a category, punt, player or rule from one league into another.",
-  "You need the user's punt categories (or that there are none) and their keeper rules (slots, prices, or that there are none) for this league. If they never told you, ask before writing. If they can't say what the keeper rules are, write \"not given\" and make every drop or trade call depend on them. Never infer punts.",
-  "Call the report tool once for each section: my_players first, then opponent_players, rotations and actions. Every call needs leagueKey, punts and section. Get them all before writing, and open the whole result if your client shows a preview. If reportDate or rulesVersion differs between sections, call them all again.",
+  "Leave punts out: the tool uses the ones the user saved in Pikachu. Send others only if the user gives them, in every call. If status is punts-not-chosen, ask. Never infer punts.",
+  "You need the user's keeper rules (slots, prices, or none) for this league. If not told, ask first. If they can't say, write \"not given\" and make every drop or trade call depend on them.",
+  "Call the report tool once for each section: my_players first, then opponent_players, rotations and actions. Every call needs leagueKey and section. Get them all before writing, and open the whole result if your client shows a preview. If reportDate, rulesVersion or punts differs between sections, call them all again.",
   "If status isn't ready, tell the user the message and write no report. If a section fails after a retry, write the others and say which is missing.",
 ];
 
@@ -60,7 +61,7 @@ const EVIDENCE: readonly string[] = [
 const WRITING: readonly string[] = [
   "Write in the language the user writes to you in, with the headings below in this order.",
   'Title the report with the league and reportDate, then go straight to a block titled "In short": at most five bullets with the matchup score, the move to make, and what else changes a decision today.',
-  "End with one line: the punts and keeper rules used, \"Player and matchup numbers: Yahoo, through Pikachu\", which is the source label for every number of the tool's, and anything you couldn't read. Leave out rulesVersion and dataFingerprint.",
+  "End with one line: the punts (saved or given) and keeper rules used, \"Player and matchup numbers: Yahoo, through Pikachu\", which is the source label for every number of the tool's, and anything you couldn't read. Leave out rulesVersion and dataFingerprint.",
   "Keep the text under 1,200 words, not counting tables, links and source labels. Group players or items with the same story into one sentence, and say each thing once, where it matters most.",
   'Every sentence answers "so what" for this user\'s team. A number never stands alone: give what caused it (or that no cause is verified) and what it means for the matchup, the roster or a move. Tables and lines saying what was used, checked or not found are exempt.',
   "Show all of this league's categories by its names, including punted ones, marked as punts. Punts never count for or against a player.",

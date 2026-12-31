@@ -61,21 +61,32 @@ async function readReportDay(context: ToolContext, { settings }: TeamTable) {
   };
 }
 
+/** The categories to leave out of the scores. */
+export interface PuntsChoice {
+  readonly punted: readonly LeagueCategory[];
+}
+
 /** What to report; the caller has checked that the league is the user's and the team is in it. */
-export interface DailyReportRequest {
+export interface DailyReportRequest<Punts extends PuntsChoice> {
   readonly leagueKey: string;
   /** The team to report on; the user's own when null. */
   readonly teamKey: string | null;
-  /** Picks the punted ones out of the league's categories, or refuses a name it doesn't have. */
-  readonly punts: (categories: readonly LeagueCategory[]) => readonly LeagueCategory[];
+  /** The team's punts among the league's categories; null when nobody has said, which ends the report there. */
+  readonly punts: (
+    categories: readonly LeagueCategory[],
+    teamKey: string
+  ) => Punts | null | Promise<Punts | null>;
   readonly read: ReportSection;
   /** Whether the Analytics screen asks, which shows more than agents are given. */
   readonly forScreen: boolean;
 }
 
 /** A section with what every section shares, or why there is no report. */
-export type DailyReport =
-  | { readonly status: NoReportStatus; readonly fetchedAt: readonly string[] }
+export type DailyReport<Punts extends PuntsChoice = PuntsChoice> =
+  | {
+      readonly status: NoReportStatus | "punts-not-chosen";
+      readonly fetchedAt: readonly string[];
+    }
   | {
       readonly status: "ready";
       readonly fetchedAt: readonly string[];
@@ -83,16 +94,16 @@ export type DailyReport =
       readonly week: number;
       readonly inCurrentWeek: boolean | null;
       readonly yesterday: Yesterday;
-      readonly punted: readonly LeagueCategory[];
+      readonly punts: Punts;
       readonly categories: readonly LeagueCategory[];
       readonly result: SectionResult;
     };
 
 /** Reads one section of a league's report for the last finished NBA day. */
-export async function readDailyReport(
+export async function readDailyReport<Punts extends PuntsChoice>(
   context: ToolContext,
-  { leagueKey, teamKey, punts, read, forScreen }: DailyReportRequest
-): Promise<DailyReport> {
+  { leagueKey, teamKey: asked, punts: puntsOf, read, forScreen }: DailyReportRequest<Punts>
+): Promise<DailyReport<Punts>> {
   const league = await findOwnLeague(context.leagues, leagueKey);
   if (league.status !== "active") {
     const now = new Date(context.clock.now()).toISOString();
@@ -101,7 +112,11 @@ export async function readDailyReport(
   }
   const table = await getLeagueScope(context.storage, context.leagues, leagueKey, "current");
   const { categories, currentWeek } = table.settings;
-  const punted = punts(categories);
+  const teamKey = asked ?? league.teamKey;
+  const punts = await puntsOf(categories, teamKey);
+  if (punts === null) {
+    return { status: "punts-not-chosen", fetchedAt: [table.fetchedAt] };
+  }
   const day = await readReportDay(context, table);
   const fetchedAt = [table.fetchedAt, ...day.fetchedAt];
   if (day.date === null || day.yesterday === null) {
@@ -113,8 +128,8 @@ export async function readDailyReport(
   const result = await read(
     {
       leagueKey,
-      teamKey: teamKey ?? league.teamKey,
-      punts: new Set(punted.map(({ statId }) => statId)),
+      teamKey,
+      punts: new Set(punts.punted.map(({ statId }) => statId)),
       table,
       reportDate: day.date,
       seasonStart: day.seasonStart,
@@ -129,7 +144,7 @@ export async function readDailyReport(
     week: currentWeek,
     inCurrentWeek: day.inCurrentWeek,
     yesterday: day.yesterday,
-    punted,
+    punts,
     categories,
     result,
   };
