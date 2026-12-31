@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 7;
+export const REPORT_WRITING_RULES_VERSION = 8;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -46,7 +46,7 @@ const EVIDENCE: readonly string[] = [
   "Use only this tool's results, what the user told you about this league, and your own web search, which this report needs: search unless the user says not to. Nothing from memory or earlier chats. You may also read get_draft_results and get_transactions for what a player cost under the keeper rules, and get_player_games to check a trend.",
   "Copy numbers from the tool exactly. You may round to one decimal (three for a percentage); never estimate, add up, project or correct one, except to count listed dates or work out a keeper price from the user's rules. If a web page differs, keep the tool's.",
   "A null value is missing: say why (a percentage with no attempts has none), never 0. not-checked is not a no: say it wasn't checked.",
-  "A cause is verified only when the tool's check answers yes. The checks explain minutes, not shooting, so don't blame a blowout for missed shots, and normal minutes need no explanation. If a check says no where a yes seems likely, give its numbers without guessing at the cut-off.",
+  "A cause is verified only when the tool's cause lists it; a roleChange it leaves out explains nothing. The checks explain minutes, not shooting, so don't blame a blowout for missed shots, and normal minutes need no explanation. If a check's no looks wrong, give its numbers without guessing the cut-off.",
   'With no verified cause, search for one. A cause you can source is written with its source; otherwise write "no verified cause". Never offer a cause with maybe, probably, likely or could be; if the source itself only suggests it, say that.',
   "Disagree with a finding only with a source, and show both, with the tool's numbers.",
   "Label what isn't the tool's: [Official: team or league, time, link], [Reporter: name, outlet, time, link], [Estimate: site, time, link] for a projection site, [Speculation] for your own expectation. A reporter's claim is never a team announcement. If no reporter is named, say so and name the outlet.",
@@ -135,8 +135,8 @@ const ACTION_SECTIONS: readonly ReportSectionRules[] = [
 /** What to check before the user sees it. */
 const BEFORE_SENDING: readonly string[] = [
   "Compare every table cell with the tool's results, and check the whole list before calling anyone the best or worst.",
-  "Check that every cause is a yes from a check or has a source, and that everything from your search has a link and a time.",
-  "Check that all six sections are there, that the text is under 1,200 words, and that nothing is said twice.",
+  "Check that every cause is in the tool's cause or has a source, and that everything from your search has a link and a time.",
+  "Check that all six sections are there, the text is under 1,200 words, and nothing is said twice.",
 ];
 
 /** The daily report's writing rules, whole, for every section's result. */

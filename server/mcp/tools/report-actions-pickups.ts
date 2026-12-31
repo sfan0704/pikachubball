@@ -3,8 +3,8 @@
  * players scored against the league's rostered players, streams and holds
  * apart, and the user's own players compared with the free agents.
  */
-import type { TeamDayResponse } from "../../../shared/api/daily-stats";
 import {
+  bestFirst,
   dropSignal,
   mayPlay,
   minutesPerGame,
@@ -24,7 +24,7 @@ import {
 import type { PoolPlayer } from "../player-pool";
 import { findingFact, workedOutFact, type FactStatus } from "../report-section";
 import { categoryValues } from "../tool-values";
-import { openSlotDates, type OpenDay } from "./report-actions-lineup";
+import { openSlotDates, type OpenDay, type RosterEntry } from "./report-actions-lineup";
 import type { ActionsRead, PlayerPeriods } from "./report-actions-reads";
 
 /** The most rows each ranking returns; the whole pool would pass what an agent can read. */
@@ -61,7 +61,7 @@ export function scalesOf({ rostered }: ActionsRead, categories: readonly LeagueC
 }
 
 /** A player as the drop signal compares them; a period that wasn't read has no score. */
-export function compared(
+function compared(
   playerKey: string,
   injury: string | null,
   periods: Pick<PlayerPeriods, "season" | "last14">,
@@ -74,19 +74,32 @@ export function compared(
     injury,
     seasonScore: season ? playerScore(scales.season, season, punts) : null,
     last14Score: last14 ? playerScore(scales.last14, last14, punts) : null,
-    // With no games known the signal answers "not checked", never "no".
-    last14Games: last14?.gamesPlayed ?? 0,
+    last14Games: last14?.gamesPlayed ?? null,
   };
 }
 
-/** Best season score first, unknown last; equal scores by player key, so the order never varies. */
-function byScore(a: ComparedPlayer, b: ComparedPlayer): number {
-  const [x, y] = [a.seasonScore ?? -Infinity, b.seasonScore ?? -Infinity];
-  if (x !== y) {
-    return x > y ? -1 : 1;
-  }
-  return a.playerKey < b.playerKey ? -1 : 1;
+/** The user's players as the drop signal and the drop order compare them, by player key. */
+export function comparedRoster(
+  { read, punts, scales }: PickupInputs,
+  roster: readonly RosterEntry[]
+) {
+  return new Map(
+    roster.map(({ player: { playerKey, name, injuryToday }, slot }) => [
+      playerKey,
+      {
+        ...compared(playerKey, injuryToday?.designation ?? null, read.rostered, { scales, punts }),
+        name,
+        slot,
+      },
+    ])
+  );
 }
+
+/** Best season score first. */
+const byScore = bestFirst<ComparedPlayer>(
+  ({ seasonScore }) => seasonScore,
+  ({ playerKey }) => playerKey
+);
 
 /** Who the player is and what they average, as both rankings show them. */
 function playerOut(
@@ -155,21 +168,18 @@ export function candidatesOf({ available }: ActionsRead) {
 
 /** The user's roster, each player with the drop signal and the numbers behind it. */
 function dropSignals(
-  roster: readonly TeamDayResponse["players"][number][],
-  freeAgents: readonly ComparedPlayer[],
-  { read, punts, scales }: PickupInputs
+  inputs: PickupInputs,
+  roster: readonly RosterEntry[],
+  freeAgents: readonly ComparedPlayer[]
 ) {
+  const { read } = inputs;
   const pool = { players: [...freeAgents].sort(byScore), complete: read.available.pool.complete };
   const names = new Map(
     read.available.pool.players.map(({ player }) => [player.playerKey, player.name])
   );
-  return roster.map(({ player, slot }) => {
-    const { playerKey, name, injuryToday } = player;
-    const me = compared(playerKey, injuryToday?.designation ?? null, read.rostered, {
-      scales,
-      punts,
-    });
-    const { result, numbers } = dropSignal(me, pool);
+  return [...comparedRoster(inputs, roster).values()].map((player) => {
+    const { playerKey, name, slot } = player;
+    const { result, numbers } = dropSignal(player, pool);
     return {
       playerKey,
       name,
@@ -180,7 +190,7 @@ function dropSignals(
           injury: numbers.injury,
           seasonScore: numbers.seasonScore,
           last14Score: numbers.last14Score,
-          last14Games: read.rostered.last14.has(playerKey) ? numbers.last14Games : null,
+          last14Games: numbers.last14Games,
           betterFreeAgents: numbers.betterFreeAgents.length,
           bestOfThem: numbers.betterFreeAgents
             .slice(0, NAMED_FREE_AGENTS)
@@ -227,10 +237,7 @@ function comparedAvailable({ available }: ActionsRead, rules: Parameters<typeof 
 }
 
 /** Streaming pickups, long-term holds and the drop signals for the user's roster. */
-export function pickupsOut(
-  inputs: PickupInputs,
-  roster: readonly TeamDayResponse["players"][number][]
-) {
+export function pickupsOut(inputs: PickupInputs, roster: readonly RosterEntry[]) {
   const { read, categories, punts, scales } = inputs;
   const { candidates, tooFewGames } = candidatesOf(read);
   const available = comparedAvailable(read, { scales, punts });
@@ -264,6 +271,6 @@ export function pickupsOut(
         detail
       ),
     },
-    dropSignals: dropSignals(roster, freeAgents, inputs),
+    dropSignals: dropSignals(inputs, roster, freeAgents),
   };
 }

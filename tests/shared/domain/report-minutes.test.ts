@@ -10,8 +10,8 @@ import {
   normalMinutes,
   previousGame,
   REPORT_CUTOFFS as CUT,
+  roleChangeCauseCheck,
   roleChangeCheck,
-  TEAMMATE_CHECK,
   type ReportGame,
 } from "../../../shared/domain";
 import { decemberGames as closeGames, finalGame as final } from "../../support/report-games";
@@ -138,6 +138,44 @@ describe("roleChangeCheck", () => {
   });
 });
 
+describe("roleChangeCauseCheck", () => {
+  const benched = roleChangeCheck(measured(false), measured(true));
+  const after = (minutes: number, roleChange = benched, normal = NORMAL_30) =>
+    roleChangeCauseCheck(roleChange, final(DATE, minutes), normal).result;
+
+  it("needs minutes the cut-off or more from normal, either way", () => {
+    expect(after(30 - CUT.shortMinutes)).toBe("yes");
+    expect(after(30 + CUT.shortMinutes)).toBe("yes");
+    expect(after(30 - CUT.shortMinutes + 0.1)).toBe("no");
+    expect(after(30 + CUT.shortMinutes - 0.1)).toBe("no");
+  });
+
+  it("is not checked when normal minutes or the game's are unknown, unless the role didn't change", () => {
+    const sameRole = roleChangeCheck(measured(true), measured(true));
+    const noNormal = { median: null, games: 2 };
+
+    expect(roleChangeCauseCheck(benched, final(DATE, 20), noNormal)).toEqual({
+      result: "not-checked",
+      numbers: {
+        started: false,
+        startedPrevious: true,
+        minutes: 20,
+        normalMinutes: null,
+        normalGames: 2,
+      },
+    });
+    expect(roleChangeCauseCheck(benched, unknownLine(DATE), NORMAL_30).result).toBe("not-checked");
+    expect(roleChangeCauseCheck(sameRole, final(DATE, 20), noNormal).result).toBe("no");
+  });
+
+  it("is not checked when a start is unknown, unless the minutes were normal", () => {
+    const unknownRole = roleChangeCheck(measured(true), null);
+
+    expect(after(20, unknownRole)).toBe("not-checked");
+    expect(after(30, unknownRole)).toBe("no");
+  });
+});
+
 describe("minutesTrendCheck", () => {
   const earlier = [30, 30, 30];
 
@@ -196,16 +234,12 @@ describe("findCause", () => {
     });
   });
 
-  it("is no verified cause when none matched, and says which weren't checked", () => {
+  it("is no verified cause when none matched, and says which weren't checked, always the teammate effect", () => {
     expect(findCause({ blowout: no, "foul-trouble": unknown, "role-change": no })).toEqual({
       result: "no-verified-cause",
       causes: [],
       notChecked: ["foul-trouble", "teammate"],
     });
-  });
-
-  it("never checks the teammate effect for one player's game", () => {
-    expect(TEAMMATE_CHECK.result).toBe("not-checked");
   });
 });
 

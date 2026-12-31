@@ -83,7 +83,8 @@ export const getDailyReportTool = defineTool({
     "Findings are fixed rules, each with the numbers behind it (null is unknown): blowout, " +
     "foulTrouble (weak evidence), roleChange, minutesTrend (3 straight close games) and " +
     "sellHigh answer yes, no or not-checked; cause lists what explains a change in minutes, or " +
-    "no-verified-cause, and what couldn't be checked. not-checked means unknown, never no. " +
+    "no-verified-cause, and what couldn't be checked; a roleChange yes is a cause only when " +
+    "minutes were well off normal. not-checked means unknown, never no. " +
     "sellHigh is evidence, not advice: the final call is yours. " +
     "rotations covers each NBA team's latest game up to reportDate, free agents included: only " +
     "players with a minutes trend or a change between starting and the bench are listed, a " +

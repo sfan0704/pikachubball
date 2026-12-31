@@ -4,7 +4,13 @@
  * available players. Reads that don't need each other run together, and the
  * schedule shares its Yahoo pages with the rostered players' game logs.
  */
-import { addDays, reportLast14, totalsFromGames, type PeriodTotals } from "../../../shared/domain";
+import {
+  addDays,
+  addUsage,
+  reportLast14,
+  totalsFromGames,
+  type PeriodTotals,
+} from "../../../shared/domain";
 import {
   getRosteredGameLogs,
   getSchedule,
@@ -151,3 +157,9 @@ export async function readActions(
 
 /** Everything the actions section reads. */
 export type ActionsRead = Awaited<ReturnType<typeof readActions>>;
+
+/** A team's adds used and left; null when the league's rules don't list the team. */
+export function addsOf({ rules }: ActionsRead, teamKey: string) {
+  const team = rules.teams.find((entry) => entry.teamKey === teamKey);
+  return team ? addUsage(team, rules) : null;
+}

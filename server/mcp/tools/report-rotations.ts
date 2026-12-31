@@ -67,15 +67,17 @@ function playerOut(read: RotationsRead, { row, findings }: Assessed) {
 
 /** One NBA team: how many players were checked, and those with a trend or a role change. */
 function teamOut(read: RotationsRead, { nbaTeam, players, latestGame, rotation }: TeamRotation) {
-  const assessed = rotation.map((player) => ({
-    row: rowOf(read, player.playerKey),
-    findings: rotationFindings(
-      player,
-      players,
-      latestGame ?? "",
-      (playerKey, date) => read.starts.get(date)?.get(playerKey) ?? null
-    ),
-  }));
+  const assess = (date: string) =>
+    rotation.map((player) => ({
+      row: rowOf(read, player.playerKey),
+      findings: rotationFindings(
+        player,
+        players,
+        date,
+        (playerKey, day) => read.starts.get(day)?.get(playerKey) ?? null
+      ),
+    }));
+  const assessed = latestGame === null ? [] : assess(latestGame);
   const count = (rule: "minutesTrend" | "roleChange") =>
     assessed.filter(({ findings }) => findings[rule].result === "not-checked").length;
   return {

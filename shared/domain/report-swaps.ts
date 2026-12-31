@@ -9,11 +9,11 @@ import { categoryParts, categoryTotal, type CategoryValues, type StatTotals } fr
 import type { PeriodTotals } from "./daily-stats";
 import type { RosterSlot } from "./league-rules";
 import { startersInOrder } from "./open-slots";
-import { addTotals } from "./projected-totals";
-import { finishAtPace, type TeamPace } from "./report-category";
+import { bestFirst, roundOff } from "./pickup-ranking";
+import { addTotals, sumKnown } from "./projected-totals";
+import { finishAtPace, statOverGames, type TeamPace } from "./report-category";
 import { checked, type Check, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
-import { statOf } from "./stat-value";
 import type { LeagueCategory } from "./team-table";
 
 /** A player who is, or could be, on the user's team this week. */
@@ -66,17 +66,11 @@ export interface Swap {
   readonly change: CategoryValues;
 }
 
-/** Scores are rounded here so float noise can't separate equal swaps. */
-const SCORE_DECIMALS = 9;
-
-/** The best game first, unknown last; equal players by key, so a lineup never varies. */
-function byOneGame(a: SwapPlayer, b: SwapPlayer): number {
-  const [x, y] = [a.oneGame ?? -Infinity, b.oneGame ?? -Infinity];
-  if (x !== y) {
-    return x > y ? -1 : 1;
-  }
-  return a.playerKey < b.playerKey ? -1 : 1;
-}
+/** The best game first, so a lineup starts the best players it can. */
+const byOneGame = bestFirst<SwapPlayer>(
+  ({ oneGame }) => oneGame,
+  ({ playerKey }) => playerKey
+);
 
 /**
  * The dates each player's game gets into the starting lineup, when the team
@@ -115,31 +109,21 @@ interface GamesChange {
   readonly games: number;
 }
 
-/** What the changed games add to the given stats; null where a player's average is unknown. */
-function statsAdded(changes: readonly GamesChange[], statIds: readonly string[]): StatTotals {
-  return Object.fromEntries(
-    statIds.map((statId) => [
-      statId,
-      changes.reduce<number | null>((sum, { player: { season }, games }) => {
-        const value = season === null ? null : statOf(season.line, statId);
-        return sum === null ||
-          season === null ||
-          value?.kind !== "value" ||
-          season.gamesPlayed === 0
-          ? null
-          : sum + (value.value / season.gamesPlayed) * games;
-      }, 0),
-    ])
-  );
-}
-
 /** How far the category's finish at pace moves. */
 function categoryChange(
   category: LeagueCategory,
   pace: TeamPace,
   changes: readonly GamesChange[]
 ): number | null {
-  const added = statsAdded(changes, categoryParts(category));
+  const added: StatTotals = Object.fromEntries(
+    categoryParts(category).map((statId) => [
+      statId,
+      statOverGames(
+        changes.map(({ player: { season }, games }) => ({ season, games })),
+        statId
+      ),
+    ])
+  );
   if (category.makeup.kind === "counting") {
     return added[category.statId] ?? null;
   }
@@ -152,23 +136,17 @@ function categoryChange(
 
 /** The week's gain: each changed game at the player's one-game score. */
 function gainOf(changes: readonly GamesChange[]): number | null {
-  const gain = changes.reduce<number | null>(
-    (sum, { player: { oneGame }, games }) =>
-      sum === null || oneGame === null ? null : sum + oneGame * games,
-    0
+  const gain = sumKnown(
+    changes.map(({ player: { oneGame }, games }) => (oneGame === null ? null : oneGame * games))
   );
-  // Adding 0 turns -0 into 0.
-  return gain === null ? null : Number(gain.toFixed(SCORE_DECIMALS)) + 0;
+  return gain === null ? null : roundOff(gain);
 }
 
-/** Best gain first, unknown last, then by the players' keys. */
-function bySwapScore(a: Swap, b: Swap): number {
-  const [x, y] = [a.score ?? -Infinity, b.score ?? -Infinity];
-  if (x !== y) {
-    return x > y ? -1 : 1;
-  }
-  return `${a.add} ${a.drop ?? ""}` < `${b.add} ${b.drop ?? ""}` ? -1 : 1;
-}
+/** Best gain first. */
+const bySwapScore = bestFirst<Swap>(
+  ({ score }) => score,
+  ({ add, drop }) => `${add} ${drop ?? ""}`
+);
 
 /**
  * Every pickup in place of every listed drop, best first, each beside keeping

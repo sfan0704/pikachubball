@@ -225,6 +225,27 @@ describe("get_daily_report", () => {
     expect(Object.keys(line.stats)).toHaveLength(table.settings.categories.length);
   });
 
+  it("finds a role change but doesn't call it the cause when minutes were normal", async () => {
+    const usual = ["27", "25", "23", "20"].map((day) => game(`2026-12-${day}`, 24));
+    const log = [game(DATE, 24), ...usual];
+    const body = await report(contextWith({ logs: { ...LOGS, [P(1)]: log } }).context);
+
+    expect(body.players[0].findings).toMatchObject({
+      roleChange: { result: "yes" },
+      cause: { result: "no-verified-cause", causes: [], notChecked: ["teammate"] },
+    });
+  });
+
+  it("leaves a role change unchecked as a cause when normal minutes are unknown", async () => {
+    const log = [game(DATE, 12), game("2026-12-27", 24)];
+    const body = await report(contextWith({ logs: { ...LOGS, [P(1)]: log } }).context);
+
+    expect(body.players[0].findings).toMatchObject({
+      roleChange: { result: "yes" },
+      cause: { status: "not-checked", causes: [], notChecked: ["role-change", "teammate"] },
+    });
+  });
+
   it("lists players who sat out or had no game apart, with Yahoo's injury tag", async () => {
     const { context } = contextWith();
     const body = await report(context);
