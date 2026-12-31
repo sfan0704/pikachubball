@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { CONTROL_BOX_CLASS, SEGMENT_TRACK_CLASS, segmentClass } from "./control-style";
 import { POSITIONS, type PageFilters } from "./players-model";
 
 /** One choice in a segmented bar. */
@@ -15,7 +16,7 @@ interface SegmentBarProps<T extends string> {
   choices: readonly SegmentChoice<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Placement in a wider toolbar, for example "md:ml-auto". */
+  /** Its share of a wider row, for example "md:flex-[1_1_190px]". */
   className?: string;
 }
 
@@ -34,10 +35,7 @@ export function SegmentBar<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        "flex w-full gap-0.5 rounded-[10px] bg-muted p-[3px] dark:bg-muted/70 md:w-auto",
-        className
-      )}
+      className={cn(SEGMENT_TRACK_CLASS, "md:w-auto", className)}
     >
       {choices.map((choice) => (
         <button
@@ -46,11 +44,8 @@ export function SegmentBar<T extends string>({
           aria-pressed={choice.value === value}
           onClick={() => onChange(choice.value)}
           className={cn(
-            "min-h-[32px] min-w-0 flex-1 rounded-md px-1 text-xs font-semibold md:whitespace-nowrap md:px-3",
-            "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            choice.value === value
-              ? "bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
-              : "text-foreground/75 hover:text-foreground"
+            "min-w-0 flex-1 px-1 md:whitespace-nowrap md:px-2 lg:px-3",
+            segmentClass(choice.value === value)
           )}
         >
           {choice.label}
@@ -60,8 +55,10 @@ export function SegmentBar<T extends string>({
   );
 }
 
-const SELECT_CLASS =
-  "min-h-[34px] w-full min-w-0 rounded-[10px] border border-input bg-background px-1.5 text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+const SELECT_CLASS = cn(
+  CONTROL_BOX_CLASS,
+  "w-full min-w-0 px-1.5 text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+);
 
 interface LabelledSelectProps {
   label: string;
@@ -109,7 +106,10 @@ export function ClearFiltersButton({ onClear }: { onClear: () => void }) {
     <button
       type="button"
       onClick={onClear}
-      className="min-h-[34px] rounded-[10px] border border-input bg-background px-3 text-xs font-semibold text-foreground/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        CONTROL_BOX_CLASS,
+        "px-3 text-xs font-semibold text-foreground/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      )}
     >
       Clear
     </button>
@@ -155,7 +155,7 @@ function PositionSection({
   onPosition: (position: string | null) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 md:gap-0">
+    <div className="flex flex-col gap-2 md:flex-[1_1_260px] md:gap-0">
       <span className={SECTION_TITLE}>Position</span>
       <SegmentBar
         label="Position"
