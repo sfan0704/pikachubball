@@ -6,6 +6,7 @@ import type { TeamDayResponse } from "../../../shared/api/daily-stats";
 import { datesFrom, mayPlay, openSlots, type LineupPlayer } from "../../../shared/domain";
 import type { PoolPlayer } from "../player-pool";
 import type { ActionsRead } from "./report-actions-reads";
+import type { weekToDate } from "./team-day-players";
 
 /** One player on the team today, in the slot they hold. */
 export type RosterEntry = TeamDayResponse["players"][number];
@@ -20,7 +21,10 @@ export interface OpenDay {
 }
 
 /** The team's roster today, from its days so far this week; empty when today wasn't read. */
-export function rosterToday(read: ActionsRead, teamIndex: number): readonly RosterEntry[] {
+export function rosterToday(
+  read: { readonly today: string; readonly week: Awaited<ReturnType<typeof weekToDate>> },
+  teamIndex: number
+): readonly RosterEntry[] {
   const day = read.week.ranges[teamIndex]?.days.find(({ date }) => date === read.today);
   return day?.players ?? [];
 }

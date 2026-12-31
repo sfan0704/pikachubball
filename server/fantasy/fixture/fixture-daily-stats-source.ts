@@ -11,6 +11,7 @@ import type {
   PlayerPage,
   PlayerPoolQuery,
   PlayerStats,
+  RosteredPercents,
   RosteredGameLogs,
   Schedule,
   TeamDay,
@@ -42,6 +43,7 @@ import {
   leagueMoves,
   pendingMoves,
   playerPage,
+  rosteredPercent,
   scoringWeeks,
   snakeDraft,
   teamMoves,
@@ -212,6 +214,18 @@ export class FixtureDailyStatsSource implements DailyStatsSource {
       players: this.players(leagueKey, playerKeys).map(({ player }) => ({
         playerKey: player.playerKey,
         name: player.name,
+      })),
+    };
+  }
+
+  async getRosteredPercents(
+    leagueKey: string,
+    playerKeys: readonly string[]
+  ): Promise<RosteredPercents> {
+    return {
+      players: this.players(leagueKey, playerKeys).map(({ player, number }) => ({
+        playerKey: player.playerKey,
+        percent: rosteredPercent(number),
       })),
     };
   }

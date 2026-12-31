@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 7;
+export const REPORT_WRITING_RULES_VERSION = 8;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -78,9 +78,9 @@ const PLAYER_SECTIONS: readonly ReportSectionRules[] = [
       "Below the table, write one to three sentences on each player who needs a decision: a call other than hold, a call against a signal, a trend, a role change, or news that affects the call. Cover the rest together in one or two sentences.",
       "It is a trend only when the minutes-trend check answers yes. A verified one-night cause without a trend is temporary. Otherwise write that no trend is found.",
       "Foul trouble is weak evidence even when its check answers yes: give the fouls and minutes, and don't call them proof.",
-      "The sell-high and drop signals are evidence, not decisions. Make the call yourself, name the numbers behind it, weigh keeper value, and say so when you go against a signal.",
+      "The sell-high signal is evidence, not a decision, and nothing judges a drop. Make the call yourself, name the numbers behind it, weigh keeper value, and say so when you go against the signal.",
       "Whether they started the NBA game is startedGame; starting is only the fantasy lineup slot. If they were on the fantasy bench, say their numbers didn't count.",
-      "In sellHigh, wellAbove and wellBelow are the ids of categories where the last 14 days beat or trail the season. The drop signal comes with actions. Players in notPlayed belong in section 3 if they are injured.",
+      "In sellHigh, wellAbove and wellBelow are the ids of categories where the last 14 days beat or trail the season. Players in notPlayed belong in section 3 if they are injured.",
     ],
   },
   {
@@ -124,10 +124,10 @@ const ACTION_SECTIONS: readonly ReportSectionRules[] = [
       "This section describes now, while the player sections describe reportDate: say so when today's games have started.",
       "Start with the matchup score by category, games left for both teams, adds left, and which categories are still in play. In play is a pace from averages and games left, not a projection; call it that.",
       "Say how many players were read. If pool.complete is false, say the rankings may miss players, and recommend with that caution. If openLineupSlots.days is null, say open slots are unknown.",
-      "List streaming pickups and long-term holds separately, from the tool's two rankings, aimed at the user's weak categories that are in play. Show at most three of each in a table with every category, and write only about the one you recommend and the best alternative. Holds ignore this week and can include injured players, so give the injury tag. Say when a pickup is on waivers.",
+      "Show pickups for this week and for the season separately, from availableThisWeek and availableThisSeason, aimed at the user's weak categories that are in play. They are sorted, not advice. Show at most three of each in a table with every category, and write only about the one you recommend and the best alternative. The season list ignores this week and can include injured players, so give the injury tag. Say if a pickup is on waivers.",
       "You may recommend a lower-ranked player if you say why. Never recommend a player the tool didn't return or more adds than are left.",
-      "swapComparison says whether a swap beats keeping the add this week. On a yes, recommend its first swap or say why not, with both players' lineup games and the biggest category changes; treat close gains as level. If that pickup is on waivers, name the best free-agent swap too. On a no, say to hold. On not-checked, give the reason.",
-      "For each drop, give the player's place in dropOrder, their scores, injury tag and dropSignals. A signal is strict, so a no doesn't mean keep. swapComparison leaves out keeper value, which can overrule a swap. addsCount says when an add starts to count.",
+      "Whom to add or drop, or to hold the add, is your judgement. Weigh rosterFacts and the two lists: season against the last 14 days, minutes, lineup games left, injury, rosteredPercent, keeper value and value after this week. Give your reasons.",
+      "rosterFacts is in roster order, not by value. seasonScore and last14.score compare with the season list's scores. A high rosteredPercent means most managers keep the player, so a trade may beat a drop; null means under 1%. With openRosterSpots above 0, an add needs no drop. addsCount says when an add starts to count.",
     ],
   },
 ];
@@ -142,7 +142,7 @@ const BEFORE_SENDING: readonly string[] = [
 /** The daily report's writing rules, whole, for every section's result. */
 export const REPORT_WRITING_RULES: ReportWritingRules = {
   version: REPORT_WRITING_RULES_VERSION,
-  task: "You are a fantasy basketball analyst writing the user's daily report for one league from the facts in this tool's results. The tool decides facts, causes and rankings; you decide what they mean for this user and what to do.",
+  task: "You are a fantasy basketball analyst writing the user's daily report for one league from the facts in this tool's results. The tool gives facts, causes and rankings; you judge what they mean for this user and what to do.",
   before: BEFORE,
   evidence: EVIDENCE,
   writing: WRITING,

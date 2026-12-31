@@ -291,6 +291,20 @@ describe("the fixture daily-stats source", () => {
     });
   });
 
+  it("gives the same rostered % by player key as in the player list", async () => {
+    const page = await source.listPlayers(LEAGUE, {
+      status: "available",
+      sort: "actualRank",
+      start: 0,
+    });
+    const listed = page.players.map(({ player, rostered }) => ({
+      playerKey: player.playerKey,
+      percent: rostered.percent,
+    }));
+    const keys = listed.map(({ playerKey }) => playerKey);
+    expect(await source.getRosteredPercents(LEAGUE, keys)).toEqual({ players: listed });
+  });
+
   it("drafts eleven snake rounds and puts today in week 5", async () => {
     const draft = await source.getDraft(LEAGUE);
     const { weeks } = await source.getWeeks(LEAGUE);

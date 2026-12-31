@@ -1,7 +1,8 @@
 /**
  * The report's "this week's actions" section (FAN-222): where the matchup
- * stands and what can still change, the adds and lineup slots left, and who
- * is worth picking up now, for this week and for longer.
+ * stands and what can still change, the adds and lineup slots left, and the
+ * numbers of the user's own players and of everyone available. It gives facts
+ * and no add or drop advice, which is a judgement for the reader (FAN-242).
  */
 import {
   categoryInPlayCheck,
@@ -20,7 +21,7 @@ import { knownSetting } from "../tool-values";
 import { datesLeft, openDays, rosterToday } from "./report-actions-lineup";
 import { pickupsOut, scalesOf } from "./report-actions-pickups";
 import { addsOf, readActions, type ActionsRead, type PlayerPeriods } from "./report-actions-reads";
-import { swapsOut } from "./report-actions-swaps";
+import { rosterOut } from "./report-actions-roster";
 import { playerDays } from "./team-day-players";
 
 /** One team's counted totals this week, and the pace of the starters it has now. */
@@ -146,10 +147,11 @@ function dataOf(read: ActionsRead, { mine, theirs }: ReturnType<typeof teamsIn>)
     pool: Object.fromEntries(available.pool.players.map((row) => [row.player.playerKey, row])),
     complete: [available.pool.complete, rostered.complete],
     totals: [periods(available.periods), periods(rostered)],
+    rosteredPercents: Object.fromEntries(read.rosteredPercents),
   };
 }
 
-/** `actions`: the user's matchup, adds and open slots, and the pickups and drops worth weighing. */
+/** `actions`: the user's matchup, adds and open slots, the user's players and the available ones. */
 export const actionsSection: ReportSection = async (request, context) => {
   const { leagueKey, teamKey, punts, table, reportDate } = request;
   const categories = table.settings.categories;
@@ -158,8 +160,7 @@ export const actionsSection: ReportSection = async (request, context) => {
   const read = await readActions(context, { leagueKey, reportDate }, teamKeys);
   const roster = rosterToday(read, 0);
   const days = openDays(read, roster);
-  const paces = pacesOf(read, teams, categories);
-  const inPlay = inPlayChecks(paces, categories);
+  const inPlay = inPlayChecks(pacesOf(read, teams, categories), categories);
   // Not checked doesn't mean decided, so only a measured "no" takes a category out.
   const categoriesInPlay = new Set(
     categories.map(({ statId }) => statId).filter((statId) => inPlay?.get(statId)?.result !== "no")
@@ -178,8 +179,8 @@ export const actionsSection: ReportSection = async (request, context) => {
         { weekEnds: read.week.week.end, days }
       ),
       pool: poolOut(leagueKey, read),
-      ...pickupsOut(inputs, roster),
-      ...swapsOut(inputs, { teamKey, leagueKey, roster, pace: paces?.me ?? null }),
+      ...rosterOut(inputs, { teamKey, leagueKey, roster }),
+      ...pickupsOut(inputs),
     },
   };
 };

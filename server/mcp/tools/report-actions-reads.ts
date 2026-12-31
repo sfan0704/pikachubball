@@ -13,6 +13,7 @@ import {
 } from "../../../shared/domain";
 import {
   getRosteredGameLogs,
+  getRosteredPercents,
   getSchedule,
   type DailyStatsAccess,
 } from "../../services/daily-stats-service";
@@ -21,6 +22,7 @@ import type { ToolContext } from "../agent-tool";
 import { readPeriodTotals } from "../period-totals";
 import { MAX_POOL_PAGES, readPool, type PoolRead } from "../player-pool";
 import { teamSchedules } from "../team-schedules";
+import { rosterToday } from "./report-actions-lineup";
 import { weekToDate } from "./team-day-players";
 
 /** Players' totals for the season and the last 14 days, by player key; a player not listed is unknown. */
@@ -112,6 +114,27 @@ async function readAvailable(
   return { pool, periods: { season: season.byPlayer, last14, fetchedAt } };
 }
 
+/** Both teams' week, and the rostered % of the players on the user's team today. */
+async function readWeek(
+  access: DailyStatsAccess,
+  { leagueKey }: ReadScope,
+  teamKeys: readonly string[],
+  today: string
+) {
+  const week = await weekToDate(access, leagueKey, teamKeys, today);
+  const playerKeys = rosterToday({ week, today }, 0).map(({ player }) => player.playerKey);
+  if (playerKeys.length === 0) {
+    return { week, rosteredPercents: new Map<string, number | null>(), fetchedAt: week.fetchedAt };
+  }
+  const { players, fetchedAt } = await getRosteredPercents(access, leagueKey, playerKeys);
+  return {
+    week,
+    /** Null for a player rostered in under 1% of leagues, as Yahoo gives no number then. */
+    rosteredPercents: new Map(players.map(({ playerKey, percent }) => [playerKey, percent])),
+    fetchedAt: [...week.fetchedAt, fetchedAt],
+  };
+}
+
 /** Everything the actions section reads, for the user's team and this week's opponent (when there is one). */
 export async function readActions(
   { storage, leagues, dailyStats, today: todayOf }: ToolContext,
@@ -121,9 +144,9 @@ export async function readActions(
   const { leagueKey } = scope;
   const access = dailyStats();
   const today = todayOf();
-  const [rules, week, rostered, available, schedules, schedule] = await Promise.all([
+  const [rules, teams, rostered, available, schedules, schedule] = await Promise.all([
     getLeagueRules(storage, leagues, leagueKey),
-    weekToDate(access, leagueKey, teamKeys, today),
+    readWeek(access, scope, teamKeys, today),
     readRostered(access, scope),
     readAvailable(access, scope),
     teamSchedules(access, leagueKey, today),
@@ -132,7 +155,8 @@ export async function readActions(
   return {
     today,
     rules,
-    week,
+    week: teams.week,
+    rosteredPercents: teams.rosteredPercents,
     rostered,
     available,
     schedules: schedules.byTeam,
@@ -147,7 +171,7 @@ export async function readActions(
     fetchedAt: [
       rules.fetchedAt,
       schedule.fetchedAt,
-      ...week.fetchedAt,
+      ...teams.fetchedAt,
       ...rostered.fetchedAt,
       ...available.periods.fetchedAt,
       ...schedules.fetchedAt,

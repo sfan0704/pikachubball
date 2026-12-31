@@ -58,13 +58,8 @@ interface Body {
   readonly addsLeft: { mine: object; theirs: object | null };
   readonly openLineupSlots: { status: string; days: { open: number }[] | null };
   readonly pool: object;
-  readonly streamingPickups: Ranking;
-  readonly longTermHolds: Ranking;
-  readonly dropSignals: {
-    playerKey: string;
-    result: string;
-    numbers: { bestOfThem: { name: string }[] };
-  }[];
+  readonly availableThisWeek: Ranking;
+  readonly availableThisSeason: Ranking;
 }
 
 const section = (league: TestLeague, punts: string[] = []) =>
@@ -109,6 +104,25 @@ const guard = (id: number, more: Partial<TestPlayer> = {}): TestPlayer => ({
   ...more,
 });
 
+describe("add and drop advice", () => {
+  it("is nowhere in the section, which gives facts only", async () => {
+    const body = await run({ ...LEAGUE_BASE, available: [guard(10)] });
+    expect(Object.keys(body).sort()).toEqual([
+      "addsCount",
+      "addsLeft",
+      "availableThisSeason",
+      "availableThisWeek",
+      "categoriesInPlay",
+      "openLineupSlots",
+      "openRosterSpots",
+      "pool",
+      "rosterFacts",
+      "score",
+      "today",
+    ]);
+  });
+});
+
 describe("the matchup part of the actions section", () => {
   it("gives the score, games and adds left, and what is still in play", async () => {
     const body = await run(LEAGUE_BASE);
@@ -148,7 +162,7 @@ describe("the matchup part of the actions section", () => {
       categoriesInPlay: null,
     });
     expect(body.addsLeft.theirs).toBeNull();
-    expect(body.streamingPickups.countedCategories).toContain(STAT.pts);
+    expect(body.availableThisWeek.countedCategories).toContain(STAT.pts);
   });
 });
 
@@ -192,7 +206,7 @@ describe("open lineup slots", () => {
       {},
     ]);
     const games = Object.fromEntries(
-      body.streamingPickups.players.map((row) => [row.playerKey, row.openSlotGames])
+      body.availableThisWeek.players.map((row) => [row.playerKey, row.openSlotGames])
     );
     expect(games).toEqual({
       [playerKey(10)]: { count: 2, dates: [THU, SUN] },
@@ -204,11 +218,11 @@ describe("open lineup slots", () => {
     const { BOS: _bos, ...schedule } = LEAGUE_BASE.schedule;
     const body = await run({ ...LEAGUE_BASE, schedule, available: [guard(10)] });
     expect(body.openLineupSlots).toMatchObject({ status: "not-checked", days: null });
-    expect(body.streamingPickups).toMatchObject({
+    expect(body.availableThisWeek).toMatchObject({
       players: [],
       playersUnranked: { "open-slot-games-unknown": 1 },
     });
-    expect(keysOf(body.longTermHolds)).toEqual([playerKey(10)]);
+    expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10)]);
   });
 
   it("can't tell with a starting slot the app doesn't know", async () => {
@@ -227,9 +241,9 @@ describe("pickup rankings", () => {
 
   it("ranks streams by games that fit, and holds without looking at this week", async () => {
     const body = await run({ ...LEAGUE_BASE, available });
-    expect(keysOf(body.longTermHolds)).toEqual([playerKey(10), playerKey(11)]);
-    expect(keysOf(body.streamingPickups)).toEqual([playerKey(11), playerKey(10)]);
-    expect(body.streamingPickups.players[1]).toMatchObject({
+    expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10), playerKey(11)]);
+    expect(keysOf(body.availableThisWeek)).toEqual([playerKey(11), playerKey(10)]);
+    expect(body.availableThisWeek.players[1]).toMatchObject({
       openSlotGames: { count: 1, dates: [SUN] },
     });
   });
@@ -239,21 +253,23 @@ describe("pickup rankings", () => {
       run({ ...LEAGUE_BASE, available }),
       run({ ...LEAGUE_BASE, available }, [STAT.pts, STAT.reb]),
     ]);
-    expect(punting.longTermHolds.countedCategories).not.toContain(STAT.pts);
-    expect(punting.streamingPickups.countedCategories).not.toContain(STAT.reb);
-    for (const row of punting.longTermHolds.players) {
+    expect(punting.availableThisSeason.countedCategories).not.toContain(STAT.pts);
+    expect(punting.availableThisWeek.countedCategories).not.toContain(STAT.reb);
+    for (const row of punting.availableThisSeason.players) {
       const statIds = STANDARD_CATEGORIES.map(({ statId }) => statId).sort();
       expect(Object.keys(row.averages).sort()).toEqual(statIds);
       expect(Object.keys(row.categoryScores).sort()).toEqual(statIds);
     }
-    expect(plain.longTermHolds.players[0].score).not.toBe(punting.longTermHolds.players[0].score);
+    expect(plain.availableThisSeason.players[0].score).not.toBe(
+      punting.availableThisSeason.players[0].score
+    );
   });
 
   it("starts a waiver player's games on the day they clear", async () => {
     const ownership = { kind: "waivers", clearsOn: FRI } as const;
     const body = await run({ ...LEAGUE_BASE, available: [guard(10, { ownership })] });
     expect(body.pool).toMatchObject({ playersRead: 1, freeAgents: 0, onWaivers: 1 });
-    expect(body.streamingPickups.players[0]).toMatchObject({
+    expect(body.availableThisWeek.players[0]).toMatchObject({
       owner: ownership,
       openSlotGames: { count: 1, dates: [SUN] },
     });
@@ -264,12 +280,12 @@ describe("pickup rankings", () => {
       ...LEAGUE_BASE,
       available: [guard(10, { injury: "INJ" }), guard(11, { games: 3 }), guard(12, { games: 0 })],
     });
-    expect(body.streamingPickups).toMatchObject({
+    expect(body.availableThisWeek).toMatchObject({
       players: [],
       leftOut: { tooFewGames: 2, out: 1 },
     });
-    expect(keysOf(body.longTermHolds)).toEqual([playerKey(10)]);
-    expect(body.longTermHolds.leftOut).toEqual({ tooFewGames: 2 });
+    expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10)]);
+    expect(body.availableThisSeason.leftOut).toEqual({ tooFewGames: 2 });
   });
 
   it("orders ties by player key, and the same data gives the same result in any order", async () => {
@@ -278,9 +294,9 @@ describe("pickup rankings", () => {
       section({ ...LEAGUE_BASE, available: tied }),
       section({ ...LEAGUE_BASE, available: [...tied].reverse() }),
     ]);
-    const { longTermHolds } = first.body as Body;
-    expect(keysOf(longTermHolds)).toEqual([10, 11, 12].map(playerKey));
-    expect(longTermHolds.players.map(({ rank }) => rank)).toEqual([1, 1, 1]);
+    const { availableThisSeason } = first.body as Body;
+    expect(keysOf(availableThisSeason)).toEqual([10, 11, 12].map(playerKey));
+    expect(availableThisSeason.players.map(({ rank }) => rank)).toEqual([1, 1, 1]);
     expect(JSON.stringify(first.body)).toBe(JSON.stringify(second.body));
     expect(dataFingerprint(first.data)).toBe(dataFingerprint(second.data));
   });
@@ -301,8 +317,8 @@ describe("the pool read", () => {
       complete: true,
       rosteredPlayersCompared: 4,
     });
-    expect(body.longTermHolds.playersRanked).toBe(260);
-    expect(body.longTermHolds.players).toHaveLength(20);
+    expect(body.availableThisSeason.playersRanked).toBe(260);
+    expect(body.availableThisSeason.players).toHaveLength(20);
   });
 
   it("says so when a page fails, and doesn't call the ranking complete", async () => {
@@ -312,8 +328,6 @@ describe("the pool read", () => {
       complete: false,
       warning: expect.stringContaining("wasn't read to its end") as string,
     });
-    // Nobody better among those read can't be a "no" when others weren't read.
-    expect(body.dropSignals[0].result).toBe("not-checked");
   });
 
   it("stays under 60,000 characters with 13 categories and full lists", async () => {
@@ -346,53 +360,9 @@ describe("the pool read", () => {
       ),
     }));
     const body = await run({ ...LEAGUE_BASE, mine, categories, available });
-    expect(body.streamingPickups.players).toHaveLength(20);
-    expect(body.streamingPickups.unscoredCategories).toEqual([STAT.mpg]);
+    expect(body.availableThisWeek.players).toHaveLength(20);
+    expect(body.availableThisWeek.unscoredCategories).toEqual([STAT.mpg]);
     expect(JSON.stringify(rounded(body)).length).toBeLessThan(60_000);
-  });
-});
-
-describe("drop signals", () => {
-  const better = Array.from({ length: 6 }, (_, index) =>
-    guard(20 + index, { line: { pts: 30 + index, reb: 12, ast: 9, stl: 2, blk: 2 } })
-  );
-
-  it("gives the numbers behind a drop signal and names the best free agents first", async () => {
-    const { dropSignals } = await run({ ...LEAGUE_BASE, available: better });
-    expect(dropSignals.map(({ playerKey: key }) => key)).toEqual([playerKey(1), playerKey(2)]);
-    expect(dropSignals[1]).toMatchObject({
-      selectedPosition: "BN",
-      id: `${playerKey(2)}.drop`,
-      result: "yes",
-      numbers: { last14Games: 5, betterFreeAgents: 6, freeAgentsCompared: 6, poolComplete: true },
-    });
-    expect(dropSignals[1].numbers.bestOfThem.map(({ name }) => name)).toEqual(
-      [25, 24, 23, 22, 21].map((id) => `Player ${id}`)
-    );
-  });
-
-  it("doesn't judge or place one of the user's players who wasn't read", async () => {
-    const body = await run({ ...LEAGUE_BASE, available: better, rosteredNotRead: [2] });
-    expect(body.dropSignals[1]).toMatchObject({
-      result: "not-checked",
-      numbers: { seasonScore: null, last14Score: null, last14Games: null },
-    });
-    expect(body).toMatchObject({
-      dropOrder: {
-        players: [{ playerKey: playerKey(1), last14Games: 5 }],
-        unranked: [{ playerKey: playerKey(2), reason: "season-score-unknown", last14Games: null }],
-      },
-    });
-  });
-
-  it("compares with free agents only, not players on waivers", async () => {
-    const ownership = { kind: "waivers", clearsOn: FRI } as const;
-    const available = better.map((player) => ({ ...player, ownership }));
-    const { dropSignals } = await run({ ...LEAGUE_BASE, available });
-    expect(dropSignals[1]).toMatchObject({
-      result: "no",
-      numbers: { freeAgentsCompared: 0 },
-    });
   });
 });
 
@@ -409,7 +379,7 @@ describe("get_daily_report with section actions", () => {
       reportDate: "2026-11-10",
       punts: [{ statId: STAT.pts }],
       pool: { playersRead: 1, complete: true },
-      longTermHolds: { players: [{ playerKey: playerKey(10), rank: 1 }] },
+      availableThisSeason: { players: [{ playerKey: playerKey(10), rank: 1 }] },
     });
   });
 });

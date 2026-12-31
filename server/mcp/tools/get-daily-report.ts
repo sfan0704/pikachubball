@@ -117,7 +117,7 @@ export const getDailyReportTool = defineTool({
     "The facts for a daily fantasy report on one league, one section a call: my_players (the " +
     "user's team), opponent_players (this week's opponent), both in one format, rotations " +
     "(minutes and starters across every NBA team), or actions " +
-    "(what to do for the rest of this week). It covers " +
+    "(the facts for deciding the rest of this week). It covers " +
     "reportDate, the last finished NBA day, never a game in progress; inCurrentWeek says " +
     "whether that day counts in the current matchup. status is ready, or says why there is no " +
     "report, with a message. players are those on the roster that day who played: line " +
@@ -136,14 +136,16 @@ export const getDailyReportTool = defineTool({
     "at their position who was out; read tradedPlayers before naming one. If coverage.complete is false, say which teams weren't read. " +
     "actions is as of now, not reportDate: score, categoriesInPlay (a pace), addsLeft, " +
     "openLineupSlots by date, and pool, the free agents and waiver players read; if " +
-    "pool.complete is false, say the rankings may miss players. streamingPickups rank this " +
-    "week only, by games that fit an open slot (openSlotGames); longTermHolds ignore this " +
-    "week. Both show every category and leave punts out of the score only. dropSignals cover " +
-    "the user's roster with the numbers. dropOrder ranks that roster weakest first, with " +
-    "lineupGamesLeft, the games that fit a starting slot. swapComparison sets the best pickups " +
-    "against the weakest drops: yes means the first swap beats keeping the add this week, no " +
-    "means none does. It leaves out keeper prices and value after this week, so the final call " +
-    "is yours. addsCount says when an add starts to count. Every fact has an id, a source " +
+    "pool.complete is false, say the rankings may miss players. availableThisWeek sorts " +
+    "available players by this week only, with the games that fit an open slot " +
+    "(openSlotGames); availableThisSeason ignores this week. Both show every category and " +
+    "leave punts out of the score only. rosterFacts lists the user's own players in roster " +
+    "order with the same numbers, gamesLeft, and lineupGamesLeft, the games that fit a " +
+    "starting slot; its scores compare with availableThisSeason's. rosteredPercent is the " +
+    "share of all Yahoo leagues that roster a player; null means under 1%. openRosterSpots " +
+    "counts spots an add could take without a drop. addsCount says when an add starts to " +
+    "count. Nothing here recommends an add or a drop: that judgement is yours, so give your " +
+    "reasons. Every fact has an id, a source " +
     "and a status (verified, estimate, not-checked). rulesVersion and dataFingerprint show " +
     "whether two reports differ by rules or by data. To write the report, call my_players first: " +
     "its writingRules say how, for every section. Never mix leagues, change a number or " +

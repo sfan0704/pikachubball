@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  dropSignal,
   lineOf,
   measured,
   missingLine,
   REPORT_CUTOFFS as CUT,
   sellHighSignal,
-  type ComparedPlayer,
   type PeriodTotals,
 } from "../../../shared/domain";
 import { CATEGORY, STANDARD_CATEGORIES, STAT, type StatName } from "../../support/builders";
@@ -126,99 +124,5 @@ describe("sellHighSignal", () => {
     expect(
       signal(period(5, HOT), [CATEGORY.fgPct, CATEGORY.pts, CATEGORY.tpm, CATEGORY.mpg]).result
     ).toBe("yes");
-  });
-});
-
-describe("dropSignal", () => {
-  const player = (playerKey: string, overrides: Partial<ComparedPlayer> = {}): ComparedPlayer => ({
-    playerKey,
-    injury: null,
-    seasonScore: 0,
-    last14Score: 0,
-    last14Games: 6,
-    ...overrides,
-  });
-  const better = (key: string, overrides: Partial<ComparedPlayer> = {}) =>
-    player(key, { seasonScore: 0.1, last14Score: 0.1, ...overrides });
-  const agents = (count: number) =>
-    Array.from({ length: count }, (_, index) => better(`478.p.${index + 1}`));
-  const NEEDED = CUT.dropBetterFreeAgents;
-  const drop = (players: readonly ComparedPlayer[], complete = true, mine = player("478.p.99")) =>
-    dropSignal(mine, { players, complete });
-  /** The answer when one free agent short of the cut-off is joined by this one. */
-  const withLast = (last: Partial<ComparedPlayer>) =>
-    drop([...agents(NEEDED - 1), better("478.p.77", last)]);
-
-  it("is yes from the cut-off's number of better free agents, no one under it", () => {
-    expect(drop(agents(NEEDED))).toEqual({
-      result: "yes",
-      numbers: {
-        injury: null,
-        seasonScore: 0,
-        last14Score: 0,
-        last14Games: 6,
-        betterFreeAgents: agents(NEEDED).map((agent) => agent.playerKey),
-        undecidedFreeAgents: 0,
-        freeAgentsCompared: NEEDED,
-        poolComplete: true,
-      },
-    });
-    expect(drop(agents(NEEDED - 1)).result).toBe("no");
-  });
-
-  it("is no for an injured player, and doesn't count injured free agents", () => {
-    const injured = player("478.p.99", { injury: "O" });
-
-    expect(drop(agents(NEEDED), true, injured).result).toBe("no");
-    expect(withLast({ injury: "GTD" })).toMatchObject({
-      result: "no",
-      numbers: { freeAgentsCompared: NEEDED - 1 },
-    });
-  });
-
-  it("needs a free agent to score higher over both periods; level isn't higher", () => {
-    expect(withLast({}).result).toBe("yes");
-    expect(withLast({ seasonScore: 0 }).result).toBe("no");
-    expect(withLast({ last14Score: 0 }).result).toBe("no");
-  });
-
-  it("needs the cut-off's recent games from the free agent and from the player", () => {
-    const few = CUT.recentMinGames - 1;
-    const mine = (last14Games: number) => player("478.p.99", { last14Games });
-
-    expect(withLast({ last14Games: CUT.recentMinGames }).result).toBe("yes");
-    expect(withLast({ last14Games: few }).result).toBe("no");
-    expect(drop(agents(NEEDED), true, mine(CUT.recentMinGames)).result).toBe("yes");
-    expect(drop(agents(NEEDED), true, mine(few)).result).toBe("not-checked");
-  });
-
-  it("is not checked when a missing score could change the answer, and settled when it can't", () => {
-    const unscored = player("478.p.99", { seasonScore: null });
-
-    expect(withLast({ seasonScore: null })).toMatchObject({
-      result: "not-checked",
-      numbers: { undecidedFreeAgents: 1 },
-    });
-    expect(withLast({ seasonScore: null, last14Score: -1 }).result).toBe("no");
-    expect(drop([...agents(NEEDED), better("478.p.77", { seasonScore: null })]).result).toBe("yes");
-    expect(drop(agents(NEEDED), true, unscored).result).toBe("not-checked");
-  });
-
-  it("treats a last 14 days that wasn't read as unknown, not as no games", () => {
-    const unread = { last14Score: null, last14Games: null };
-
-    expect(withLast(unread)).toMatchObject({
-      result: "not-checked",
-      numbers: { undecidedFreeAgents: 1 },
-    });
-    expect(drop(agents(NEEDED), true, player("478.p.99", unread))).toMatchObject({
-      result: "not-checked",
-      numbers: { last14Games: null },
-    });
-  });
-
-  it("never says no from a pool that wasn't read to its end", () => {
-    expect(drop(agents(NEEDED - 1), false).result).toBe("not-checked");
-    expect(drop(agents(NEEDED), false).result).toBe("yes");
   });
 });
