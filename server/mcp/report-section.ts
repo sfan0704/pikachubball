@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import type { Check, TeamTable } from "../../shared/domain";
 import type { ToolContext } from "./agent-tool";
 import { SOURCE } from "./tool-values";
+import type { AskedTrade } from "./trade-inputs";
 
 /** What the tool has already checked and read before it runs a section. */
 export interface ReportRequest {
@@ -18,6 +19,10 @@ export interface ReportRequest {
   readonly table: TeamTable;
   /** The last finished NBA day, US Eastern. */
   readonly reportDate: string;
+  /** The first day of the league's first scoring week; null when Yahoo doesn't date it. */
+  readonly seasonStart: string | null;
+  /** The trade to evaluate; null in every section but `trade`. */
+  readonly trade: AskedTrade | null;
 }
 
 /** What a section gives back; the tool adds everything the sections share. */

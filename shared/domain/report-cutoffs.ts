@@ -5,7 +5,7 @@
  * rules or the data changed. The numbers were tested on this season's games
  * (FAN-219, and FAN-227 for a teammate out).
  */
-export const REPORT_RULES_VERSION = 5;
+export const REPORT_RULES_VERSION = 6;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */

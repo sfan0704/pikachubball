@@ -13,6 +13,7 @@ import {
   oneGameScore,
   rankDrops,
   REPORT_CUTOFFS,
+  rosterLimit,
   swapCheck,
   type LineupWeek,
   type PeriodTotals,
@@ -103,14 +104,10 @@ function pickupPlayers(inputs: PickupInputs): SwapPlayer[] {
 
 /** Roster spots nobody holds, injured slots aside; null when the league has a slot the app doesn't know. */
 function openRosterSpots(read: ActionsRead, roster: readonly RosterEntry[]): number | null {
-  const slots = read.rules.rosterSlots;
-  if (slots.some(({ kind }) => kind === null)) {
-    return null;
-  }
-  const spots = slots
-    .filter(({ kind }) => kind === "starting" || kind === "bench")
-    .reduce((sum, { count }) => sum + count, 0);
-  return Math.max(spots - roster.filter(({ slot }) => !isReserve(read, slot)).length, 0);
+  const limit = rosterLimit(read.rules.rosterSlots);
+  return limit === null
+    ? null
+    : Math.max(limit - roster.filter(({ slot }) => !isReserve(read, slot)).length, 0);
 }
 
 /** The fewest adds left, this week or this season; null when neither has a known cap. */

@@ -176,6 +176,7 @@ export function buildTeamTable(
       games: null,
       record: null,
       categoryValues: buildCategoryValues(teamTotals, settings.categories),
+      statTotals: buildStatTotals(teamTotals),
     })),
     pairings: [],
     fetchedAt: "2026-01-15T12:00:00.000Z",

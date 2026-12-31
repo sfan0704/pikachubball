@@ -31,6 +31,7 @@ const teamRowSchema = z.object({
   teamName: z.string(),
   managerName: z.string().nullable(),
   categoryValues: z.record(z.string(), nullableNumber),
+  statTotals: z.record(z.string(), nullableNumber),
   games: z
     .object({
       remaining: z.number().int().nonnegative(),

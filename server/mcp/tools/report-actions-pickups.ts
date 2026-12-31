@@ -51,7 +51,10 @@ export interface Scales {
 }
 
 /** Both scales, from every rostered player that was read. */
-export function scalesOf({ rostered }: ActionsRead, categories: readonly LeagueCategory[]): Scales {
+export function scalesOf(
+  { rostered }: { readonly rostered: Pick<PlayerPeriods, "season" | "last14"> },
+  categories: readonly LeagueCategory[]
+): Scales {
   const poolOf = (periods: ReadonlyMap<string, PeriodTotals>) =>
     scoringPool(
       categories,
@@ -78,9 +81,14 @@ function compared(
   };
 }
 
-/** The user's players as the drop signal and the drop order compare them, by player key. */
+/** What comparing a team's players takes: their totals, the scales and the punts. */
+type RosterInputs = Pick<PickupInputs, "punts" | "scales"> & {
+  readonly read: { readonly rostered: Pick<PlayerPeriods, "season" | "last14"> };
+};
+
+/** A team's players as the drop signal and the drop order compare them, by player key. */
 export function comparedRoster(
-  { read, punts, scales }: PickupInputs,
+  { read, punts, scales }: RosterInputs,
   roster: readonly RosterEntry[]
 ) {
   return new Map(
