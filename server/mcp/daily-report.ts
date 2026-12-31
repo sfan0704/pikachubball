@@ -10,6 +10,7 @@ import {
   type LeagueCategory,
   type TeamTable,
 } from "../../shared/domain";
+import { ValidationError } from "../../shared/api/errors";
 import { getSchedule, getWeeks } from "../services/daily-stats-service";
 import { getLeagueScope } from "../services/league-scope-service";
 import { findOwnLeague } from "../services/leagues-service";
@@ -32,6 +33,17 @@ export type SectionName = keyof typeof SECTIONS;
 
 /** Every section's name, for an input schema. */
 export const SECTION_NAMES = Object.keys(SECTIONS) as [SectionName, ...SectionName[]];
+
+/** The section by name; a map, so a name can only ever reach a section and never an object's own methods. */
+const READERS: ReadonlyMap<string, ReportSection> = new Map(Object.entries(SECTIONS));
+
+function sectionNamed(name: SectionName): ReportSection {
+  const section = READERS.get(name);
+  if (section === undefined) {
+    throw new ValidationError(`The report has no section ${name}`);
+  }
+  return section;
+}
 
 /** How far back to look for a finished NBA day: longer than the All-Star break. */
 const LOOK_BACK_DAYS = 14;
@@ -124,7 +136,8 @@ export async function readDailyReport(
   if (day.beforeSeason) {
     return { status: "season-not-started", fetchedAt };
   }
-  const result = await SECTIONS[section](
+  const readSection = sectionNamed(section);
+  const result = await readSection(
     {
       leagueKey,
       teamKey: teamKey ?? league.teamKey,

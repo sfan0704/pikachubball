@@ -393,4 +393,14 @@ describe("the day a report covers, as the Report screen says it", () => {
     expect(await yesterday([earlier])).toEqual(["2026-12-27", "no-games"]);
     expect(await yesterday([unfinished, earlier])).toEqual(["2026-12-27", "not-finished"]);
   });
+
+  it("never reaches anything but a section by its name", async () => {
+    const ask = readDailyReport(contextWith().context, {
+      leagueKey: LEAGUE,
+      teamKey: null,
+      punts: () => [],
+      section: "constructor" as "actions",
+    });
+    await expect(ask).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
 });
