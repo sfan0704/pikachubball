@@ -43,7 +43,6 @@ export const evaluateTradeTool = defineTool({
       leagueKey,
       punts,
       read: tradeSection(checkedTrade(asked)),
-      about: {},
       writingRules: TRADE_WRITING_RULES,
       noReport: NO_NUMBERS,
     });

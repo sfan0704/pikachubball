@@ -47,8 +47,8 @@ interface ReportQuestion {
   /** Undefined when the agent sent none: the saved ones count. */
   readonly punts: z.infer<typeof puntsSchema> | undefined;
   readonly read: ReportSection;
-  /** Fields that say which part of the tool answered; they come with every status. */
-  readonly about: object;
+  /** Fields that say which part of the tool answered, for a tool with parts; they come with every status. */
+  readonly about?: object;
   readonly writingRules: object | string;
   /** What to tell the user in place of an empty result. */
   readonly noReport: Readonly<Record<NoReportStatus, string>>;
