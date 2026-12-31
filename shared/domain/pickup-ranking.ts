@@ -84,9 +84,24 @@ export interface StreamingWeek {
 /** Scores are rounded here so float noise can't separate equal players. */
 const SCORE_DECIMALS = 9;
 
-function rounded(score: number): number {
+/** A score without float noise, and never -0. */
+export function roundScore(score: number): number {
   // Adding 0 turns -0 into 0.
   return Number(score.toFixed(SCORE_DECIMALS)) + 0;
+}
+
+/** Sorts the best score first and unknown ones last; equal scores go by key, so an order never varies. */
+export function bestFirst<Row>(
+  scoreOf: (row: Row) => number | null,
+  keyOf: (row: Row) => string
+): (a: Row, b: Row) => number {
+  return (a, b) => {
+    const [x, y] = [scoreOf(a) ?? -Infinity, scoreOf(b) ?? -Infinity];
+    if (x !== y) {
+      return x > y ? -1 : 1;
+    }
+    return keyOf(a) < keyOf(b) ? -1 : 1;
+  };
 }
 
 function byPlayerKey(a: { playerKey: string }, b: { playerKey: string }): number {
@@ -149,7 +164,7 @@ function scaleOf(
   }
   const mean = sum(effects) / effects.length;
   const spread = Math.sqrt(sum(effects.map((effect) => (effect - mean) ** 2)) / effects.length);
-  return rounded(spread) === 0 ? null : { rosteredRatio, mean, spread };
+  return roundScore(spread) === 0 ? null : { rosteredRatio, mean, spread };
 }
 
 /**
@@ -182,7 +197,7 @@ function scoresOf(
       const effect = scale ? perGameEffect(period, category, scale.rosteredRatio) : null;
       return [
         category.statId,
-        scale === null || effect === null ? null : rounded(measure(effect, scale)),
+        scale === null || effect === null ? null : roundScore(measure(effect, scale)),
       ];
     })
   );
@@ -217,7 +232,7 @@ function meanScore(scores: CategoryScores, counted: readonly string[]): number |
   const known = counted.flatMap((statId) => scores[statId] ?? []);
   return known.length === 0 || known.length < counted.length
     ? null
-    : rounded(sum(known) / counted.length);
+    : roundScore(sum(known) / counted.length);
 }
 
 /**
@@ -353,7 +368,7 @@ export function rankStreams(
       const oneGame = oneGameScore(pool, player.period, punts, categoriesInPlay);
       return oneGame === null
         ? withoutScore(player, categoryScores, counted)
-        : { playerKey, score: rounded(oneGame * games), games, categoryScores };
+        : { playerKey, score: roundScore(oneGame * games), games, categoryScores };
     }
   );
 }

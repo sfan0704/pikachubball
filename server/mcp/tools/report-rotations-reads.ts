@@ -6,14 +6,14 @@
  */
 import {
   latestGameDate,
-  previousGame,
   rotationOn,
   type FoulsAndStart,
   type RotationPlayer,
 } from "../../../shared/domain";
-import { getFoulsAndStarts, type DailyStatsAccess } from "../../services/daily-stats-service";
+import type { DailyStatsAccess } from "../../services/daily-stats-service";
 import { readGameLogs } from "../game-logs";
 import { MAX_POOL_PAGES, readPool, type PoolPlayer } from "../player-pool";
+import { foulsAndStartsReads } from "./report-facts-reads";
 
 /** One NBA team as read: its players with their logs, and who played in its latest game. */
 export interface TeamRotation {
@@ -100,22 +100,12 @@ async function readStarts(
   leagueKey: string,
   teams: readonly TeamRotation[]
 ) {
-  const keysByDate = new Map<string, string[]>();
-  for (const { latestGame, rotation } of teams) {
-    for (const { playerKey, log } of rotation) {
-      const previous = latestGame === null ? null : previousGame(log, latestGame);
-      for (const date of [latestGame, previous?.date]) {
-        if (date) {
-          keysByDate.set(date, [...(keysByDate.get(date) ?? []), playerKey]);
-        }
-      }
-    }
-  }
-  const reads = readOnes(
-    await Promise.allSettled(
-      [...keysByDate].map(([date, keys]) => getFoulsAndStarts(access, leagueKey, date, keys))
-    )
+  const games = teams.flatMap(({ latestGame, rotation }) =>
+    latestGame === null
+      ? []
+      : rotation.map(({ playerKey, log }) => ({ playerKey, log, date: latestGame }))
   );
+  const reads = readOnes(await Promise.allSettled(foulsAndStartsReads(access, leagueKey, games)));
   const starts: StartsByDate = new Map(
     reads.map(({ date, players }) => [
       date,

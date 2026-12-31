@@ -227,6 +227,7 @@ export type {
   UnrankedReason,
 } from "./pickup-ranking";
 export {
+  bestFirst,
   holdScores,
   oneGameScore,
   playerScore,
@@ -257,7 +258,6 @@ export {
   normalMinutes,
   previousGame,
   roleChangeCheck,
-  TEAMMATE_CHECK,
 } from "./report-minutes";
 export type {
   RotationFindings,

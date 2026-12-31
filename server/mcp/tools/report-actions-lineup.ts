@@ -42,11 +42,15 @@ export function datesLeft(
     .map(({ date }) => date);
 }
 
-/** The user's players who can still go into a starting slot this week: not in an IL or NA slot, and not out. */
-export function canStart({ rules }: ActionsRead, { player, slot }: RosterEntry): boolean {
+/** Whether the slot holds injured or not-active players: nobody in it can start or frees a spot for an add. */
+export function isReserve({ rules }: ActionsRead, slot: string): boolean {
   const kind = rules.rosterSlots.find(({ position }) => position === slot)?.kind;
-  const isReserve = kind === "injured" || kind === "not-active";
-  return !isReserve && mayPlay(player.injuryToday?.designation ?? null);
+  return kind === "injured" || kind === "not-active";
+}
+
+/** The user's players who can still go into a starting slot this week: not in an IL or NA slot, and not out. */
+export function canStart(read: ActionsRead, { player, slot }: RosterEntry): boolean {
+  return !isReserve(read, slot) && mayPlay(player.injuryToday?.designation ?? null);
 }
 
 /** The roster as the lineup of one date takes it: who can start, and who is already locked in. */
@@ -89,25 +93,32 @@ export function openDays(read: ActionsRead, roster: readonly RosterEntry[]): Ope
 }
 
 /**
- * The dates an available player would fill an open slot, a waiver player only
- * from the day they clear. Null when that can't be told.
+ * The dates left this week an available player could be started on if added, a
+ * waiver player only from the day they clear. Null when the schedule lacks their team.
  */
+export function datesOnceAdded(
+  read: ActionsRead,
+  { player, ownership }: PoolPlayer
+): string[] | null {
+  const from = ownership.kind === "waivers" ? ownership.clearsOn : read.today;
+  return datesLeft(read, player.nbaTeam)?.filter((date) => date >= from) ?? null;
+}
+
+/** The dates an available player would fill an open slot. Null when that can't be told. */
 export function openSlotDates(
   read: ActionsRead,
   days: readonly OpenDay[] | null,
-  { player, ownership }: PoolPlayer
+  row: PoolPlayer
 ): string[] | null {
-  const dates = datesLeft(read, player.nbaTeam);
+  const dates = datesOnceAdded(read, row);
   if (days === null || dates === null) {
     return null;
   }
-  const from = ownership.kind === "waivers" ? ownership.clearsOn : read.today;
   return days
     .filter(
       ({ date, positionsThatFit }) =>
-        date >= from &&
         dates.includes(date) &&
-        positionsThatFit.some((position) => player.positions.includes(position))
+        positionsThatFit.some((position) => row.player.positions.includes(position))
     )
     .map(({ date }) => date);
 }

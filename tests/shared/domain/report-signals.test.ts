@@ -204,6 +204,19 @@ describe("dropSignal", () => {
     expect(drop(agents(NEEDED), true, unscored).result).toBe("not-checked");
   });
 
+  it("treats a last 14 days that wasn't read as unknown, not as no games", () => {
+    const unread = { last14Score: null, last14Games: null };
+
+    expect(withLast(unread)).toMatchObject({
+      result: "not-checked",
+      numbers: { undecidedFreeAgents: 1 },
+    });
+    expect(drop(agents(NEEDED), true, player("478.p.99", unread))).toMatchObject({
+      result: "not-checked",
+      numbers: { last14Games: null },
+    });
+  });
+
   it("never says no from a pool that wasn't read to its end", () => {
     expect(drop(agents(NEEDED - 1), false).result).toBe("not-checked");
     expect(drop(agents(NEEDED), false).result).toBe("yes");

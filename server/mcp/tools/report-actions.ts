@@ -4,7 +4,6 @@
  * is worth picking up now, for this week and for longer.
  */
 import {
-  addUsage,
   categoryInPlayCheck,
   countedTotals,
   teamPerGame,
@@ -20,7 +19,7 @@ import { findingFact, workedOutFact, yahooFact, type ReportSection } from "../re
 import { knownSetting } from "../tool-values";
 import { datesLeft, openDays, rosterToday } from "./report-actions-lineup";
 import { pickupsOut, scalesOf } from "./report-actions-pickups";
-import { readActions, type ActionsRead, type PlayerPeriods } from "./report-actions-reads";
+import { addsOf, readActions, type ActionsRead, type PlayerPeriods } from "./report-actions-reads";
 import { swapsOut } from "./report-actions-swaps";
 import { playerDays } from "./team-day-players";
 
@@ -100,9 +99,8 @@ function matchupOut(
 }
 
 /** A team's adds left, this scoring week and this season. */
-function addsOut({ rules }: ActionsRead, teamKey: string) {
-  const team = rules.teams.find((entry) => entry.teamKey === teamKey);
-  const adds = team ? addUsage(team, rules) : null;
+function addsOut(read: ActionsRead, teamKey: string) {
+  const adds = addsOf(read, teamKey);
   return yahooFact(`${teamKey}.addsLeft`, {
     thisWeek: knownSetting(adds?.thisWeek ?? null),
     thisSeason: knownSetting(adds?.thisSeason ?? null),
