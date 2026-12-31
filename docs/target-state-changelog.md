@@ -2,7 +2,8 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
-- 2026-12-31 · The daily report makes no player calls at all: the sell-high finding and the trade section's likely drops are gone, and shooting efficiency becomes a plain number in each player's form; report rules version 8, writing rules version 10, trade writing rules version 2 · FAN-245 (PR pending)
+- 2026-12-31 · The daily report makes no player calls at all: the sell-high finding and the trade tool's likely drops are gone, and shooting efficiency becomes a plain number in each player's form; report rules version 8, writing rules version 10, trade writing rules version 2 · FAN-245 (PR pending)
+- 2026-12-31 · Trades have their own agent tool, `evaluate_trade`, instead of a section of `get_daily_report`, because an agent asked about a trade didn't look in a report; the numbers and rules are unchanged, and both tools share `answerReport` · FAN-238
 - 2026-12-31 · The daily report gives no add or drop advice, because that is a judgement for the user's agent: the drop signal, drop order and swap comparison are gone from `actions`, `rosterFacts` lists the user's own players with the same numbers as the available ones plus rostered % and games left, and the pickup lists are named `availableThisWeek` and `availableThisSeason`; report rules version 7, writing rules version 9 · FAN-242
 - 2026-12-31 · `get_daily_report` gains the `trade` section: a proposed trade's change in every category for both teams, with rivals beaten, streamers, roster limits and its own writing rules; team rows carry makes and attempts (`statTotals`); report rules version 6 · FAN-238 (PR #318)
 - 2026-12-31 · The daily report names a role change as a cause only when the player's minutes were at least 4 from normal; the role change finding itself is unchanged; report rules version 5, writing rules version 8 · FAN-240 (PR #317)

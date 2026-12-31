@@ -339,8 +339,7 @@ describe("get_daily_report writing rules", () => {
     const { section } = properties;
     const sections = typeof section === "object" ? (section.enum ?? []) : [];
     expect(sections).toContain("my_players");
-    // A trade is judged on its own, with its own rules, and is no part of the report.
-    for (const name of [...required, ...sections.filter((name) => name !== "trade")]) {
+    for (const name of [...required, ...sections]) {
       expect(before).toContain(name);
     }
   });
