@@ -5,7 +5,6 @@
  * report-swaps.ts; this file only gathers what they need and shapes the answer.
  */
 import {
-  addUsage,
   bestPickups,
   compareSwaps,
   datesFrom,
@@ -25,9 +24,15 @@ import {
 } from "../../../shared/domain";
 import type { PoolPlayer } from "../player-pool";
 import { findingFact, workedOutFact } from "../report-section";
-import { canStart, datesLeft, type RosterEntry } from "./report-actions-lineup";
-import { candidatesOf, compared, type PickupInputs } from "./report-actions-pickups";
-import type { ActionsRead } from "./report-actions-reads";
+import {
+  canStart,
+  datesLeft,
+  datesOnceAdded,
+  isReserve,
+  type RosterEntry,
+} from "./report-actions-lineup";
+import { candidatesOf, comparedRoster, type PickupInputs } from "./report-actions-pickups";
+import { addsOf, type ActionsRead } from "./report-actions-reads";
 
 /** The user's team, as the comparison needs it. */
 interface SwapTeam {
@@ -37,13 +42,6 @@ interface SwapTeam {
   /** Null without an opponent this week. */
   readonly pace: TeamPace | null;
 }
-
-const slotKind = ({ rules }: ActionsRead, slot: string) =>
-  rules.rosterSlots.find(({ position }) => position === slot)?.kind ?? null;
-
-/** Whether the slot holds injured or not-active players, so dropping one frees no spot for an add. */
-const isReserve = (read: ActionsRead, slot: string) =>
-  ["injured", "not-active"].includes(slotKind(read, slot) ?? "");
 
 /** The week's lineup from today, with the slots of started players taken. */
 function lineupWeek(read: ActionsRead, roster: readonly RosterEntry[]): LineupWeek {
@@ -84,22 +82,21 @@ function rosterPlayers(inputs: PickupInputs, roster: readonly RosterEntry[]): Sw
   return players.includes(null) ? null : players.filter((player) => player !== null);
 }
 
-/** The available players who may play and have enough games, a waiver player only from the day they clear. */
+/** The available players who may play and have enough games. */
 function pickupPlayers(inputs: PickupInputs): SwapPlayer[] {
   const { read } = inputs;
   return candidatesOf(read).candidates.flatMap(({ playerKey, period, row }) => {
-    const { player, ownership } = row;
-    const dates = datesLeft(read, player.nbaTeam);
+    const { player } = row;
+    const dates = datesOnceAdded(read, row);
     if (dates === null || !mayPlay(player.injuryToday?.designation ?? null)) {
       return [];
     }
-    const from = ownership.kind === "waivers" ? ownership.clearsOn : read.today;
     return {
       playerKey,
       positions: player.positions,
       season: period,
       oneGame: oneGameOf(inputs, period),
-      dates: dates.filter((date) => date >= from),
+      dates,
     };
   });
 }
@@ -117,9 +114,8 @@ function openRosterSpots(read: ActionsRead, roster: readonly RosterEntry[]): num
 }
 
 /** The fewest adds left, this week or this season; null when neither has a known cap. */
-function addsLeft({ rules }: ActionsRead, teamKey: string): number | null {
-  const team = rules.teams.find((entry) => entry.teamKey === teamKey);
-  const usage = team ? addUsage(team, rules) : null;
+function addsLeft(read: ActionsRead, teamKey: string): number | null {
+  const usage = addsOf(read, teamKey);
   const left = [usage?.thisWeek?.left, usage?.thisSeason?.left].flatMap((count) => count ?? []);
   return left.length === 0 ? null : Math.min(...left);
 }
@@ -145,36 +141,27 @@ type DropOrder = ReturnType<typeof rankDrops>;
 
 /** The drop order, each player with the numbers behind the place and the games left that fit the lineup. */
 function dropOrderOut(
-  inputs: PickupInputs,
-  { teamKey, roster }: SwapTeam,
-  order: DropOrder,
+  read: ActionsRead,
+  { teamKey }: SwapTeam,
+  { order, players }: { order: DropOrder; players: ReturnType<typeof comparedRoster> },
   fitting: ReturnType<typeof gamesThatFit>
 ) {
-  const { read, punts, scales } = inputs;
-  const entryOf = (playerKey: string) => {
-    const entry = roster.find(({ player }) => player.playerKey === playerKey);
-    if (entry === undefined) {
+  const about = (playerKey: string) => {
+    const player = players.get(playerKey);
+    if (player === undefined) {
       throw new Error("The drop order holds a player who isn't on the roster");
     }
-    return entry;
-  };
-  const about = (playerKey: string) => {
-    const { player, slot } = entryOf(playerKey);
-    const injury = player.injuryToday?.designation ?? null;
-    const { seasonScore, last14Score } = compared(playerKey, injury, read.rostered, {
-      scales,
-      punts,
-    });
+    const { name, slot, injury, seasonScore, last14Score, last14Games } = player;
     const dates = fitting?.get(playerKey) ?? null;
     return {
       playerKey,
-      name: player.name,
+      name,
       selectedPosition: slot,
       inInjuredSlot: isReserve(read, slot),
       injury,
       seasonScore,
       last14Score,
-      last14Games: read.rostered.last14.get(playerKey)?.gamesPlayed ?? null,
+      last14Games,
       lineupGamesLeft: dates === null ? null : { count: dates.length, dates },
     };
   };
@@ -248,14 +235,10 @@ function swapOut(
 
 /** The drop order, when an add starts to count, and each swap beside keeping the add. */
 export function swapsOut(inputs: PickupInputs, team: SwapTeam) {
-  const { read, categories, punts, categoriesInPlay, scales } = inputs;
+  const { read, categories, punts, categoriesInPlay } = inputs;
   const { roster, teamKey, leagueKey, pace } = team;
-  const order = rankDrops(
-    roster.map(({ player: { playerKey } }) => ({
-      ...compared(playerKey, null, read.rostered, { scales, punts }),
-      last14Games: read.rostered.last14.get(playerKey)?.gamesPlayed ?? null,
-    }))
-  );
+  const scored = comparedRoster(inputs, roster);
+  const order = rankDrops([...scored.values()]);
   const week = lineupWeek(read, roster);
   const players = rosterPlayers(inputs, roster);
   const fitting = players === null ? null : gamesThatFit(week, players);
@@ -286,7 +269,7 @@ export function swapsOut(inputs: PickupInputs, team: SwapTeam) {
   const pool = new Map(read.available.pool.players.map((row) => [row.player.playerKey, row]));
   return {
     addsCount: addsCountOut(read, leagueKey),
-    dropOrder: dropOrderOut(inputs, team, order, fitting),
+    dropOrder: dropOrderOut(read, team, { order, players: scored }, fitting),
     swapComparison: {
       ...findingFact(`${teamKey}.swap`, check, "estimate"),
       reason,

@@ -168,7 +168,8 @@ export interface ComparedPlayer {
   readonly injury: string | null;
   readonly seasonScore: number | null;
   readonly last14Score: number | null;
-  readonly last14Games: number;
+  /** Null when the player's last 14 days weren't read, which is different from no games. */
+  readonly last14Games: number | null;
 }
 
 /** The free agents to compare with; `complete` is false when the pool wasn't read to its end. */
@@ -182,7 +183,7 @@ export interface DropNumbers {
   readonly injury: string | null;
   readonly seasonScore: number | null;
   readonly last14Score: number | null;
-  readonly last14Games: number;
+  readonly last14Games: number | null;
   /** Healthy free agents who score higher over both periods, in the order given. */
   readonly betterFreeAgents: readonly string[];
   /** Healthy free agents a missing score leaves undecided. */
@@ -191,11 +192,15 @@ export interface DropNumbers {
   readonly poolComplete: boolean;
 }
 
+/** Whether the player has enough games in the last 14 days to judge form by; null when they weren't read. */
+const enoughRecentGames = ({ last14Games }: ComparedPlayer) =>
+  known(last14Games, REPORT_CUTOFFS.recentMinGames, (games, least) => games >= least);
+
 /** Whether a free agent scores higher over both periods, with enough recent games to trust it. */
 function isBetter(agent: ComparedPlayer, player: ComparedPlayer): Condition {
   const higher = (first: number, second: number) => first > second;
   return allOf([
-    agent.last14Games >= REPORT_CUTOFFS.recentMinGames,
+    enoughRecentGames(agent),
     known(agent.seasonScore, player.seasonScore, higher),
     known(agent.last14Score, player.last14Score, higher),
   ]);
@@ -225,7 +230,7 @@ export function dropSignal(player: ComparedPlayer, pool: FreeAgentPool): Check<D
   return checked(
     allOf([
       player.injury === null,
-      player.last14Games >= REPORT_CUTOFFS.recentMinGames ? true : null,
+      enoughRecentGames(player) === true ? true : null,
       several === false && !pool.complete ? null : several,
     ]),
     numbers

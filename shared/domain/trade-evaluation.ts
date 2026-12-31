@@ -7,11 +7,18 @@
 import { weeklyAllPlay, type AllPlayTable } from "./all-play";
 import { categoryParts, categoryTotals, partsOfAll, type StatTotals } from "./categories";
 import type { PeriodTotals } from "./daily-stats";
-import { oneGameScore, scoringPool, type PlayerPeriod, type ScoringPool } from "./pickup-ranking";
-import { addTotals } from "./projected-totals";
+import {
+  bestFirst,
+  oneGameScore,
+  roundOff,
+  scoringPool,
+  type PlayerPeriod,
+  type ScoringPool,
+} from "./pickup-ranking";
+import { addTotals, sumKnown } from "./projected-totals";
+import { statPerGame } from "./recent-form";
 import { known, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
-import { statOf } from "./stat-value";
 import type { LeagueCategory } from "./team-table";
 
 /** The fixed numbers of the approved method (FAN-231). */
@@ -158,28 +165,8 @@ interface TradePlayers {
 
 const NO_PUNTS: ReadonlySet<string> = new Set();
 
-/** Rounded here so float noise can't make or break a tie. */
-const DECIMALS = 9;
-
-function rounded(value: number): number {
-  // Adding 0 turns -0 into 0.
-  return Number(value.toFixed(DECIMALS)) + 0;
-}
-
-/** The sum; null when any value is unknown. */
-function sumKnown(values: readonly (number | null)[]): number | null {
-  return values.reduce<number | null>(
-    (sum, value) => (sum === null || value === null ? null : sum + value),
-    0
-  );
-}
-
 function perGame({ period }: TradedPlayer, statId: string): number | null {
-  if (period === null || period.gamesPlayed === 0) {
-    return null;
-  }
-  const value = statOf(period.line, statId);
-  return value.kind === "value" ? value.value / period.gamesPlayed : null;
+  return period === null ? null : statPerGame(period, statId);
 }
 
 /** What one of each player's games adds up to. */
@@ -203,7 +190,7 @@ function weeklyStatChange(
     return null;
   }
   if (streamersPerSpot === null) {
-    return rounded(TRADE_RULES.heldGamesPerWeek * (gained - lost));
+    return roundOff(TRADE_RULES.heldGamesPerWeek * (gained - lost));
   }
   const streamed = streamers.length === 0 ? null : oneGameEach(streamers, statId);
   if (streamed === null) {
@@ -211,14 +198,14 @@ function weeklyStatChange(
   }
   const freeSpots = give.length - get.length;
   const filled = freeSpots * streamersPerSpot * (streamed / streamers.length);
-  return rounded(TRADE_RULES.heldGamesPerWeek * (gained - lost + filled));
+  return roundOff(TRADE_RULES.heldGamesPerWeek * (gained - lost + filled));
 }
 
 function scaled(totals: StatTotals, factor: number): StatTotals {
   return Object.fromEntries(
     Object.entries(totals).map(([statId, value]) => [
       statId,
-      value === null ? null : rounded(value * factor),
+      value === null ? null : roundOff(value * factor),
     ])
   );
 }
@@ -252,7 +239,12 @@ function bestStreamers(
       const score = gameScore(pool, player, NO_PUNTS);
       return score === null ? [] : [{ player, score }];
     })
-    .sort((a, b) => b.score - a.score || (a.player.playerKey < b.player.playerKey ? -1 : 1))
+    .sort(
+      bestFirst(
+        ({ score }) => score,
+        ({ player }) => player.playerKey
+      )
+    )
     .slice(0, TRADE_RULES.streamerPlayers)
     .map(({ player }) => player);
 }
@@ -414,7 +406,7 @@ function scoresFor(
   const traded = [...give, ...get].sort((a, b) => (a.playerKey < b.playerKey ? -1 : 1));
   const scoreOf = (player: TradedPlayer) => gameScore(pool, player, punts);
   const total = streamers.length === 0 ? null : sumKnown(streamers.map(scoreOf));
-  const streamerScore = total === null ? null : rounded(total / streamers.length);
+  const streamerScore = total === null ? null : roundOff(total / streamers.length);
   return {
     streamerScore,
     players: traded.map((player) => ({

@@ -11,7 +11,6 @@ import {
   previousGame,
   REPORT_CUTOFFS as CUT,
   roleChangeCheck,
-  TEAMMATE_CHECK,
   type ReportGame,
 } from "../../../shared/domain";
 import { decemberGames as closeGames, finalGame as final } from "../../support/report-games";
@@ -196,16 +195,12 @@ describe("findCause", () => {
     });
   });
 
-  it("is no verified cause when none matched, and says which weren't checked", () => {
+  it("is no verified cause when none matched, and says which weren't checked, always the teammate effect", () => {
     expect(findCause({ blowout: no, "foul-trouble": unknown, "role-change": no })).toEqual({
       result: "no-verified-cause",
       causes: [],
       notChecked: ["foul-trouble", "teammate"],
     });
-  });
-
-  it("never checks the teammate effect for one player's game", () => {
-    expect(TEAMMATE_CHECK.result).toBe("not-checked");
   });
 });
 

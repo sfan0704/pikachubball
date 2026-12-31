@@ -59,6 +59,8 @@ export interface TestLeague {
   readonly categories?: readonly LeagueCategory[];
   /** Fails Yahoo's pool pages from this position on. */
   readonly poolFailsFrom?: number;
+  /** Rostered players missing from the league-wide read of game logs. */
+  readonly rosteredNotRead?: readonly number[];
   readonly noOpponent?: boolean;
   /** Null when Yahoo's settings don't show that an add counts the same day. */
   readonly addsCountSameDay?: true | null;
@@ -211,7 +213,10 @@ function sourceOf(league: TestLeague): DailyStatsSource {
         })),
       })),
     }),
-    getRosteredGameLogs: async () => ({ players: rostered.map(gameLog), complete: true }),
+    getRosteredGameLogs: async () => {
+      const read = rostered.filter(({ id }) => !league.rosteredNotRead?.includes(id));
+      return { players: read.map(gameLog), complete: read.length === rostered.length };
+    },
     getGameLogs: async (_key: string, keys: string[]) => ({
       players: keys.map((key) => gameLog(known(key))),
     }),

@@ -7,6 +7,14 @@ import { partsOfAll, type StatTotals } from "./categories";
 import { statOf, type StatLine } from "./stat-value";
 import type { LeagueCategory } from "./team-table";
 
+/** The sum; null when any value is unknown, and 0 for no values. */
+export function sumKnown(values: readonly (number | null)[]): number | null {
+  return values.reduce<number | null>(
+    (sum, value) => (sum === null || value === null ? null : sum + value),
+    0
+  );
+}
+
 /**
  * Projected lines summed for every stat the categories are built from. A stat
  * that any line doesn't project is unknown (null). No lines at all is 0 for
@@ -19,10 +27,12 @@ export function projectedTotals(
   return Object.fromEntries(
     partsOfAll(categories).map((statId) => [
       statId,
-      lines.reduce<number | null>((sum, line) => {
-        const value = statOf(line, statId);
-        return sum === null || value.kind !== "value" ? null : sum + value.value;
-      }, 0),
+      sumKnown(
+        lines.map((line) => {
+          const value = statOf(line, statId);
+          return value.kind === "value" ? value.value : null;
+        })
+      ),
     ])
   );
 }

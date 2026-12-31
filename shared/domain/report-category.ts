@@ -11,10 +11,10 @@ import {
   type StatTotals,
 } from "./categories";
 import type { PeriodTotals } from "./daily-stats";
-import { addTotals } from "./projected-totals";
+import { addTotals, sumKnown } from "./projected-totals";
+import { statPerGame } from "./recent-form";
 import { checked, known, type Check, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
-import { statOf } from "./stat-value";
 import type { LeagueCategory } from "./team-table";
 import { compareCategories } from "./views";
 
@@ -48,6 +48,19 @@ export interface StarterPace {
   readonly gamesLeft: number;
 }
 
+/** One stat over the given games at each player's season average; null when an average is unknown. */
+export function statOverGames(
+  players: readonly { readonly season: PeriodTotals | null; readonly games: number }[],
+  statId: string
+): number | null {
+  return sumKnown(
+    players.map(({ season, games }) => {
+      const average = season === null ? null : statPerGame(season, statId);
+      return average === null ? null : average * games;
+    })
+  );
+}
+
 /**
  * What a team averages per starting-slot game still to come: its starters'
  * season averages, each counted once per game that starter has left. A starter
@@ -64,12 +77,10 @@ export function teamPerGame(
   const games = playing.reduce((sum, { gamesLeft }) => sum + gamesLeft, 0);
   return Object.fromEntries(
     partsOfAll(categories).map((statId) => {
-      const total = playing.reduce<number | null>((sum, { season, gamesLeft }) => {
-        const value = statOf(season.line, statId);
-        return sum === null || value.kind !== "value"
-          ? null
-          : sum + (value.value / season.gamesPlayed) * gamesLeft;
-      }, 0);
+      const total = statOverGames(
+        playing.map(({ season, gamesLeft }) => ({ season, games: gamesLeft })),
+        statId
+      );
       return [statId, total === null || games === 0 ? null : total / games];
     })
   );

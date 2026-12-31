@@ -18,13 +18,9 @@ import {
   type PlayerFindings,
   type StatValue,
 } from "../../../shared/domain";
-import {
-  getFoulsAndStarts,
-  getTeamDay,
-  type DailyStatsAccess,
-} from "../../services/daily-stats-service";
+import { getTeamDay, type DailyStatsAccess } from "../../services/daily-stats-service";
 import type { ToolContext } from "../agent-tool";
-import { gamesOnDate, readGameLogs, type GameLogsRead } from "../game-logs";
+import { gamesOnDate, readGameLogs, type GameLogsRead, type GamesOnDate } from "../game-logs";
 import { minutesPerGameValue, readPeriodTotals } from "../period-totals";
 import {
   findingFact,
@@ -36,6 +32,7 @@ import {
   type SectionResult,
 } from "../report-section";
 import { categoryValues, lineValues, missingReason } from "../tool-values";
+import { foulsAndStartsReads } from "./report-facts-reads";
 import { rosterKeys, rosterOn } from "./team-day-players";
 
 /** One game of a player's log, with their minutes and line in it. */
@@ -53,42 +50,20 @@ interface Played {
 /** Fouls and starts by date, then by player key. */
 type FactsByDate = ReadonlyMap<string, ReadonlyMap<string, FoulsAndStart>>;
 
-/** A player's game on a date with their line in it; null when their team had none. */
-function loggedGame(logs: GameLogsRead, playerKey: string, date: string): LoggedPlayerGame | null {
-  return logs.byPlayer.get(playerKey)?.games.find((game) => game.date === date) ?? null;
-}
-
 /** The players whose game on the report date is final and who played in it. */
-function whoPlayed(logs: GameLogsRead, date: string): Played[] {
+function whoPlayed(logs: GameLogsRead, games: GamesOnDate): Played[] {
   return [...logs.byPlayer.values()].flatMap(({ playerKey, games: log }) => {
-    const game = loggedGame(logs, playerKey, date);
+    const game = games.byPlayer.get(playerKey);
     return game?.state.kind === "final" && appearance(game.line) === "played"
       ? [{ playerKey, log, game }]
       : [];
   });
 }
 
-/**
- * Fouls and starts on the report date, and on the date of each player's
- * previous game, which a role change compares with: one read per date, naming
- * only the players it is needed for.
- */
-async function readFacts(
-  access: DailyStatsAccess,
-  leagueKey: string,
-  played: readonly Played[],
-  date: string
-) {
-  const keysByDate = new Map<string, string[]>();
-  for (const { playerKey, log } of played) {
-    const previous = previousGame(log, date)?.date;
-    for (const day of previous === undefined ? [date] : [date, previous]) {
-      keysByDate.set(day, [...(keysByDate.get(day) ?? []), playerKey]);
-    }
-  }
-  const reads = await Promise.all(
-    [...keysByDate].map(([day, keys]) => getFoulsAndStarts(access, leagueKey, day, keys))
-  );
+/** Fouls and starts behind the rules for everyone who played; one failed read fails the section. */
+async function readFacts(access: DailyStatsAccess, leagueKey: string, played: readonly Played[]) {
+  const games = played.map(({ playerKey, log, game }) => ({ playerKey, log, date: game.date }));
+  const reads = await Promise.all(foulsAndStartsReads(access, leagueKey, games));
   const byDate: FactsByDate = new Map(
     reads.map((read) => [
       read.date,
@@ -213,10 +188,11 @@ async function teamSection(
   const categories = table.settings.categories;
   const day = await getTeamDay(access, leagueKey, teamKey, reportDate);
   const logs = await readGameLogs(access, leagueKey, rosterKeys([day]));
-  const played = whoPlayed(logs, reportDate);
+  const games = gamesOnDate(logs, reportDate);
+  const played = whoPlayed(logs, games);
   const keys = played.map(({ playerKey }) => playerKey);
   const [facts, season] = await Promise.all([
-    readFacts(access, leagueKey, played, reportDate),
+    readFacts(access, leagueKey, played),
     keys.length === 0
       ? null
       : readPeriodTotals(access, leagueKey, { period: "season", today: context.today() }, keys),
@@ -224,7 +200,7 @@ async function teamSection(
   const reads = { facts: facts.byDate, season: season?.byPlayer ?? new Map(), categories };
   const playedByKey = new Map(played.map((player) => [player.playerKey, player]));
   // The injury tag is today's whatever the date, and the report says so.
-  const rows = rosterOn(day, gamesOnDate(logs, reportDate), categories, true);
+  const rows = rosterOn(day, games, categories, true);
   return {
     fetchedAt: [
       day.fetchedAt,
@@ -250,7 +226,7 @@ async function teamSection(
       }),
       notPlayed: rows
         .filter((row) => !playedByKey.has(row.playerKey))
-        .map((row) => notPlayedOut(row, loggedGame(logs, row.playerKey, reportDate))),
+        .map((row) => notPlayedOut(row, games.byPlayer.get(row.playerKey) ?? null)),
     },
   };
 }

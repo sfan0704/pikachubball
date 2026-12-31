@@ -47,10 +47,13 @@ export function totalsFromGames(
     : { gamesPlayed: played.length, line: sumLines(played.map((game) => game.line)) };
 }
 
+/** One stat per game played over a period; null when no game was played or the stat is unknown. */
+export function statPerGame({ gamesPlayed, line }: PeriodTotals, statId: string): number | null {
+  const total = statOf(line, statId);
+  return gamesPlayed === 0 || total.kind !== "value" ? null : total.value / gamesPlayed;
+}
+
 /** Minutes per game played over a period; null when no game was played or the minutes are unknown. */
 export function minutesPerGame(period: PeriodTotals): number | null {
-  const minutes = statOf(period.line, MINUTES_STAT_ID);
-  return period.gamesPlayed === 0 || minutes.kind !== "value"
-    ? null
-    : minutes.value / period.gamesPlayed;
+  return statPerGame(period, MINUTES_STAT_ID);
 }

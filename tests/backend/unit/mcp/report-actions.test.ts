@@ -371,6 +371,20 @@ describe("drop signals", () => {
     );
   });
 
+  it("doesn't judge or place one of the user's players who wasn't read", async () => {
+    const body = await run({ ...LEAGUE_BASE, available: better, rosteredNotRead: [2] });
+    expect(body.dropSignals[1]).toMatchObject({
+      result: "not-checked",
+      numbers: { seasonScore: null, last14Score: null, last14Games: null },
+    });
+    expect(body).toMatchObject({
+      dropOrder: {
+        players: [{ playerKey: playerKey(1), last14Games: 5 }],
+        unranked: [{ playerKey: playerKey(2), reason: "season-score-unknown", last14Games: null }],
+      },
+    });
+  });
+
   it("compares with free agents only, not players on waivers", async () => {
     const ownership = { kind: "waivers", clearsOn: FRI } as const;
     const available = better.map((player) => ({ ...player, ownership }));

@@ -253,14 +253,11 @@ export interface CauseFinding {
 }
 
 /**
- * Whether a teammate sitting out moved the minutes. It needs the game logs of
- * the player's NBA teammates, which the player sections don't read, so for one
- * player's game it is always "not checked". The rotations section reads them
- * and answers it (`teammateOutCheck`).
+ * The causes that matched; with none, "no verified cause", never a guess. The
+ * teammate effect is always "not checked" here: it needs the game logs of the
+ * player's NBA teammates, which only the rotations section reads
+ * (`teammateOutCheck`).
  */
-export const TEAMMATE_CHECK: Check<Record<string, never>> = checked(null, {});
-
-/** The causes that matched; with none, "no verified cause", never a guess. */
 export function findCause(
   checks: Readonly<Record<Exclude<CauseName, "teammate">, Check<object>>>
 ): CauseFinding {
@@ -268,7 +265,6 @@ export function findCause(
     ["blowout", checks.blowout],
     ["foul-trouble", checks["foul-trouble"]],
     ["role-change", checks["role-change"]],
-    ["teammate", TEAMMATE_CHECK],
   ];
   const named = (result: Check<object>["result"]) =>
     all.filter(([, check]) => check.result === result).map(([name]) => name);
@@ -276,6 +272,6 @@ export function findCause(
   return {
     result: causes.length > 0 ? "verified" : "no-verified-cause",
     causes,
-    notChecked: named("not-checked"),
+    notChecked: [...named("not-checked"), "teammate"],
   };
 }
