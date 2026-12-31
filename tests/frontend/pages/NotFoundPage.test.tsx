@@ -1,46 +1,31 @@
 /**
  * @vitest-environment happy-dom
  */
-import React from "react";
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { describe, expect, it } from "vitest";
 import NotFound from "../../../client/src/pages/NotFoundPage";
 
 describe("NotFoundPage", () => {
-  it("should render 404 heading", () => {
-    // ARRANGE & ACT
+  it("says in plain words that the page doesn't exist", () => {
     render(<NotFound />);
 
-    // ASSERT
-    expect(screen.getByText(/404 Page Not Found/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "This page doesn't exist" })).toBeInTheDocument();
+    expect(screen.queryByText(/router/i)).not.toBeInTheDocument();
   });
 
-  it("should render helpful message", () => {
-    // ARRANGE & ACT
-    render(<NotFound />);
+  it("links back to the app's opening address", async () => {
+    const location = memoryLocation({ path: "/nope", record: true });
+    render(
+      <Router hook={location.hook}>
+        <NotFound />
+      </Router>
+    );
 
-    // ASSERT
-    expect(screen.getByText(/Did you forget to add the page to the router/i)).toBeInTheDocument();
-  });
+    await userEvent.click(screen.getByRole("link", { name: "Go to Matchup" }));
 
-  it("should render error icon", () => {
-    // ARRANGE & ACT
-    const { container } = render(<NotFound />);
-
-    // ASSERT
-    // Check for the AlertCircle icon (SVG element)
-    const svgIcon = container.querySelector("svg");
-    expect(svgIcon).toBeInTheDocument();
-  });
-
-  it("should be centered on the page", () => {
-    // ARRANGE & ACT
-    const { container } = render(<NotFound />);
-
-    // ASSERT
-    const wrapper = container.firstChild as HTMLElement;
-    expect(wrapper).toHaveClass("flex");
-    expect(wrapper).toHaveClass("items-center");
-    expect(wrapper).toHaveClass("justify-center");
+    expect(location.history).toEqual(["/nope", "/"]);
   });
 });
