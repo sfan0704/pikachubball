@@ -141,6 +141,17 @@ function dataOf(
   };
 }
 
+/**
+ * Yahoo gives a traded player the new team's schedule, with the minutes they
+ * played for the old one filled in by date, and says nothing about the trade.
+ * The rules can't tell, so the result says it (found live, FAN-227).
+ */
+const TRADED_PLAYERS_NOTE =
+  "Yahoo lists a traded player's earlier games as if played for the new team. So a regular named " +
+  "in trendTeammateOut or roleTeammateOut may be a new arrival who never played for this team, and " +
+  "a traded player's own trend may mix two teams. Check for a recent trade before giving either " +
+  "as a reason.";
+
 /** `rotations`: minutes trends and role changes on every NBA team, whoever rosters the players. */
 export const rotationsSection: ReportSection = async ({ leagueKey, reportDate }, context) => {
   const read = await readRotations(context.dailyStats(), { leagueKey, reportDate });
@@ -149,6 +160,7 @@ export const rotationsSection: ReportSection = async ({ leagueKey, reportDate },
     data: dataOf(read, reportDate),
     body: {
       coverage: coverageOut(leagueKey, read),
+      tradedPlayers: TRADED_PLAYERS_NOTE,
       teams: read.teams.map((team) => teamOut(read, team)),
     },
   };
