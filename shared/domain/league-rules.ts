@@ -14,6 +14,16 @@ export interface RosterSlot {
   readonly fits: readonly string[] | null;
 }
 
+/** How many players a team can hold outside its injured and not-active slots; null when the league has a slot the app doesn't know. */
+export function rosterLimit(slots: readonly RosterSlot[]): number | null {
+  if (slots.some(({ kind }) => kind === null)) {
+    return null;
+  }
+  return slots
+    .filter(({ kind }) => kind === "starting" || kind === "bench")
+    .reduce((sum, { count }) => sum + count, 0);
+}
+
 /** How the league's waivers work, as Yahoo's settings say. */
 export interface WaiverRules {
   /** Yahoo's waiver type code, for example "R" or "FR"; null when Yahoo sent none. */

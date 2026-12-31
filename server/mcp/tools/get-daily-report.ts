@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { leagueKeySchema } from "../../../shared/api/daily-stats-values";
-import { ValidationError } from "../../../shared/api/errors";
-import { REPORT_RULES_VERSION, type LeagueCategory } from "../../../shared/domain";
+import { REPORT_RULES_VERSION } from "../../../shared/domain";
 import { requireAgentLeague } from "../agent-access";
 import { AGENT_RULES, defineTool } from "../agent-tool";
 import {
@@ -10,9 +9,18 @@ import {
   type NoReportStatus,
   type SectionName,
 } from "../daily-report";
+import { puntedCategories, puntsOut, puntsSchema } from "../punted-categories";
 import { dataFingerprint, rounded } from "../report-section";
 import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-rules";
 import { categoriesOut, withSource } from "../tool-values";
+import { askedTrade, tradeInput } from "../trade-inputs";
+import { TRADE_WRITING_RULES } from "../trade-writing-rules";
+
+/** The writing rules each section carries; the sections not listed point to the report's. */
+const WRITING_RULES: Partial<Record<SectionName, object>> = {
+  my_players: REPORT_WRITING_RULES,
+  trade: TRADE_WRITING_RULES,
+};
 
 /** Why there is no report, in place of an empty one. */
 const NO_REPORT: Readonly<Record<NoReportStatus, string>> = {
@@ -26,35 +34,15 @@ const NO_REPORT: Readonly<Record<NoReportStatus, string>> = {
 
 const input = {
   leagueKey: leagueKeySchema.describe("Exactly one league, from list_leagues: 466.l.12345"),
-  punts: z
-    .union([z.literal("none"), z.array(z.string().trim().min(1).max(40)).min(1).max(40)])
-    .describe(
-      'The categories the user punts in this league, by name or stat id (["FT%", "TO"]), or ' +
-        "\"none\". Ask the user if you don't know; don't guess"
-    ),
-  section: z.enum(SECTION_NAMES).describe("Which section of the report to return"),
+  punts: puntsSchema.describe(
+    'The categories the user punts in this league, by name or stat id (["FT%", "TO"]), or ' +
+      "\"none\". Ask the user if you don't know; don't guess"
+  ),
+  section: z
+    .enum(SECTION_NAMES)
+    .describe("Which section to return: trade evaluates a trade, the others make the daily report"),
+  ...tradeInput,
 };
-
-/** The punted categories, each named by the league's own name or stat id; any other name is refused. */
-function puntedCategories(
-  punts: "none" | readonly string[],
-  categories: readonly LeagueCategory[]
-): LeagueCategory[] {
-  if (punts === "none") {
-    return [];
-  }
-  const matches = (category: LeagueCategory, punt: string) =>
-    category.statId === punt || category.displayName.toLowerCase() === punt.toLowerCase();
-  const unknown = punts.filter((punt) => !categories.some((category) => matches(category, punt)));
-  if (unknown.length > 0) {
-    const known = categories.map(({ displayName, statId }) => `${displayName} (${statId})`);
-    throw new ValidationError(
-      `This league has no category ${unknown.join(", ")}. punts must be "none" or a list of ` +
-        `this league's categories: ${known.join(", ")}`
-    );
-  }
-  return categories.filter((category) => punts.some((punt) => matches(category, punt)));
-}
 
 /** The answer when there is nothing to report: why, in words for the user. */
 function noReport(
@@ -68,9 +56,15 @@ function noReport(
 /** `get_daily_report`: one section of a league's daily report, facts and findings only. */
 export const getDailyReportTool = defineTool({
   name: "get_daily_report",
-  title: "Get a section of the daily report",
+  title: "Evaluate a trade, or get a section of the daily report",
   description:
-    "The facts for a daily fantasy report on one league, one section a call: my_players (the " +
+    "Two jobs, on one league. 1) Evaluate a fantasy trade (should I do this trade, is this " +
+    "offer fair, what to offer for a player): section trade with otherTeamKey, give and get " +
+    "returns what the trade changes in every category for both teams, season and last 14 days " +
+    "apart, and rivals beaten before and after. An uneven trade is filled with streamers, at " +
+    "two fixed counts, so never add up players yourself. It gives numbers, no verdict: its own " +
+    "writingRules say how to make the call. 2) The facts for a daily fantasy report, one " +
+    "section a call: my_players (the " +
     "user's team), opponent_players (this week's opponent), both in one format, rotations " +
     "(minutes and starters across every NBA team), or actions " +
     "(what to do for the rest of this week). It covers " +
@@ -103,17 +97,19 @@ export const getDailyReportTool = defineTool({
     "is yours. addsCount says when an add starts to count. Every fact has an id, a source " +
     "and a status (verified, estimate, not-checked). rulesVersion and dataFingerprint show " +
     "whether two reports differ by rules or by data. To write the report, call my_players first: " +
-    "its writingRules say how, for every section. Never mix leagues, change a number or " +
+    "its writingRules say how, for every section but trade. Never mix leagues, change a number or " +
     "make up a cause. " +
     AGENT_RULES,
   input,
-  async run({ leagueKey: asked, punts, section }, context) {
+  async run({ leagueKey: asked, punts, section, ...tradeAsked }, context) {
+    const trade = askedTrade(section === "trade", tradeAsked);
     const { leagueKey } = await requireAgentLeague(context, asked);
     const about = { leagueKey, section };
     const report = await readDailyReport(context, {
       ...about,
       teamKey: null,
       punts: (categories) => puntedCategories(punts, categories),
+      trade,
     });
     if (report.status !== "ready") {
       return noReport(report.status, about, report.fetchedAt);
@@ -127,9 +123,9 @@ export const getDailyReportTool = defineTool({
       inCurrentWeek: report.inCurrentWeek,
       rulesVersion: REPORT_RULES_VERSION,
       dataFingerprint: dataFingerprint({ reportDate, categories, data: result.data }),
-      punts: report.punted.map(({ statId, displayName }) => ({ statId, name: displayName })),
+      punts: puntsOut(report.punted),
       categories: categoriesOut(categories),
-      writingRules: section === "my_players" ? REPORT_WRITING_RULES : WRITING_RULES_POINTER,
+      writingRules: WRITING_RULES[section] ?? WRITING_RULES_POINTER,
       ...(rounded(result.body) as object),
     });
   },

@@ -15,12 +15,20 @@ import { getLeagueScope } from "../services/league-scope-service";
 import { findOwnLeague } from "../services/leagues-service";
 import type { ToolContext } from "./agent-tool";
 import type { ReportSection, SectionResult } from "./report-section";
+import type { AskedTrade } from "./trade-inputs";
 import { actionsSection } from "./tools/report-actions";
 import { myPlayersSection, opponentPlayersSection } from "./tools/report-players";
 import { rotationsSection } from "./tools/report-rotations";
+import { tradeSection } from "./tools/report-trade";
 
 /** Every section's name, as agents ask for it. */
-export const SECTION_NAMES = ["my_players", "opponent_players", "rotations", "actions"] as const;
+export const SECTION_NAMES = [
+  "my_players",
+  "opponent_players",
+  "rotations",
+  "actions",
+  "trade",
+] as const;
 
 /** A section's name. */
 export type SectionName = (typeof SECTION_NAMES)[number];
@@ -39,6 +47,8 @@ function sectionNamed(name: SectionName): ReportSection {
       return rotationsSection;
     case "actions":
       return actionsSection;
+    case "trade":
+      return tradeSection;
   }
 }
 
@@ -79,6 +89,7 @@ async function readReportDay(context: ToolContext, { settings }: TeamTable) {
   return {
     fetchedAt: [schedule.fetchedAt, fetchedAt],
     date,
+    seasonStart: seasonStart ?? null,
     beforeSeason: date !== null && seasonStart !== undefined && date < seasonStart,
     /** Whether that day counts in the current matchup; null when Yahoo doesn't date the week. */
     inCurrentWeek: date === null || weekStart === undefined ? null : date >= weekStart,
@@ -94,6 +105,8 @@ export interface DailyReportRequest {
   /** Picks the punted ones out of the league's categories, or refuses a name it doesn't have. */
   readonly punts: (categories: readonly LeagueCategory[]) => readonly LeagueCategory[];
   readonly section: SectionName;
+  /** The trade to evaluate; null for every section but trade. */
+  readonly trade: AskedTrade | null;
 }
 
 /** A section with what every section shares, or why there is no report. */
@@ -114,7 +127,7 @@ export type DailyReport =
 /** Reads one section of a league's report for the last finished NBA day. */
 export async function readDailyReport(
   context: ToolContext,
-  { leagueKey, teamKey, punts, section }: DailyReportRequest
+  { leagueKey, teamKey, punts, section, trade }: DailyReportRequest
 ): Promise<DailyReport> {
   const league = await findOwnLeague(context.leagues, leagueKey);
   if (league.status !== "active") {
@@ -141,6 +154,8 @@ export async function readDailyReport(
       punts: new Set(punted.map(({ statId }) => statId)),
       table,
       reportDate: day.date,
+      seasonStart: day.seasonStart,
+      trade,
     },
     context
   );

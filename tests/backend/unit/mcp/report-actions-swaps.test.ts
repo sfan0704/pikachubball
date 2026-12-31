@@ -3,11 +3,10 @@ import { actionsSection } from "../../../../server/mcp/tools/report-actions";
 import { STAT } from "../../../support/builders";
 import {
   contextOf,
-  LEAGUE,
   MINE,
   playerKey,
   SLOTS,
-  tableOf,
+  requestOf,
   type TestLeague,
   type TestPlayer,
 } from "../../../support/report-actions";
@@ -69,16 +68,7 @@ interface Body {
 
 const run = async (more: Partial<TestLeague> = {}, punts: string[] = []) => {
   const league = { ...LEAGUE_BASE, ...more };
-  const { body } = await actionsSection(
-    {
-      leagueKey: LEAGUE,
-      teamKey: MINE,
-      punts: new Set(punts),
-      table: tableOf(league),
-      reportDate: "2026-11-10",
-    },
-    contextOf(league)
-  );
+  const { body } = await actionsSection(requestOf(league, punts), contextOf(league));
   return body as Body;
 };
 

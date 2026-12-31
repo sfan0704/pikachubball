@@ -60,6 +60,12 @@ export interface TeamRow {
    * sends those. Null when Yahoo sent none (for example a ratio with no attempts).
    */
   readonly categoryValues: Readonly<Record<string, number | null>>;
+  /**
+   * The team's total of every stat behind those categories, keyed by stat id:
+   * makes and attempts, not percentages, so a change can be added to them.
+   * Null when Yahoo sent none.
+   */
+  readonly statTotals: Readonly<Record<string, number | null>>;
   /** The week's games for starting slots; null for the season, or when Yahoo's week table didn't say. */
   readonly games: WeekGames | null;
   /** Yahoo's official season record; null in week tables, which don't carry the standings. */

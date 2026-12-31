@@ -31,7 +31,7 @@ export interface PlayerPeriods {
 }
 
 /** The league, and the report's day: form ends on it, as in the player sections. */
-interface ReadScope {
+export interface ReadScope {
   readonly leagueKey: string;
   readonly reportDate: string;
 }
@@ -61,7 +61,7 @@ async function seasonTotals(
 }
 
 /** Every rostered player's totals, and whether every rostered player was read. */
-async function readRostered(
+export async function readRostered(
   access: DailyStatsAccess,
   scope: ReadScope
 ): Promise<PlayerPeriods & { readonly complete: boolean }> {
@@ -81,7 +81,7 @@ async function readRostered(
 }
 
 /** The available players with their totals; game logs are read only for those who have played this season. */
-async function readAvailable(
+export async function readAvailable(
   access: DailyStatsAccess,
   scope: ReadScope
 ): Promise<{ pool: PoolRead; periods: PlayerPeriods }> {

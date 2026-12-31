@@ -1,12 +1,13 @@
 import { z } from "zod";
-import type {
-  LeagueCategory,
-  LeagueSettings,
-  MatchupPairing,
-  Scope,
-  TeamRow,
-  TeamTable,
-  WeekGames,
+import {
+  partsOfAll,
+  type LeagueCategory,
+  type LeagueSettings,
+  type MatchupPairing,
+  type Scope,
+  type TeamRow,
+  type TeamTable,
+  type WeekGames,
 } from "../../shared/domain";
 import {
   fragments,
@@ -157,20 +158,25 @@ function statValues(team: YahooTeam): Map<string, unknown> {
   return new Map(team.team_stats.stats.map(({ stat }) => [stat.stat_id, stat.value]));
 }
 
+/** A ratio's makes and attempts as Yahoo sends them together; null for any other category, or when it doesn't. */
+function makesAttempts(
+  values: Map<string, unknown>,
+  { makeup }: LeagueCategory
+): [number, number] | null {
+  return makeup.kind === "ratio"
+    ? toMakesAttempts(values.get(combinedStatId(makeup.topStatId, makeup.bottomStatId)))
+    : null;
+}
+
 /**
  * A category's value. A ratio whose makes and attempts Yahoo also sends (FG%
  * with "9004003") is exact makes over attempts, so rounding never makes a
  * tie; anything else is Yahoo's own value.
  */
 function categoryValue(values: Map<string, unknown>, category: LeagueCategory): number | null {
-  const makeup = category.makeup;
-  if (makeup.kind === "ratio") {
-    const parts = toMakesAttempts(
-      values.get(combinedStatId(makeup.topStatId, makeup.bottomStatId))
-    );
-    if (parts !== null) {
-      return parts[1] === 0 ? null : parts[0] / parts[1];
-    }
+  const parts = makesAttempts(values, category);
+  if (parts !== null) {
+    return parts[1] === 0 ? null : parts[0] / parts[1];
   }
   return toDecimal(values.get(category.statId));
 }
@@ -183,6 +189,29 @@ function toCategoryValues(
   const values = statValues(team);
   return Object.fromEntries(
     categories.map((category) => [category.statId, categoryValue(values, category)])
+  );
+}
+
+/** The team's total of every stat behind the categories; a stat Yahoo sends neither alone nor with makes and attempts is unknown. */
+function toStatTotals(
+  team: YahooTeam,
+  categories: readonly LeagueCategory[]
+): Record<string, number | null> {
+  const values = statValues(team);
+  const together = new Map(
+    categories.flatMap((category) => {
+      const { makeup } = category;
+      const parts = makesAttempts(values, category);
+      return makeup.kind !== "ratio" || parts === null
+        ? []
+        : [[makeup.topStatId, parts[0]] as const, [makeup.bottomStatId, parts[1]] as const];
+    })
+  );
+  return Object.fromEntries(
+    partsOfAll(categories).map((statId) => [
+      statId,
+      toDecimal(values.get(statId)) ?? together.get(statId) ?? null,
+    ])
   );
 }
 
@@ -206,6 +235,7 @@ function toRow(team: YahooTeam, scope: Scope, settings: LeagueSettings): TeamRow
     // Yahoo masks managers who hide their name.
     managerName: nickname && nickname !== "--hidden--" ? nickname : null,
     categoryValues: toCategoryValues(team, settings.categories),
+    statTotals: toStatTotals(team, settings.categories),
     games: scope.kind === "week" ? toWeekGames(team) : null,
     record: team.team_standings?.outcome_totals ?? null,
   };
