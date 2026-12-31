@@ -78,7 +78,7 @@ export function TeamNightCard({ title, report, testId, onOpenPlayer }: TeamNight
         </ul>
       )}
       <p className="mt-1.5 text-xs leading-normal text-muted-foreground">
-        {report.players.length === 0 && missed.length === 0 ? "Nobody played." : rest}
+        {!listed && rest === null ? "Nobody had a game." : rest}
       </p>
     </ReportCard>
   );

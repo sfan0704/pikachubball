@@ -3,10 +3,8 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  byFinding,
   checkLines,
-  notPlayedText,
-  playerNotes,
+  findingTags,
   reportGameText,
 } from "../../../../client/src/features/report/player-findings";
 import { puntedCategories } from "../../../../client/src/features/report/punts";
@@ -17,18 +15,12 @@ import {
   minutesText,
   usualMinutesText,
 } from "../../../../client/src/features/report/report-text";
-import {
-  dropNote,
-  inPlayText,
-  paceCells,
-  playersToWeigh,
-  poolText,
-} from "../../../../client/src/features/report/week-report";
-import { STANDARD_CATEGORIES, EIGHT_CATEGORIES } from "../../../support/builders";
+import { teamNight } from "../../../../client/src/features/report/last-night";
+import { inPlayText, poolText } from "../../../../client/src/features/report/week-report";
+import { STANDARD_CATEGORIES } from "../../../support/builders";
 import {
   BLOWOUT,
   buildActionsReport,
-  buildDropCheck,
   buildFindings,
   buildPlayersReport,
   buildReportedPlayer,
@@ -36,8 +28,8 @@ import {
   TREND_UP,
 } from "../../../support/daily-report";
 
-const notes = (options: Parameters<typeof buildReportedPlayer>[2]) =>
-  playerNotes(buildReportedPlayer(1, "A", options)).map(({ tag, text }) => `${tag}. ${text}`);
+const tags = (options: Parameters<typeof buildReportedPlayer>[2]) =>
+  findingTags(buildReportedPlayer(1, "A", options));
 const detail = (label: string, findings: Parameters<typeof buildFindings>[0]) =>
   checkLines(buildReportedPlayer(1, "A", { findings })).find((line) => line.label === label);
 
@@ -59,61 +51,37 @@ describe("report text", () => {
 });
 
 describe("a player's findings in words", () => {
-  it("gives one sentence for each finding, with its numbers", () => {
-    expect(notes({ minutes: 29, findings: { ...TREND_UP, ...SELL_HIGH } })).toEqual([
-      "Minutes up. 28, 24 and 29 in the last three close games, 17.5 before that.",
-      "Sell-high signal. 4 categories up over 14 days on better shooting, with the same minutes.",
+  it("names each cause, then the trends", () => {
+    expect(tags({ minutes: 29, findings: { ...TREND_UP, ...SELL_HIGH } })).toEqual([
+      "Minutes up",
+      "Hot shooting",
     ]);
-    expect(notes({ minutes: 21, findings: BLOWOUT })).toEqual([
-      "Blowout. Fewer minutes in a 27-point game.",
+    expect(tags({ minutes: 21, findings: { ...TREND_UP, ...BLOWOUT } })).toEqual([
+      "Blowout",
+      "Minutes up",
     ]);
+    const role = (started: boolean) => ({
+      result: "yes" as const,
+      numbers: { started, startedPrevious: !started },
+    });
     expect(
-      notes({
+      tags({
         findings: {
           foulTrouble: { result: "yes", numbers: { fouls: 5, normalMinutes: 31 } },
-          roleChange: { result: "yes", numbers: { started: false, startedPrevious: true } },
+          roleChange: role(false),
           cause: { result: "verified" },
         },
       })
-    ).toEqual([
-      "Role change. Came off the bench, after starting the game before.",
-      "Foul trouble. Fewer minutes with 5 fouls.",
-    ]);
-    expect(
-      notes({
-        findings: {
-          roleChange: { result: "yes", numbers: { started: true, startedPrevious: false } },
-        },
-      })
-    ).toEqual(["Role change. Started, after coming off the bench the game before."]);
+    ).toEqual(["Now off the bench", "Foul trouble"]);
+    expect(tags({ findings: { roleChange: role(true) } })).toEqual(["Now starting"]);
   });
 
   it("says no cause was found only from 4 minutes off normal", () => {
-    expect(notes({ minutes: 28 })).toEqual([]);
-    expect(notes({ minutes: 27 })).toEqual(["No cause found. Fewer minutes than normal."]);
-    expect(notes({ minutes: 35 })).toEqual(["No cause found. More minutes than normal."]);
-    expect(notes({ minutes: null })).toEqual([]);
-  });
-
-  it("puts players with a finding first, in roster order", () => {
-    const order = byFinding(buildPlayersReport().players).map(({ player }) => player.name);
-    expect(order).toEqual([
-      "Blake Knoll",
-      "Casey Knoll",
-      "Devon Knoll",
-      "Emery Knoll",
-      "Avery Knoll",
-      "Finley Knoll",
-    ]);
-  });
-
-  it("says why a player didn't play, today's injury first", () => {
-    const [hurt, idle] = buildPlayersReport().notPlayed;
-    expect(notPlayedText(hurt)).toBe("O · Knee");
-    expect(notPlayedText(idle)).toBe("No game");
-    expect(notPlayedText({ ...hurt, injury: { tag: { designation: "GTD", reason: null } } })).toBe(
-      "GTD"
-    );
+    expect(tags({ minutes: 28 })).toEqual([]);
+    expect(tags({ minutes: 27 })).toEqual(["No cause found"]);
+    expect(tags({ minutes: 35, findings: SELL_HIGH })).toEqual(["No cause found", "Hot shooting"]);
+    expect(tags({ minutes: null })).toEqual([]);
+    expect(tags({ minutes: 20, findings: { cause: { result: "verified" } } })).toEqual([]);
   });
 
   it("names the game, with the score once it is known", () => {
@@ -131,7 +99,7 @@ describe("what was checked", () => {
       { label: "Foul trouble", result: "no", detail: "2 fouls" },
       { label: "Role change", result: "no", detail: "Started both this game and the last" },
       { label: "Minutes trend", result: "no", detail: "31, 30, 33 min; 31.5 before" },
-      { label: "Sell high", result: "no", detail: "1 category up, 1 down in 14 days" },
+      { label: "Hot shooting", result: "no", detail: "1 category up, 1 down in 14 days" },
       { label: "Teammates", result: "not-checked", detail: "Who was out or back isn't read" },
     ]);
   });
@@ -179,7 +147,7 @@ describe("what was checked", () => {
     ]);
   });
 
-  it("says what a trend or sell-high check still needs", () => {
+  it("says what a trend or hot-shooting check still needs", () => {
     const trend = (recentMinutes: (number | null)[]) =>
       detail("Minutes trend", {
         minutesTrend: {
@@ -192,7 +160,7 @@ describe("what was checked", () => {
       "Some games' minutes are missing",
     ]);
     const sell = (last14Games: number) =>
-      detail("Sell high", {
+      detail("Hot shooting", {
         sellHigh: { result: "not-checked", numbers: { last14Games, wellAbove: [], wellBelow: [] } },
       })?.detail;
     expect([sell(2), sell(5)]).toEqual([
@@ -215,58 +183,45 @@ describe("the day's notes", () => {
   });
 });
 
-describe("the pace", () => {
+describe("a team's last day", () => {
+  it("lists who stands out in roster order, who missed a game, and counts the rest", () => {
+    const { noted, missed, rest } = teamNight(buildPlayersReport());
+    expect(noted.map(({ player }) => player.name)).toEqual([
+      "Blake Knoll",
+      "Casey Knoll",
+      "Devon Knoll",
+      "Emery Knoll",
+    ]);
+    // A player without a game isn't listed.
+    expect(missed.map(({ name }) => name)).toEqual(["Gray Knoll"]);
+    expect(rest).toBe("2 others played, with nothing unusual.");
+  });
+
+  it("never counts an unchecked player as nothing unusual, or an unknown one as idle", () => {
+    const [idle] = buildPlayersReport().notPlayed.slice(1);
+    const unchecked = buildReportedPlayer(1, "A", {
+      findings: {
+        blowout: { result: "not-checked", numbers: { margin: 25, normalMinutes: null } },
+      },
+    });
+    const report = buildPlayersReport({
+      players: [unchecked, buildReportedPlayer(2, "B")],
+      notPlayed: [{ ...idle, reason: "unavailable" }],
+    });
+    expect(teamNight(report).rest).toBe(
+      "1 player played, with nothing unusual. 1 player played but couldn't be fully checked. Yahoo doesn't say whether 1 player played."
+    );
+    expect(teamNight(buildPlayersReport({ players: [], notPlayed: [idle] })).rest).toBeNull();
+  });
+});
+
+describe("the week", () => {
   const { categoriesInPlay } = buildActionsReport();
   const inPlay = categoriesInPlay ?? {};
 
-  it("shows each category's finish and who leads, fewer turnovers being better", () => {
-    const cells = paceCells(inPlay, STANDARD_CATEGORIES);
-    expect(cells.map(({ mine, theirs, result }) => [mine, theirs, result])).toEqual([
-      [".471", ".486", "loss"],
-      [".812", ".774", "win"],
-      ["58", "49", "win"],
-      ["561", "574", "loss"],
-      ["214", "251", "loss"],
-      ["139", "118", "win"],
-      ["41", "36", "win"],
-      ["22", "22", "tie"],
-      ["71", "64", "loss"],
-    ]);
-  });
-
-  it("shows no leader and no numbers for a category that wasn't checked", () => {
-    const [cell] = paceCells(
-      {
-        ...inPlay,
-        "5": {
-          result: "not-checked",
-          numbers: { mine: { atPace: 0.5 }, theirs: { atPace: null } },
-        },
-      },
-      STANDARD_CATEGORIES
-    );
-    expect(cell).toMatchObject({ mine: "—", theirs: "—", result: "unavailable" });
-  });
-
-  it("writes another league's ratio to two places", () => {
-    const report = buildActionsReport({ categories: [...EIGHT_CATEGORIES] });
-    const checks = {
-      ...report.categoriesInPlay,
-      "20": {
-        result: "yes" as const,
-        numbers: { mine: { atPace: 1.875 }, theirs: { atPace: 2 } },
-      },
-    };
-    expect(paceCells(checks, EIGHT_CATEGORIES).at(-1)).toMatchObject({
-      mine: "1.88",
-      theirs: "2.00",
-      result: "loss",
-    });
-  });
-
   it("says which categories can still change", () => {
-    const with_ = (result: "yes" | "no" | "not-checked") =>
-      Object.fromEntries(Object.entries(inPlay).map(([id, check]) => [id, { ...check, result }]));
+    const with_ = (result: "yes" | "no") =>
+      Object.fromEntries(Object.keys(inPlay).map((id) => [id, { result }]));
     expect(inPlayText(inPlay, STANDARD_CATEGORIES)).toBe(
       "8 categories are still in play. REB looks settled."
     );
@@ -278,58 +233,6 @@ describe("the pace", () => {
     );
     expect(inPlayText(with_("no"), STANDARD_CATEGORIES)).toMatch(
       /^No category is known to be in play\. .* look settled\.$/
-    );
-  });
-});
-
-describe("players to weigh", () => {
-  it("joins a player's findings and drop signal, then the drops who didn't play", () => {
-    const weighed = playersToWeigh(buildPlayersReport().players, [
-      buildDropCheck(11104, "Devon Knoll", { result: "yes" }),
-      buildDropCheck(11108, "Harper Knoll", { result: "yes" }),
-      buildDropCheck(11101, "Avery Knoll"),
-    ]);
-    expect(
-      weighed.map(({ name, notes: found, hasDetails }) => [
-        name,
-        found.map(({ tag }) => tag),
-        hasDetails,
-      ])
-    ).toEqual([
-      ["Blake Knoll", ["Minutes up"], true],
-      ["Devon Knoll", ["Sell-high signal", "Drop signal"], true],
-      ["Harper Knoll", ["Drop signal"], false],
-    ]);
-  });
-
-  const unchecked = (last14Games: number, poolComplete = true) =>
-    buildDropCheck(1, "A", {
-      result: "not-checked",
-      numbers: { injury: null, last14Games, betterFreeAgents: 0, poolComplete },
-    });
-
-  it("says so, and why, when there is no drop signal", () => {
-    expect(dropNote([buildDropCheck(1, "A")])).toEqual({
-      tag: "No one to drop",
-      text: "Fewer than 5 free agents rate better than any of your players.",
-    });
-    const hurt = buildDropCheck(2, "B", {
-      numbers: { injury: "O", last14Games: 5, betterFreeAgents: 12, poolComplete: true },
-    });
-    expect(dropNote([hurt])?.text).toContain("your healthy players");
-    expect(dropNote([buildDropCheck(1, "A", { result: "yes" })])).toBeNull();
-  });
-
-  it("never reads an unchecked player as no signal", () => {
-    expect(dropNote([unchecked(2), buildDropCheck(2, "B")])).toEqual({
-      tag: "Drops not fully checked",
-      text: "1 player has under 4 games in 14 days. None of the others stands out.",
-    });
-    expect(dropNote([unchecked(6)])?.text).toBe(
-      "1 player couldn't be compared, because some numbers are missing."
-    );
-    expect(dropNote([unchecked(6, false), unchecked(6, false)])?.text).toBe(
-      "2 players couldn't be compared, because Yahoo stopped partway through the player list."
     );
   });
 });

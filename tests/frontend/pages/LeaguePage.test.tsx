@@ -181,21 +181,15 @@ describe("LeaguePage", () => {
     expect(screen.getByLabelText("Period")).toHaveValue("season");
   });
 
-  it("opens Report on this week, and a weighed player on My players from a desktop", async () => {
-    resizeTo(1280);
+  it("opens Analytics from the tabs, with the week in the header", async () => {
     startBackend({ dailyStats: true });
     const location = renderPage("/");
     const nav = await screen.findByRole("navigation", { name: "Screens" });
-    const report = `/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/report`;
 
-    await userEvent.click(within(nav).getByRole("link", { name: "Report" }));
-    expect(await screen.findByRole("region", { name: "Pickups" })).toBeInTheDocument();
-    expect(location.history?.at(-1)).toBe(report);
+    await userEvent.click(within(nav).getByRole("link", { name: "Analytics" }));
+    expect(await screen.findByRole("region", { name: "Last night" })).toBeInTheDocument();
+    expect(location.history?.at(-1)).toBe(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/analytics`);
     expect(await screen.findByTestId("header-context")).toHaveTextContent(/^Week \d+ · /);
-
-    await userEvent.click(await screen.findByRole("button", { name: "Blake Knoll" }));
-    expect(await screen.findByTestId("report-panel")).toHaveTextContent("Blake Knoll");
-    expect(location.history?.at(-1)).toBe(`${report}/players`);
   });
 
   it("shows a deep link: the header with league, period and freshness, the period row and the rankings", async () => {

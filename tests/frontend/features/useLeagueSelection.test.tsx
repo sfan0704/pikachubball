@@ -99,7 +99,6 @@ describe("useLeagueSelection", () => {
       day: "today",
       opponent: null,
       board: { view: "standings", sort: "record", category: null },
-      report: "week",
     });
     expect(location.history).toEqual(["/leagues/454.l.9/teams/454.l.9.t.7/3"]);
   });
@@ -137,7 +136,7 @@ describe("useLeagueSelection", () => {
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
-    expect(result.current.screens).toEqual(["matchup", "players", "league", "report"]);
+    expect(result.current.screens).toEqual(["matchup", "players", "league", "analytics"]);
     await waitFor(() =>
       expect(location.history).toEqual(["/leagues/466.l.1/teams/466.l.1.t.3/matchup/today"])
     );

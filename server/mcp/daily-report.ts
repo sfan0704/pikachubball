@@ -1,6 +1,6 @@
 /**
  * One section of a league's daily report, read once for whoever shows it: the
- * agent tool `get_daily_report` and the Report screen's endpoint. Both run the
+ * agent tool `get_daily_report` and the Analytics screen's endpoint. Both run the
  * same rules and rankings on the same reads, so they can't disagree.
  */
 import {

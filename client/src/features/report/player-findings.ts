@@ -3,7 +3,7 @@
  * list of everything checked. The rules themselves are in shared/domain; this
  * only puts their answers and numbers into words.
  */
-import type { NotPlayedPlayer, ReportedPlayer } from "@shared/api/daily-report";
+import type { ReportedPlayer } from "@shared/api/daily-report";
 import { REPORT_CUTOFFS } from "@shared/domain";
 import { countText, isUnchecked, minutesText, usualMinutesText } from "./report-text";
 
@@ -125,20 +125,6 @@ export function checkLines({ findings }: ReportedPlayer): CheckLine[] {
     { label: "Hot shooting", result: sellHigh.result, detail: sellHighDetail(sellHigh) },
     { label: "Teammates", result: "not-checked", detail: "Who was out or back isn't read" },
   ];
-}
-
-const NOT_PLAYED: Readonly<Record<NotPlayedPlayer["reason"], string>> = {
-  "no-game": "No game",
-  "did-not-play": "Did not play",
-  "not-yet-played": "Not played yet",
-  unavailable: "Not known",
-};
-
-/** Why a player didn't play: today's injury tag with its reason, else what Yahoo says about the day. */
-export function notPlayedText({ injury, reason }: NotPlayedPlayer): string {
-  return injury.tag === null
-    ? NOT_PLAYED[reason]
-    : [injury.tag.designation, injury.tag.reason].filter((part) => part !== null).join(" · ");
 }
 
 /** "L 118–120 @ IND"; just the opponent while the score is missing. */

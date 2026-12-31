@@ -30,7 +30,7 @@ function bodyOf(report: DailyReport): object {
   });
 }
 
-/** Thin HTTP adapter for the Report screen: the agent tool's sections, read by the same code. */
+/** Thin HTTP adapter for the Analytics screen: the agent tool's sections, read by the same code. */
 export function createDailyReportController(
   dependencies: Pick<ServerDependencies, "createFantasyDataSource" | "createDailyStatsSource">
 ) {

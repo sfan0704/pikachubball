@@ -14,7 +14,7 @@ import {
 const MD = 768;
 const LG = 1100;
 const HEIGHT = 800;
-const SCREENS = ["Matchup", "Players", "League", "Report"] as const;
+const SCREENS = ["Matchup", "Players", "League", "Analytics"] as const;
 
 test.beforeEach(async () => {
   await setScenario("ok");
@@ -220,7 +220,7 @@ test("keyboard reaches the tabs in order, with a focus ring, and the current tab
   await page.setViewportSize({ width: 1280, height: HEIGHT });
   await signIn(page, "a", "Matchup");
   const tabs = screenNav(page).getByRole("link");
-  await expect(tabs).toHaveText(["Matchup", "Players", "League", "Report"]);
+  await expect(tabs).toHaveText(["Matchup", "Players", "League", "Analytics"]);
 
   await tabs.first().focus();
   for (const name of ["Players", "League"]) {

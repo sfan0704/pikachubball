@@ -15,7 +15,7 @@ type Ranking = "stream" | "hold";
 
 const RANKING_WHY: Readonly<Record<Ranking, string>> = {
   stream: "Sorted by the categories still in play, times the games that fit your open slots.",
-  hold: "Sorted by the season and the last 14 days. Injured players are included.",
+  hold: "Sorted by season averages. Injured players are included.",
 };
 
 /** How many players show before "Show all": fewer on a phone. */

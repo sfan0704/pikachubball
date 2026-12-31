@@ -17,7 +17,7 @@ export interface TeamNight {
 }
 
 /** What to say about those who played and aren't listed. */
-function restText(rest: readonly ReportedPlayer[], listed: number): string | null {
+function restText(rest: readonly ReportedPlayer[], listed: number, unknown: number): string | null {
   const unchecked = rest.filter(({ findings: { cause: _cause, ...checks } }) =>
     Object.values(checks).some(isUnchecked)
   ).length;
@@ -27,6 +27,7 @@ function restText(rest: readonly ReportedPlayer[], listed: number): string | nul
   const sentences = [
     usual > 0 ? `${who(usual)} played, with nothing unusual.` : null,
     unchecked > 0 ? `${who(unchecked)} played but couldn't be fully checked.` : null,
+    unknown > 0 ? `Yahoo doesn't say whether ${countText(unknown, "player")} played.` : null,
   ].filter((sentence) => sentence !== null);
   return sentences.length === 0 ? null : sentences.join(" ");
 }
@@ -36,9 +37,11 @@ export function teamNight(report: ReadyReport<PlayersReport>): TeamNight {
   const tagged = report.players.map((player) => ({ player, tags: findingTags(player) }));
   const noted = tagged.filter(({ tags }) => tags.length > 0);
   const quiet = tagged.filter(({ tags }) => tags.length === 0).map(({ player }) => player);
+  const without = (reason: NotPlayedPlayer["reason"]) =>
+    report.notPlayed.filter((player) => player.reason === reason);
   return {
     noted,
-    missed: report.notPlayed.filter(({ reason }) => reason === "did-not-play"),
-    rest: restText(quiet, noted.length),
+    missed: without("did-not-play"),
+    rest: restText(quiet, noted.length, without("unavailable").length),
   };
 }

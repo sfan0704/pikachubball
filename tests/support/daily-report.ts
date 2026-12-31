@@ -1,4 +1,4 @@
-// A made-up daily report as the web endpoint returns it, for the Report
+// A made-up daily report as the web endpoint returns it, for the Analytics
 // screen's tests and its review screenshots. Every name and number is invented.
 import {
   actionsReportSchema,
@@ -182,7 +182,6 @@ export function buildRanking(
     leftOut: { tooFewGames: 41, ...(streaming ? { out: 23 } : {}) },
     playersUnranked: streaming ? { "no-open-slot-game": 58 } : {},
     players: Array.from({ length: count }, (_, index) => ({
-      rank: index + 1,
       playerKey: `466.p.${streaming ? 20001 + index : 20101 + index}`,
       name: `${streaming ? "Quinn" : "Rowan"} Rivers ${index + 1}`,
       nbaTeam: ["SAS", "ORL", "DAL", "CHI"][index % 4],
@@ -204,34 +203,7 @@ export function buildRanking(
   };
 }
 
-const PACE: readonly (readonly [number, number, "yes" | "no"])[] = [
-  [0.471, 0.486, "yes"],
-  [0.812, 0.774, "yes"],
-  [58, 49, "yes"],
-  [561, 574, "yes"],
-  [214, 251, "no"],
-  [139, 118, "yes"],
-  [41, 36, "yes"],
-  [22, 22, "yes"],
-  [71, 64, "yes"],
-];
-
-/** A drop check for one of the user's players; "no" unless told otherwise. */
-export function buildDropCheck(
-  id: number,
-  name: string,
-  overrides: Partial<ActionsReady["dropSignals"][number]> = {}
-): ActionsReady["dropSignals"][number] {
-  return {
-    playerKey: `466.p.${id}`,
-    name,
-    result: "no",
-    numbers: { injury: null, last14Games: 6, betterFreeAgents: 1, poolComplete: true },
-    ...overrides,
-  };
-}
-
-/** This week: a close matchup, both rankings and one drop signal; checked against the contract. */
+/** This week: a close matchup, both rankings; checked against the contract. */
 export function buildActionsReport(overrides: Partial<ActionsReady> = {}): ActionsReady {
   const categories = overrides.categories ?? STANDARD_CATEGORIES;
   const team = (n: number, left: number) => ({
@@ -245,16 +217,9 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
     score: {
       team: team(11, 19),
       opponent: team(8, 16),
-      matchup: { score: { wins: 5, losses: 3, ties: 1, unavailable: 0, complete: true } },
     },
     categoriesInPlay: Object.fromEntries(
-      categories.map(({ statId }, index) => {
-        const [mine, theirs, result] = PACE[index % PACE.length];
-        return [
-          statId,
-          { result, numbers: { mine: { atPace: mine }, theirs: { atPace: theirs } } },
-        ];
-      })
+      categories.map(({ statId }) => [statId, { result: statId === "15" ? "no" : "yes" }])
     ),
     addsLeft: {
       mine: { thisWeek: { value: { left: 2 } } },
@@ -266,13 +231,6 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
     pool: { playersRead: 312, complete: true },
     streamingPickups: buildRanking(20, categories, true),
     longTermHolds: buildRanking(20, categories, false),
-    dropSignals: [
-      buildDropCheck(11101, "Avery Knoll"),
-      buildDropCheck(11106, "Finley Knoll", {
-        result: "yes",
-        numbers: { injury: null, last14Games: 6, betterFreeAgents: 9, poolComplete: true },
-      }),
-    ],
     ...overrides,
   });
   return report as ActionsReady;

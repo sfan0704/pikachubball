@@ -1,5 +1,5 @@
 /**
- * The daily report as the Report screen reads it: the sections of
+ * The daily report as the Analytics screen reads it: the sections of
  * `get_daily_report`, with the fields the screen shows. A field a section adds
  * for agents only is dropped here.
  */
@@ -129,8 +129,6 @@ const matchupTeamSchema = z.object({
   games: z.object({ left: z.number() }).nullable(),
 });
 
-const paceSchema = z.object({ atPace: nullableNumber });
-
 const addsLeftSchema = z.object({
   thisWeek: z.object({
     /** `left` is null when the league's cap is unknown; the whole value when the adds are. */
@@ -140,7 +138,6 @@ const addsLeftSchema = z.object({
 
 /** An available player in a ranking. */
 const pickupSchema = z.object({
-  rank: z.number(),
   playerKey: playerKeySchema,
   name: z.string(),
   nbaTeam: z.string(),
@@ -173,37 +170,16 @@ const actionsBodySchema = z.object({
   score: z.object({
     team: matchupTeamSchema,
     opponent: matchupTeamSchema.nullable(),
-    matchup: z
-      .object({
-        score: z.object({
-          wins: z.number(),
-          losses: z.number(),
-          ties: z.number(),
-          unavailable: z.number(),
-          complete: z.boolean(),
-        }),
-      })
-      .nullable(),
   }),
   /** By stat id; null in a week without an opponent. */
   categoriesInPlay: z
-    .record(z.string(), checkSchema({ mine: paceSchema, theirs: paceSchema }))
+    .record(z.string(), z.object({ result: z.enum(["yes", "no", "not-checked"]) }))
     .nullable(),
   addsLeft: z.object({ mine: addsLeftSchema, theirs: addsLeftSchema.nullable() }),
   openLineupSlots: z.object({ days: z.array(openDaySchema).nullable() }),
   pool: z.object({ playersRead: z.number(), complete: z.boolean() }),
   streamingPickups: rankingSchema,
   longTermHolds: rankingSchema,
-  dropSignals: z.array(
-    z.object({ playerKey: playerKeySchema, name: z.string() }).extend(
-      checkSchema({
-        injury: z.string().nullable(),
-        last14Games: nullableNumber,
-        betterFreeAgents: z.number(),
-        poolComplete: z.boolean(),
-      }).shape
-    )
-  ),
 });
 
 const fetchedAt = z.string().datetime();

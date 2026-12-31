@@ -92,7 +92,7 @@ describe("the report endpoint and get_daily_report on the same recorded data", (
     expect(categories).toHaveLength((tool.body.categories as unknown[]).length);
   });
 
-  it("give the same rankings and drop signals where there are players to rank", async () => {
+  it("give the same rankings where there are players to rank", async () => {
     const { app } = buildAgentApp(standIn, { fixtureDailyStats: true });
     const ranked = async (punts?: string) => {
       const { body } = await request(app).get(pathOf("actions", punts));
@@ -111,13 +111,12 @@ describe("the report endpoint and get_daily_report on the same recorded data", (
     const punting = await ranked("5,19");
     expect(punting.streamingPickups.players.length).toBeGreaterThan(10);
     expect(punting.longTermHolds.players.length).toBeGreaterThan(10);
-    expect(punting.dropSignals.some(({ result }) => result === "yes")).toBe(true);
-    const { streamingPickups, longTermHolds, dropSignals } = punting;
-    expect(tool.body).toMatchObject({ streamingPickups, longTermHolds, dropSignals });
+    const { streamingPickups, longTermHolds } = punting;
+    expect(tool.body).toMatchObject({ streamingPickups, longTermHolds });
 
     const everything = await ranked();
     expect(everything.longTermHolds).not.toEqual(longTermHolds);
-    // A category the league doesn't have is one the device still remembers: it changes nothing.
+    // A category the league doesn't have may still be among the saved punts: it changes nothing.
     expect(await ranked("999")).toEqual(everything);
   });
 

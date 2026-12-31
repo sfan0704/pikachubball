@@ -371,7 +371,7 @@ describe("get_daily_report without a report", () => {
   });
 });
 
-describe("the day a report covers, as the Report screen says it", () => {
+describe("the day a report covers, as the Analytics screen says it", () => {
   const yesterday = async (games: ReturnType<typeof game>[]) => {
     const { context } = contextWith({ logs: { ...LOGS, [P(1)]: games } });
     const read = await readDailyReport(context, {
