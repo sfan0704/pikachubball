@@ -48,9 +48,11 @@ type PortName =
 export function workspace(root: string = ROOT): Workspace {
   const id = createHash("sha256").update(resolve(root)).digest("hex").slice(0, 8);
   const slot = Number.parseInt(id.slice(0, 4), 16) % SLOTS;
-  // Supabase ports in 40000–41999; app and stand-in ports in 20000–20999.
-  // Both ranges avoid the ports browsers refuse and the usual defaults.
-  const supabase = 40000 + slot * 20;
+  // Supabase ports in 23000–24999; app and stand-in ports in 20000–20999.
+  // Both ranges avoid the ports browsers refuse, the usual defaults, and
+  // 32768–60999, where Linux picks ports for outgoing connections: one open
+  // when the stack starts would hold its port (FAN-236).
+  const supabase = 23000 + slot * 20;
   const app = 20000 + slot * 10;
   return {
     root,
