@@ -98,5 +98,5 @@ test("anyone else has no Admin item, and the console is not found", async ({ pag
   const api = await page.request.get("/api/admin/people");
   expect(api.status()).toBe(404);
   await page.goto("/admin");
-  await expect(page.getByText(/404 Page Not Found/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page doesn't exist" })).toBeVisible();
 });
