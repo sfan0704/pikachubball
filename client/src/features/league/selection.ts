@@ -131,7 +131,7 @@ function parseScreen(rest: string, search: string): ScreenPart | null {
   if (first === "matchup") {
     return extra.length > 0 ? null : parseMatchup(second, third, search);
   }
-  if (first === "analytics" && second === "weekly" && third === undefined) {
+  if (rest === "analytics/weekly") {
     return { ...DEFAULTS, screen: "analytics", analytics: "weekly" };
   }
   if (second !== undefined || third !== undefined) {

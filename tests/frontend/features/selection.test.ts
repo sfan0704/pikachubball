@@ -49,6 +49,7 @@ function selection(overrides: Partial<Selection>): Selection {
     day: "today",
     opponent: null,
     board: DEFAULT_BOARD,
+    analytics: "daily",
     ...overrides,
   };
 }
@@ -56,6 +57,10 @@ function selection(overrides: Partial<Selection>): Selection {
 describe("selection paths", () => {
   it.each([
     [selection({ screen: "analytics" }), "/leagues/466.l.1/teams/466.l.1.t.3/analytics"],
+    [
+      selection({ screen: "analytics", analytics: "weekly" }),
+      "/leagues/466.l.1/teams/466.l.1.t.3/analytics/weekly",
+    ],
     [selection({ scope: 4 }), "/leagues/466.l.1/teams/466.l.1.t.3/4"],
     [selection({ scope: "season" }), "/leagues/466.l.1/teams/466.l.1.t.3/season"],
     [

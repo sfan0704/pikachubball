@@ -41,6 +41,12 @@ async function useMadeUpReport(page: Page): Promise<void> {
   });
 }
 
+/** Opens Analytics' other view from its bar. */
+async function openWeekly(page: Page): Promise<void> {
+  await page.getByRole("link", { name: "Weekly outlook" }).click();
+  await expect(page).toHaveURL(new RegExp(`${ANALYTICS_URL}/weekly$`));
+}
+
 async function punt(page: Page, ...names: string[]): Promise<void> {
   await page.getByTestId("punts-button").click();
   const picker = page.getByRole("dialog", { name: "Your punts" });
@@ -62,6 +68,7 @@ test("opens from the tabs, sorts the available players once punts are chosen, an
   await openScreen(page, "Analytics");
   await expect(page).toHaveURL(new RegExp(`${ANALYTICS_URL}$`));
   await expect(card(page, "Last night")).toBeVisible();
+  await openWeekly(page);
   await expect(card(page, "Available players").getByText("Choose your punts")).toBeVisible();
   await expect(page.getByTestId("available-players")).toHaveCount(0);
 
@@ -76,6 +83,7 @@ test("opens from the tabs, sorts the available players once punts are chosen, an
   const otherDevice = await newPageAtTestTime(browser, { baseURL });
   await signIn(otherDevice, "a", "Matchup");
   await openScreen(otherDevice, "Analytics");
+  await openWeekly(otherDevice);
   await expect(otherDevice.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
   await otherDevice.close();
 
@@ -103,12 +111,15 @@ test("is one column under the top bar on a tablet", async ({ page }) => {
   await useMadeUpReport(page);
   await signIn(page, "a", "Matchup");
   await openScreen(page, "Analytics");
-  const [night, available] = await Promise.all([
-    card(page, "Your players").boundingBox(),
-    card(page, "Available players").boundingBox(),
+  const [mine, theirs] = await Promise.all([
+    page.getByTestId("last-night-mine").boundingBox(),
+    page.getByTestId("last-night-theirs").boundingBox(),
   ]);
-  expect(night?.x).toBe(available?.x);
-  expect(night?.width).toBe(available?.width);
+  expect(mine?.x).toBe(theirs?.x);
+  expect(mine?.width).toBe(theirs?.width);
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+  await openWeekly(page);
+  await expect(card(page, "Available players")).toBeVisible();
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 });
 
@@ -118,6 +129,14 @@ for (const theme of ["light", "dark"] as const) {
     await useMadeUpReport(page);
     await signIn(page, "a", "Matchup");
     await openScreen(page, "Analytics");
+    await page.getByTestId("last-night-mine").getByRole("button", { name: "Blake Knoll" }).click();
+    await expect(page.getByRole("dialog", { name: "Blake Knoll" })).toBeVisible();
+    expect(await accessibilityViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await accessibilityViolations(page)).toEqual([]);
+
+    await openWeekly(page);
     await expect(card(page, "Available players").getByText("Choose your punts")).toBeVisible();
     expect(await accessibilityViolations(page)).toEqual([]);
 
@@ -128,10 +147,6 @@ for (const theme of ["light", "dark"] as const) {
 
     await punt(page, "FG%", "TO");
     await expect(page.getByTestId("available-players")).toBeVisible();
-    expect(await accessibilityViolations(page)).toEqual([]);
-
-    await page.getByTestId("last-night-mine").getByRole("button", { name: "Blake Knoll" }).click();
-    await expect(page.getByRole("dialog", { name: "Blake Knoll" })).toBeVisible();
     expect(await accessibilityViolations(page)).toEqual([]);
   });
 }

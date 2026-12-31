@@ -10,6 +10,8 @@ import { memoryLocation } from "wouter/memory-location";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActionsReport, PlayersReport } from "../../../../shared/api/daily-report";
 import { FreshnessProvider } from "../../../../client/src/api/freshness";
+import type { AnalyticsView } from "../../../../client/src/features/league/screens";
+import { DEFAULT_BOARD } from "../../../../client/src/features/league/league-board-state";
 import { AnalyticsScreen } from "../../../../client/src/features/report/AnalyticsScreen";
 import { EIGHT_CATEGORIES, TEN_CATEGORIES } from "../../../support/builders";
 import {
@@ -62,15 +64,23 @@ async function answer(url: string, init?: RequestInit): Promise<Response> {
   return jsonResponse(path === "my_players" ? mine : theirs);
 }
 
-function show(leagueKey = LEAGUE) {
+function show(analytics: AnalyticsView = "daily", leagueKey = LEAGUE) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <FreshnessProvider>
         <Router hook={memoryLocation({ path: "/" }).hook}>
           <AnalyticsScreen
-            leagueKey={leagueKey}
-            teamKey={`${leagueKey}.t.11`}
+            selection={{
+              leagueKey,
+              teamKey: `${leagueKey}.t.11`,
+              screen: "analytics",
+              scope: "current",
+              day: "today",
+              opponent: null,
+              board: DEFAULT_BOARD,
+              analytics,
+            }}
             onPickLeague={vi.fn()}
           />
         </Router>
@@ -79,6 +89,7 @@ function show(leagueKey = LEAGUE) {
   );
 }
 
+const showWeekly = (leagueKey = LEAGUE) => show("weekly", leagueKey);
 const savePunts = (punts: readonly string[], leagueKey = LEAGUE) => saved.set(leagueKey, punts);
 const card = (name: string) => screen.findByRole("region", { name });
 
@@ -101,9 +112,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Analytics, this week", () => {
-  it("says in one line what is in play, and the games and adds left", async () => {
+describe("Analytics, the two views", () => {
+  it("opens on the daily recap, reads only what it shows, and links to the weekly outlook", async () => {
     show();
+    expect(await screen.findByTestId("last-night-mine")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Available players" })).toBeNull();
+    expect([...requests].sort()).toEqual(["my_players", "opponent_players"]);
+
+    const views = within(screen.getByTestId("analytics-views"));
+    expect(views.getByRole("link", { name: "Daily recap" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(views.getByRole("link", { name: "Weekly outlook" })).toHaveAttribute(
+      "href",
+      `/leagues/${LEAGUE}/teams/${LEAGUE}.t.11/analytics/weekly`
+    );
+  });
+
+  it("reads only the week for the weekly outlook", async () => {
+    savePunts([]);
+    showWeekly();
+    expect(await screen.findByTestId("available-players")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Last night" })).toBeNull();
+    expect(requests.every((path) => path.startsWith("actions"))).toBe(true);
+  });
+});
+
+describe("Analytics, weekly outlook", () => {
+  it("says in one line what is in play, and the games and adds left", async () => {
+    showWeekly();
     expect(await screen.findByTestId("week-line")).toHaveTextContent(
       "8 categories are still in play. REB looks settled.19 games left (Team 8: 16)2 adds left (Team 8: 4)"
     );
@@ -115,7 +153,7 @@ describe("Analytics, this week", () => {
       score: { ...score, team: { ...score.team, games: null } },
       addsLeft: { mine: { thisWeek: { value: null } }, theirs: null },
     });
-    show();
+    showWeekly();
     expect(await screen.findByTestId("week-line")).toHaveTextContent(
       "— games left (Team 8: 16)— adds left (Team 8: —)"
     );
@@ -123,7 +161,7 @@ describe("Analytics, this week", () => {
 
   it("sorts nobody until punts are chosen", async () => {
     const user = userEvent.setup();
-    show();
+    showWeekly();
 
     const pickups = within(await card("Available players"));
     expect(pickups.queryByTestId("available-players")).toBeNull();
@@ -147,7 +185,7 @@ describe("Analytics, this week", () => {
   it("shows no old list while new punts load", async () => {
     const user = userEvent.setup();
     savePunts([]);
-    show();
+    showWeekly();
     const pickups = within(await card("Available players"));
     await pickups.findByTestId("available-players");
     let finish: () => void = () => undefined;
@@ -175,7 +213,7 @@ describe("Analytics, this week", () => {
 
   it("opens with the saved punts, reading the rankings once", async () => {
     savePunts(["5", "19"]);
-    show();
+    showWeekly();
     await screen.findByTestId("available-players");
     expect(requests.filter((path) => path.startsWith("actions"))).toEqual(["actions?punts=5%2C19"]);
   });
@@ -183,7 +221,7 @@ describe("Analytics, this week", () => {
   it("says when punts couldn't be saved, ranks by them for this visit, and saves on a retry", async () => {
     const user = userEvent.setup();
     savePunts(["19"]);
-    show();
+    showWeekly();
     await user.click(await screen.findByTestId("punts-button"));
     const picker = within(await screen.findByRole("dialog", { name: "Your punts" }));
     await user.click(picker.getByRole("button", { name: "FG%" }));
@@ -204,7 +242,7 @@ describe("Analytics, this week", () => {
     const user = userEvent.setup();
     savePunts(["19"]);
     puntsFailures = 1;
-    show();
+    showWeekly();
     const retry = await screen.findByRole("button", { name: /Try again/ });
     expect(requests.filter((path) => path.startsWith("actions"))).toEqual([]);
     await user.click(retry);
@@ -214,11 +252,11 @@ describe("Analytics, this week", () => {
   it("remembers punts for each league on its own", async () => {
     const user = userEvent.setup();
     savePunts(["19"]);
-    const { unmount } = show();
+    const { unmount } = showWeekly();
     expect(await screen.findByTestId("punts-button")).toHaveTextContent("Punting TO");
     unmount();
 
-    const other = show("466.l.200000");
+    const other = showWeekly("466.l.200000");
     const pickups = within(await card("Available players"));
     await user.click(pickups.getByRole("button", { name: "Choose your punts" }));
     await user.click(await screen.findByRole("button", { name: "No punts" }));
@@ -226,14 +264,14 @@ describe("Analytics, this week", () => {
     expect(await pickups.findByTestId("available-players")).toBeInTheDocument();
     other.unmount();
 
-    show();
+    showWeekly();
     expect(await screen.findByTestId("punts-button")).toHaveTextContent("Punting TO");
   });
 
   it("lists 5 players, then all of them, with the days that fit and waivers", async () => {
     const user = userEvent.setup();
     savePunts(["19"]);
-    show();
+    showWeekly();
 
     const pickups = within(await card("Available players"));
     const rows = within(await pickups.findByTestId("available-players")).getAllByRole("listitem");
@@ -259,7 +297,7 @@ describe("Analytics, this week", () => {
     resizeTo(1280);
     const user = userEvent.setup();
     savePunts([]);
-    show();
+    showWeekly();
 
     const pickups = within(await card("Available players"));
     await user.click(await pickups.findByRole("button", { name: "Rest of season" }));
@@ -280,7 +318,7 @@ describe("Analytics, this week", () => {
         playersUnranked: { "open-slot-games-unknown": 248 },
       },
     });
-    show();
+    showWeekly();
 
     const pickups = within(await card("Available players"));
     expect(await pickups.findByText("Open slots not checked.")).toBeInTheDocument();
@@ -299,7 +337,7 @@ describe("Analytics, this week", () => {
       availableThisWeek: buildRanking(0, categories, true),
       availableThisSeason: buildRanking(0, categories, false),
     });
-    show();
+    showWeekly();
 
     const pickups = within(await card("Available players"));
     expect(await pickups.findByText("Not every player was read.")).toBeInTheDocument();
@@ -314,12 +352,9 @@ describe("Analytics, this week", () => {
     savePunts([]);
     const { score } = buildActionsReport();
     actions = buildActionsReport({ score: { ...score, opponent: null }, categoriesInPlay: null });
-    theirs = buildPlayersReport({ team: null, players: [], notPlayed: [] });
-    show();
+    showWeekly();
 
     expect(await screen.findByText("Your team has no matchup this week.")).toBeVisible();
-    expect(screen.queryByTestId("last-night-theirs")).toBeNull();
-    expect(await card("Your players")).toBeVisible();
     expect(await screen.findByTestId("available-players")).toBeVisible();
   });
 
@@ -329,14 +364,14 @@ describe("Analytics, this week", () => {
   ])("shows every category of a league with %s", async (_name, categories) => {
     savePunts([]);
     actions = buildActionsReport({ categories: [...categories] });
-    show();
+    showWeekly();
 
     const [row] = within(await screen.findByTestId("available-players")).getAllByRole("listitem");
     expect(within(row).getAllByRole("term")).toHaveLength(categories.length);
   });
 });
 
-describe("Analytics, last night", () => {
+describe("Analytics, daily recap", () => {
   it("has a line for each player who stands out or missed a game, and one for the rest", async () => {
     show();
 
@@ -372,6 +407,14 @@ describe("Analytics, last night", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(name).toHaveFocus();
+  });
+
+  it("shows only the user's team in a week without an opponent", async () => {
+    theirs = buildPlayersReport({ team: null, players: [], notPlayed: [] });
+    show();
+    expect(await card("Your players")).toBeVisible();
+    await waitFor(() => expect(requests).toContain("opponent_players"));
+    expect(screen.queryByTestId("last-night-theirs")).toBeNull();
   });
 
   it("says when the day isn't yesterday, or counted in last week's matchup", async () => {
@@ -433,7 +476,6 @@ describe("Analytics, last night", () => {
     show();
     const retry = await screen.findByRole("button", { name: /Try again/ });
     expect(await card("Your players")).toBeVisible();
-    expect(await screen.findByTestId("week-line")).toBeVisible();
     broken = false;
     await user.click(retry);
     expect(await card("Team 8, your opponent")).toBeVisible();
@@ -449,15 +491,19 @@ describe("Analytics without data", () => {
     actions = { status, fetchedAt: REPORT_FETCHED_AT };
     mine = { status, fetchedAt: REPORT_FETCHED_AT };
     theirs = { status, fetchedAt: REPORT_FETCHED_AT };
-    show();
+    const daily = show();
     expect(await screen.findByRole("heading", { name: title })).toBeVisible();
     expect(screen.queryByRole("region", { name: "Last night" })).toBeNull();
+    daily.unmount();
+
+    showWeekly();
+    expect(await screen.findByRole("heading", { name: title })).toBeVisible();
     expect(screen.queryByRole("region", { name: "Available players" })).toBeNull();
   });
 
   it("shows the app's error with Try again when Yahoo fails, and recovers", async () => {
     const user = userEvent.setup();
-    failures = 3;
+    failures = 2;
     show();
     await user.click(await screen.findByRole("button", { name: /Try again/ }));
     expect(await screen.findByTestId("last-night-mine")).toBeInTheDocument();
