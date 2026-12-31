@@ -99,6 +99,7 @@ describe("useLeagueSelection", () => {
       day: "today",
       opponent: null,
       board: { view: "standings", sort: "record", category: null },
+      analytics: "daily",
     });
     expect(location.history).toEqual(["/leagues/454.l.9/teams/454.l.9.t.7/3"]);
   });
