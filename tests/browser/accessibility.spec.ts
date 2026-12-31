@@ -63,6 +63,14 @@ for (const theme of ["light", "dark"] as const) {
       expect(await accessibilityViolations(page)).toEqual([]);
     });
 
+    test("the missing-page screen has no WCAG 2.1 AA violations", async ({ page }) => {
+      await useTheme(page, theme);
+      await page.goto("/nope");
+      await expect(page.getByRole("link", { name: "Go to Matchup" })).toBeVisible();
+
+      expect(await accessibilityViolations(page)).toEqual([]);
+    });
+
     test("Players has no WCAG 2.1 AA violations", async ({ page }) => {
       await useTheme(page, theme);
       await signIn(page, "a", "Matchup");

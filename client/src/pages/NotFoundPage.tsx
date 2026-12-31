@@ -1,21 +1,30 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+/** Any address the app doesn't have; `/`, where its link goes, opens Matchup or sign-in. */
 export default function NotFound() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md mx-4">
-        <CardContent className="pt-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
-          </div>
-
-          <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="space-y-4">
+          <p className="flex items-center gap-2 text-[15px] font-bold">
+            <img src="/favicon.png" alt="" className="h-7 w-7 rounded-sm" />
+            Pikachu Basketball
           </p>
+          <CardTitle className="text-xl font-bold">
+            <h1>This page doesn&apos;t exist</h1>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            The link may be old, or the address may have a typo.
+          </p>
+          <Button asChild className="w-full">
+            <Link href="/">Go to Matchup</Link>
+          </Button>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

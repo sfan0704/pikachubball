@@ -174,7 +174,9 @@ describe("the admin console from md", () => {
     const calls = serve({ isAdmin: false });
     show();
 
-    expect(await screen.findByText(/404 Page Not Found/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "This page doesn't exist" })
+    ).toBeInTheDocument();
     expect(calls.some((call) => call.url.startsWith("/api/admin"))).toBe(false);
   });
 
