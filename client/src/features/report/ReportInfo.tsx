@@ -24,7 +24,7 @@ function Key({ mark, children }: { mark: ReactNode; children: ReactNode }) {
 
 function Terms({ items }: { items: readonly (readonly [term: string, meaning: string])[] }) {
   return (
-    <dl className="grid grid-cols-[7.375rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg bg-background px-2.5 py-2">
+    <dl className="grid grid-cols-[7.375rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
       {items.map(([term, meaning]) => (
         <div key={term} className="contents">
           <dt className="font-semibold">{term}</dt>

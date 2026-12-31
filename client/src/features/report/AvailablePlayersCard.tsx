@@ -154,7 +154,7 @@ function CardTop({ label, onPunts }: { label: string; onPunts: () => void }) {
         type="button"
         aria-haspopup="dialog"
         onClick={onPunts}
-        className="flex min-h-[34px] min-w-0 items-center gap-1 rounded-[10px] border border-input bg-background px-2.5 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-[34px] min-w-0 items-center gap-1 rounded-[10px] border border-input bg-card px-2.5 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         data-testid="punts-button"
       >
         <span className="truncate">{label}</span>

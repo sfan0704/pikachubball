@@ -65,7 +65,8 @@ function SeasonDetail({ player }: { player: Pickup }) {
   );
 }
 
-const FADED = "text-muted-foreground line-through";
+/** As light as readable text may be. */
+const FADED = "text-[#6B7280] dark:text-[#9CA3AF]";
 const TOP: Readonly<Record<Shade, string>> = { 0: "", 1: "top quarter", 2: "top tenth" };
 
 /** "2.2", ".47", "30": an average as the narrow columns print it. */
@@ -205,7 +206,7 @@ export function AvailablePlayersTable({
         <button
           type="button"
           onClick={() => setAll(true)}
-          className="min-h-10 rounded-[10px] border border-input bg-background text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-10 rounded-[10px] border border-input bg-card text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           Show all {players.length}
         </button>

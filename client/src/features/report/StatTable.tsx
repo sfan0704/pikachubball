@@ -19,7 +19,8 @@ export interface StatRowGroup {
   readonly rows: readonly StatRow[];
 }
 
-const NAME_WIDTH = "w-[95px] min-w-[95px] md:w-[13.5rem]";
+// The table reaches past the card's padding on a phone, where six columns then fit; the names keep the padding.
+const NAME_WIDTH = "w-[98px] min-w-[98px] max-w-[98px] pl-2 md:w-[13.5rem] md:max-w-none md:pl-0";
 const STICKY = "sticky left-0 z-10 bg-card text-left";
 
 /** The first column past the right edge; every column shows until the table is measured. */
@@ -86,7 +87,7 @@ function Row({
 }) {
   return (
     <tr>
-      <th scope="row" className={cn(STICKY, NAME_WIDTH, "py-[1.5px] pr-1 font-semibold")}>
+      <th scope="row" className={cn(STICKY, NAME_WIDTH, "py-[1.5px] font-semibold md:pr-1")}>
         {row.name}
       </th>
       {row.cells.map((cell, index) => (
@@ -141,7 +142,7 @@ export function StatTable({
       role="region"
       aria-label={`${label}, by category`}
       tabIndex={0}
-      className="relative -mx-1.5 overflow-x-auto px-1.5 [scrollbar-width:none] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:mx-0 md:px-0"
+      className="relative -mx-2 overflow-x-auto [scrollbar-width:none] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:mx-0"
     >
       <table
         aria-label={label}
@@ -171,7 +172,7 @@ export function StatTable({
                   colSpan={columns.length + 1}
                   className="border-t pb-1 pt-2.5 text-left"
                 >
-                  <span className="sticky left-0 inline-flex items-baseline gap-2">{heading}</span>
+                  <span className="sticky left-0 inline-flex items-baseline gap-2 pl-2 md:pl-0">{heading}</span>
                 </th>
               </tr>
             )}
