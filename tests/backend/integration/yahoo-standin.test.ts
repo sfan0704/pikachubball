@@ -140,6 +140,22 @@ describe("the Yahoo stand-in, through the real transport", () => {
     expect(current().version).toBe(2);
   });
 
+  it("keeps accepting a refreshed token after another request refreshes again", async () => {
+    await scenario("unauthorized");
+    const first = await client();
+    const second = await client();
+    const table = `/league/${LEAGUE};out=settings,standings`;
+    await first.client.get(table);
+    await second.client.get(table);
+    const { accessToken } = first.current();
+    expect(second.current().accessToken).not.toBe(accessToken);
+
+    const { status } = await fetch(`${origin}/fantasy/v2${table}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect(status).toBe(200);
+  });
+
   it("does not answer at all in the timeout scenario", async () => {
     await scenario("timeout");
     const controller = new AbortController();
