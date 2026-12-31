@@ -31,7 +31,8 @@ function marginOf({ state }: ReportGame): number | null {
   return state.kind === "final" ? Math.abs(state.ownScore - state.opponentScore) : null;
 }
 
-function minutesOf(game: ReportGame): number | null {
+/** The minutes played in a game; null when unknown or not played. */
+export function minutesOf(game: ReportGame): number | null {
   const minutes = statOf(game.line, MINUTES_STAT_ID);
   return minutes.kind === "value" ? minutes.value : null;
 }
@@ -225,6 +226,22 @@ export function minutesTrendCheck(
   return checked(up === null || down === null ? null : false, numbers(null));
 }
 
+/** The games a finding rests on, and the last one before them. */
+export interface GameWindow {
+  /** The dates of the games, oldest first. */
+  readonly dates: readonly string[];
+  readonly before: string;
+}
+
+/** The games a minutes trend as of `date` rests on, and the close game before them; null with too few. */
+export function trendWindow(log: readonly ReportGame[], date: string): GameWindow | null {
+  const dates = closeGames(log)
+    .map((game) => game.date)
+    .filter((played) => played <= date);
+  const before = dates.at(-REPORT_CUTOFFS.trendGames - 1);
+  return before === undefined ? null : { dates: dates.slice(-REPORT_CUTOFFS.trendGames), before };
+}
+
 /** The causes the report can verify from box scores. */
 export type CauseName = "blowout" | "foul-trouble" | "role-change" | "teammate";
 
@@ -236,9 +253,10 @@ export interface CauseFinding {
 }
 
 /**
- * Whether a teammate sitting out or coming back moved the minutes. It needs
- * the game logs of the player's NBA teammates, which nothing reads yet, so it
- * is always "not checked".
+ * Whether a teammate sitting out moved the minutes. It needs the game logs of
+ * the player's NBA teammates, which the player sections don't read, so for one
+ * player's game it is always "not checked". The rotations section reads them
+ * and answers it (`teammateOutCheck`).
  */
 export const TEAMMATE_CHECK: Check<Record<string, never>> = checked(null, {});
 

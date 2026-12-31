@@ -13,12 +13,9 @@ import {
 import { getLeagueRules } from "../../services/league-scope-service";
 import type { ToolContext } from "../agent-tool";
 import { readPeriodTotals } from "../period-totals";
-import { readPool, type PoolRead } from "../player-pool";
+import { MAX_POOL_PAGES, readPool, type PoolRead } from "../player-pool";
 import { teamSchedules } from "../team-schedules";
 import { weekToDate } from "./team-day-players";
-
-/** The most pages of available players read: 1,000 players, against about 540 in a 14-team league. */
-export const MAX_POOL_PAGES = 40;
 
 /** Players' totals for the season and the last 14 days, by player key; a player not listed is unknown. */
 export interface PlayerPeriods {

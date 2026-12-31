@@ -6,6 +6,9 @@
  */
 import { addDays, nbaDateOf } from "./nba-date";
 
+/** How many NBA teams there are: a read that covers every team has this many. */
+export const NBA_TEAM_COUNT = 30;
+
 /** One game of a team: its US Eastern date and its state's tip-off instant (ISO 8601), as D6 sends it. */
 export interface ScheduledGame {
   readonly date: string;

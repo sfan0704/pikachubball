@@ -3,7 +3,6 @@ import {
   blowoutCheck,
   findCause,
   foulTroubleCheck,
-  lineOf,
   measured,
   minutesTrendCheck,
   missing,
@@ -15,30 +14,12 @@ import {
   TEAMMATE_CHECK,
   type ReportGame,
 } from "../../../shared/domain";
-
-/** A finished game: the player's minutes (null for a game sat out) and the final margin. */
-function final(date: string, minutes: number | null, margin = 5): ReportGame {
-  return {
-    date,
-    state: {
-      kind: "final",
-      tipOff: `${date}T23:00:00.000Z`,
-      result: margin >= 0 ? "W" : "L",
-      ownScore: 110 + margin,
-      opponentScore: 110,
-    },
-    line: minutes === null ? missingLine("didNotPlay") : lineOf({ "2": measured(minutes) }),
-  };
-}
+import { decemberGames as closeGames, finalGame as final } from "../../support/report-games";
 
 const unknownLine = (date: string): ReportGame => ({
   ...final(date, 30),
   line: missingLine("unavailable"),
 });
-
-/** Close games on consecutive December dates from the 1st, with the given minutes. */
-const closeGames = (...minutes: number[]) =>
-  minutes.map((value, index) => final(`2026-12-${String(index + 1).padStart(2, "0")}`, value));
 
 const DATE = "2026-12-29";
 const NORMAL_30 = { median: 30, games: 10 };
@@ -223,7 +204,7 @@ describe("findCause", () => {
     });
   });
 
-  it("never checks the teammate effect yet", () => {
+  it("never checks the teammate effect for one player's game", () => {
     expect(TEAMMATE_CHECK.result).toBe("not-checked");
   });
 });
