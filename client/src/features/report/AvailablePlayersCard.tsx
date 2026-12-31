@@ -54,7 +54,7 @@ interface RankedProps {
 function RankedRows({ report, categories, punts, ranking }: RankedProps) {
   const [all, setAll] = useState(false);
   const first = useBreakpoint() === "phone" ? FIRST_ROWS.phone : FIRST_ROWS.wide;
-  const { players } = ranking === "stream" ? report.streamingPickups : report.longTermHolds;
+  const { players } = ranking === "stream" ? report.availableThisWeek : report.availableThisSeason;
   const days = (report.openLineupSlots.days ?? []).map(({ date }) => date);
   if (players.length === 0) {
     return (
@@ -128,7 +128,10 @@ function RankingView(props: RankedProps) {
         <>
           <RankedRows key={ranking} {...props} />
           <p className="text-xs leading-normal text-foreground/80" data-testid="report-pool">
-            {poolText(pool.playersRead, isStream ? report.streamingPickups : report.longTermHolds)}
+            {poolText(
+              pool.playersRead,
+              isStream ? report.availableThisWeek : report.availableThisSeason
+            )}
           </p>
         </>
       )}

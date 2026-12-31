@@ -93,6 +93,11 @@ function rankedPool(game: string, sort: PlayerListQuery["sort"], period: StatPer
   return allPlayers(game).sort((a, b) => rankKey(a, sort, period) - rankKey(b, sort, period));
 }
 
+/** Made-up rostered %; one player in 10 has none, as Yahoo leaves it out under 1%. */
+export function rosteredPercent(playerNumber: number): number | null {
+  return playerNumber % 10 === 0 ? null : (playerNumber % 97) + 1;
+}
+
 /**
  * One page of the pool, filtered and sorted like Yahoo's list. Like Yahoo's,
  * the rank is the season one whatever period orders the page.
@@ -114,7 +119,7 @@ export function playerPage(league: string, query: PlayerPoolQuery, today: string
       ownership: ownershipOf(league, player.number, today),
       rostered: {
         week: CURRENT_WEEK,
-        percent: player.number % 10 === 0 ? null : (player.number % 97) + 1,
+        percent: rosteredPercent(player.number),
         change: (player.number % 7) - 3,
       },
       // About one player in 11 has no Yahoo rank, as for one Yahoo hasn't ranked yet.

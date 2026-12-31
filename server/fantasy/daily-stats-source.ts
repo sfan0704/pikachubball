@@ -148,6 +148,15 @@ export interface PlayerNames {
   readonly players: readonly { readonly playerKey: string; readonly name: string }[];
 }
 
+/** The share of all Yahoo leagues that roster each listed player, in the order asked. */
+export interface RosteredPercents {
+  readonly players: readonly {
+    readonly playerKey: string;
+    /** Null when Yahoo gives no number because it is under 1%; never 0. */
+    readonly percent: number | null;
+  }[];
+}
+
 /**
  * D5's query: the Players screen's, plus the period Yahoo ranks the pool by
  * (`sort_type`), which only agent tools ask for; season when not given.
@@ -188,5 +197,6 @@ export interface DailyStatsSource {
   getPendingMoves(leagueKey: string, teamKey: string): Promise<PendingMoves>;
   getDraft(leagueKey: string): Promise<Draft>;
   getPlayerNames(leagueKey: string, playerKeys: readonly string[]): Promise<PlayerNames>;
+  getRosteredPercents(leagueKey: string, playerKeys: readonly string[]): Promise<RosteredPercents>;
   getWeeks(leagueKey: string): Promise<Weeks>;
 }

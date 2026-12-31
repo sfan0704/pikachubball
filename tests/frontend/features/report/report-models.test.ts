@@ -239,18 +239,18 @@ describe("the week", () => {
 
 describe("the pool", () => {
   it("says how many were read and left out, by reason", () => {
-    const { streamingPickups, longTermHolds } = buildActionsReport();
-    expect(poolText(312, streamingPickups)).toBe(
+    const { availableThisWeek, availableThisSeason } = buildActionsReport();
+    expect(poolText(312, availableThisWeek)).toBe(
       "312 available players read. Left out: 41 with under 4 games, 23 who are out and 58 without a game that fits an open slot."
     );
     expect(
       poolText(312, {
-        ...longTermHolds,
+        ...availableThisSeason,
         leftOut: { tooFewGames: 0 },
         playersUnranked: { "stats-missing": 2 },
       })
     ).toBe("312 available players read. Left out: 2 who couldn't be rated.");
-    expect(poolText(1, { ...longTermHolds, leftOut: { tooFewGames: 0 } })).toBe(
+    expect(poolText(1, { ...availableThisSeason, leftOut: { tooFewGames: 0 } })).toBe(
       "1 available player read."
     );
   });

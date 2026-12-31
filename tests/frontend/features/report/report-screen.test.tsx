@@ -275,7 +275,7 @@ describe("Analytics, this week", () => {
     savePunts([]);
     actions = buildActionsReport({
       openLineupSlots: { days: null },
-      streamingPickups: {
+      availableThisWeek: {
         ...buildRanking(0, buildActionsReport().categories, true),
         playersUnranked: { "open-slot-games-unknown": 248 },
       },
@@ -296,8 +296,8 @@ describe("Analytics, this week", () => {
     const { categories } = buildActionsReport();
     actions = buildActionsReport({
       pool: { playersRead: 50, complete: false },
-      streamingPickups: buildRanking(0, categories, true),
-      longTermHolds: buildRanking(0, categories, false),
+      availableThisWeek: buildRanking(0, categories, true),
+      availableThisSeason: buildRanking(0, categories, false),
     });
     show();
 

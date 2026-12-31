@@ -1,12 +1,13 @@
 /**
- * The daily report's drop order (FAN-235): the user's own players from weakest
- * to strongest, by one fixed rule. It is evidence for a drop, never the
- * decision, and it knows nothing about keeper prices or this week's games.
+ * A team's players from weakest to strongest, by one fixed rule (FAN-235). The
+ * trade section names the weakest when a trade puts a team over its roster
+ * limit; the report itself ranks nobody to drop (FAN-242). It is evidence,
+ * never the decision, and knows nothing about keeper prices.
  */
 import { competitionRanks } from "./fantasy-rules";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
 
-/** One of the user's players with the two scores the order uses (`playerScore`, higher is better). */
+/** A player with the two scores the order uses (`playerScore`, higher is better). */
 export interface DropCandidate {
   readonly playerKey: string;
   readonly seasonScore: number | null;

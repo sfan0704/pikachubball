@@ -109,13 +109,13 @@ describe("the report endpoint and get_daily_report on the same recorded data", (
     });
 
     const punting = await ranked("5,19");
-    expect(punting.streamingPickups.players.length).toBeGreaterThan(10);
-    expect(punting.longTermHolds.players.length).toBeGreaterThan(10);
-    const { streamingPickups, longTermHolds } = punting;
-    expect(tool.body).toMatchObject({ streamingPickups, longTermHolds });
+    expect(punting.availableThisWeek.players.length).toBeGreaterThan(10);
+    expect(punting.availableThisSeason.players.length).toBeGreaterThan(10);
+    const { availableThisWeek, availableThisSeason } = punting;
+    expect(tool.body).toMatchObject({ availableThisWeek, availableThisSeason });
 
     const everything = await ranked();
-    expect(everything.longTermHolds).not.toEqual(longTermHolds);
+    expect(everything.availableThisSeason).not.toEqual(availableThisSeason);
     // A category the league doesn't have may still be among the saved punts: it changes nothing.
     expect(await ranked("999")).toEqual(everything);
   });

@@ -24,16 +24,6 @@ export function allOf(conditions: readonly Condition[]): Condition {
   return conditions.includes(null) ? null : true;
 }
 
-/** At least `needed` conditions hold, counting the unknown ones both ways. */
-export function atLeast(needed: number, conditions: readonly Condition[]): Condition {
-  const holding = conditions.filter((condition) => condition === true).length;
-  const unknown = conditions.filter((condition) => condition === null).length;
-  if (holding >= needed) {
-    return true;
-  }
-  return holding + unknown >= needed ? null : false;
-}
-
 /** A comparison of numbers that may be unknown: null when either is. */
 export function known(
   first: number | null,

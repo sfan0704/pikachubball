@@ -177,7 +177,7 @@ export function buildRanking(
   count: number,
   categories: readonly LeagueCategory[],
   streaming: boolean
-): ActionsReady["streamingPickups"] {
+): ActionsReady["availableThisWeek"] {
   return {
     leftOut: { tooFewGames: 41, ...(streaming ? { out: 23 } : {}) },
     playersUnranked: streaming ? { "no-open-slot-game": 58 } : {},
@@ -229,8 +229,8 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
       days: WEEK_LEFT.map((date, index) => ({ date, open: [1, 4, 0, 3, 2][index] })),
     },
     pool: { playersRead: 312, complete: true },
-    streamingPickups: buildRanking(20, categories, true),
-    longTermHolds: buildRanking(20, categories, false),
+    availableThisWeek: buildRanking(20, categories, true),
+    availableThisSeason: buildRanking(20, categories, false),
     ...overrides,
   });
   return report as ActionsReady;

@@ -268,14 +268,8 @@ export type {
   TeammateOutNumbers,
 } from "./report-rotations";
 export { latestGameDate, rotationFindings, rotationOn, teammateOutCheck } from "./report-rotations";
-export type {
-  ComparedPlayer,
-  DropNumbers,
-  FreeAgentPool,
-  PlayerForm,
-  SellHighNumbers,
-} from "./report-signals";
-export { dropSignal, sellHighSignal } from "./report-signals";
+export type { PlayerForm, SellHighNumbers } from "./report-signals";
+export { sellHighSignal } from "./report-signals";
 export type { DatedGame } from "./report-day";
 export { lastFinishedDay } from "./report-day";
 export type { PlayerFindings, ReportedPlayer } from "./report-player";
@@ -286,7 +280,7 @@ export type {
   TeamPace,
   TeamPaceNumbers,
 } from "./report-category";
-export { categoryInPlayCheck, finishAtPace, teamPerGame } from "./report-category";
+export { categoryInPlayCheck, teamPerGame } from "./report-category";
 export type { LineupPlayer, OpenSlots } from "./open-slots";
 export type {
   BeforeAfter,
@@ -307,13 +301,5 @@ export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
 export { mayPlay, openSlots, startersInOrder } from "./open-slots";
 export type { DropCandidate, DropOrder, DropReason, RankedDrop } from "./report-drop-order";
 export { rankDrops } from "./report-drop-order";
-export type {
-  LineupWeek,
-  Swap,
-  SwapNumbers,
-  SwapPlayer,
-  SwapReason,
-  SwapSetting,
-  WeekLock,
-} from "./report-swaps";
-export { bestPickups, compareSwaps, gamesThatFit, swapCheck } from "./report-swaps";
+export type { LineupGamesPlayer, LineupWeek, WeekLock } from "./lineup-games";
+export { gamesThatFit } from "./lineup-games";

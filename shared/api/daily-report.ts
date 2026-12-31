@@ -149,7 +149,7 @@ const pickupSchema = z.object({
   ]),
   rosteredPercent: nullableNumber,
   averages: valuesSchema,
-  /** The dates a game fills an open slot; streaming pickups only. */
+  /** The dates a game fills an open slot; this week's ranking only. */
   openSlotGames: z.object({ dates: z.array(dateSchema) }).optional(),
 });
 
@@ -178,8 +178,8 @@ const actionsBodySchema = z.object({
   addsLeft: z.object({ mine: addsLeftSchema, theirs: addsLeftSchema.nullable() }),
   openLineupSlots: z.object({ days: z.array(openDaySchema).nullable() }),
   pool: z.object({ playersRead: z.number(), complete: z.boolean() }),
-  streamingPickups: rankingSchema,
-  longTermHolds: rankingSchema,
+  availableThisWeek: rankingSchema,
+  availableThisSeason: rankingSchema,
 });
 
 const fetchedAt = z.string().datetime();

@@ -38,6 +38,8 @@ export interface TestPlayer {
   readonly injury?: string;
   /** The rostered player's slot; a bench slot doesn't count. */
   readonly slot?: string;
+  /** Rostered in this share of Yahoo leagues, 10 when not given; null is under 1%. */
+  readonly rosteredPercent?: number | null;
   readonly ownership?: PlayerListResponse["players"][number]["ownership"];
   readonly line?: TestLine;
   readonly games?: number;
@@ -120,6 +122,8 @@ function gameLog(player: TestPlayer) {
     })),
   };
 }
+
+const percentOf = ({ rosteredPercent = 10 }: TestPlayer) => rosteredPercent;
 
 const isStarting = (slot: string) => slot !== "BN" && slot !== "IL";
 
@@ -254,6 +258,9 @@ function sourceOf(league: TestLeague): DailyStatsSource {
         };
       }),
     }),
+    getRosteredPercents: async (_key: string, keys: string[]) => ({
+      players: keys.map((key) => ({ playerKey: key, percent: percentOf(known(key)) })),
+    }),
     listPlayers: async (_key: string, { start }: { start: number }) => {
       if (league.poolFailsFrom !== undefined && start >= league.poolFailsFrom) {
         throw new Error("Yahoo failed");
@@ -265,7 +272,7 @@ function sourceOf(league: TestLeague): DailyStatsSource {
         players: page.map((player) => ({
           player: identity(player),
           ownership: player.ownership ?? { kind: "freeAgent" },
-          rostered: { week: 5, percent: 10, change: 0 },
+          rostered: { week: 5, percent: percentOf(player), change: 0 },
           rank: player.id,
         })),
       };
