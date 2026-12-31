@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { ToolContext } from "../../../../server/mcp/agent-tool";
 import type { DailyStatsSource } from "../../../../server/fantasy/daily-stats-source";
 import {
@@ -304,6 +305,17 @@ describe("get_daily_report writing rules", () => {
     const theirs = await report(contextWith().context, { section: "opponent_players" });
     expect(mine.writingRules).toEqual(REPORT_WRITING_RULES);
     expect(theirs.writingRules).toBe(WRITING_RULES_POINTER);
+  });
+
+  it("name every section and every input a call needs", () => {
+    const before = REPORT_WRITING_RULES.before.join(" ");
+    const { properties = {} } = z.toJSONSchema(z.object(getDailyReportTool.input));
+    const { section } = properties;
+    const sections = typeof section === "object" ? (section.enum ?? []) : [];
+    expect(sections).toContain("my_players");
+    for (const name of [...Object.keys(properties), ...sections]) {
+      expect(before).toContain(name);
+    }
   });
 
   it("are left out when there is no report to write", async () => {
