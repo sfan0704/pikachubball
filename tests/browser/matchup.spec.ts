@@ -124,7 +124,7 @@ test(
 );
 
 for (const day of ["Today", "Week"] as const) {
-  test(`${day}: the score card and period control stay in view while the players scroll`, async ({
+  test(`${day}: the period control and score card stay in view while the players scroll`, async ({
     page,
   }) => {
     await signIn(page, "a", "Matchup");
@@ -150,15 +150,16 @@ for (const day of ["Today", "Week"] as const) {
   });
 }
 
-test("the games-played ⓘ explains the numbers and closes again", async ({ page }) => {
+test("the ⓘ explains games played and closes again", async ({ page }) => {
   await signIn(page, "a", "Matchup");
   await expect(page.getByTestId("games-played")).toHaveText(/Games played\s*You \d+\/\d+/);
-  const info = page.getByRole("button", { name: "What games played means" });
-  await expect(page.getByTestId("games-played-info")).toHaveCount(0);
+  const info = page.getByRole("button", { name: "How to read this" });
+  const explanation = page.getByRole("dialog", { name: "How to read Matchup" });
+  await expect(info).toHaveCount(1);
 
   await info.click();
-  await expect(info).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByTestId("games-played-info")).toContainText("games already played");
-  await info.click();
-  await expect(page.getByTestId("games-played-info")).toHaveCount(0);
+  await expect(explanation).toContainText("Games already played");
+  await page.keyboard.press("Escape");
+  await expect(explanation).toHaveCount(0);
+  await expect(info).toBeFocused();
 });

@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 
 /**
- * Matchup's top block: the score card and the day bar. It sticks under the
- * app header so the score stays in view while the players scroll.
+ * Matchup's top block: the period controls, where every screen has its
+ * controls, then the score card. It sticks under the app header so both stay in
+ * view while the players scroll; the padding is the page's own, kept while stuck.
  */
 export function MatchupTop({ children }: { children: ReactNode }) {
   return (
     <div
-      className="sticky top-[var(--app-header-height)] z-[5] -mx-4 flex flex-col gap-2.5 border-b border-[#E2E5EA] bg-background px-4 pb-2.5 pt-3 md:-mx-8 md:px-8 dark:border-border"
+      className="sticky top-[var(--app-header-height)] z-[5] -mx-4 -mt-4 flex flex-col gap-3 bg-background px-4 pt-4 pb-3 md:-mx-8 md:-mt-6 md:px-8 md:pt-6"
       data-testid="matchup-top"
     >
       {children}

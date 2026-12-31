@@ -59,6 +59,14 @@ const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute
 describe("the period control", () => {
   afterEach(() => resizeTo(START_WIDTH));
 
+  it("explains games played behind the ⓘ", async () => {
+    renderControl(matchup({}));
+    await userEvent.setup().click(screen.getByRole("button", { name: "How to read this" }));
+    const dialog = screen.getByRole("dialog", { name: "How to read Matchup" });
+    expect(within(dialog).getByText("Games played")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Only players in a starting slot count/)).toBeInTheDocument();
+  });
+
   it("on Today steps back to yesterday's date, not forward, and offers no way back", () => {
     renderControl(matchup({}));
     expect(screen.getByTestId("period-label")).toHaveTextContent("Today");

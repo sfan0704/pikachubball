@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2026-12-31 · Every screen starts with its controls in full-width rows of one height, with one shared ⓘ button and dialog at the right end; Matchup's period control moves above its score card and Players' filters lose their card · FAN-244
 - 2026-12-31 · The daily report gives no add or drop advice, because that is a judgement for the user's agent: the drop signal, drop order and swap comparison are gone from `actions`, `rosterFacts` lists the user's own players with the same numbers as the available ones plus rostered % and games left, and the pickup lists are named `availableThisWeek` and `availableThisSeason`; report rules version 7, writing rules version 9 · FAN-242
 - 2026-12-31 · `get_daily_report` gains the `trade` section: a proposed trade's change in every category for both teams, with rivals beaten, streamers, roster limits and its own writing rules; team rows carry makes and attempts (`statTotals`); report rules version 6 · FAN-238 (PR #318)
 - 2026-12-31 · The daily report names a role change as a cause only when the player's minutes were at least 4 from normal; the role change finding itself is unchanged; report rules version 5, writing rules version 8 · FAN-240 (PR #317)
