@@ -1,17 +1,8 @@
-/**
- * What the report says about the rest of the user's week: the pace in each
- * category, the players worth weighing, and what the pickup rankings read.
- */
-import type {
-  ActionsReport,
-  PickupRankingView,
-  ReadyReport,
-  ReportedPlayer,
-} from "@shared/api/daily-report";
+/** What the page says about the rest of the week, and what the available-player rankings read. */
+import type { ActionsReport, PickupRankingView, ReadyReport } from "@shared/api/daily-report";
 import { REPORT_CUTOFFS, type LeagueCategory } from "@shared/domain";
 import { categoryLabel } from "@/features/league/categories";
-import { sellHighNote, trendNote } from "./player-findings";
-import { countText, isUnchecked, listText, type Note } from "./report-text";
+import { countText, listText } from "./report-text";
 
 /** The actions report once there is one. */
 export type WeekReport = ReadyReport<ActionsReport>;
@@ -42,98 +33,6 @@ export function inPlayText(inPlay: InPlay, categories: readonly LeagueCategory[]
     );
   }
   return sentences.join(" ");
-}
-
-/** A player worth weighing, and why. */
-export interface WeighedPlayer {
-  readonly playerKey: string;
-  readonly name: string;
-  readonly notes: readonly Note[];
-  /** Whether the player played on the report date, so there are details to open. */
-  readonly hasDetails: boolean;
-}
-
-type DropSignal = WeekReport["dropSignals"][number];
-
-/** The user's players with a minutes trend or a sell-high signal, then those with only a drop signal. */
-export function playersToWeigh(
-  players: readonly ReportedPlayer[],
-  dropSignals: readonly DropSignal[]
-): WeighedPlayer[] {
-  const drops = new Map(
-    dropSignals
-      .filter(({ result }) => result === "yes")
-      .map(({ playerKey, name, numbers }) => [
-        playerKey,
-        {
-          name,
-          note: {
-            tag: "Drop signal",
-            text: `${numbers.betterFreeAgents} free agents rate better, over the season and the last 14 days.`,
-          },
-        },
-      ])
-  );
-  const played = players.flatMap(({ playerKey, name, findings }) => {
-    const drop = drops.get(playerKey);
-    drops.delete(playerKey);
-    const notes = [trendNote(findings), sellHighNote(findings), drop?.note ?? null].filter(
-      (note) => note !== null
-    );
-    return notes.length === 0 ? [] : [{ playerKey, name, notes, hasDetails: true }];
-  });
-  const others = [...drops].map(([playerKey, { name, note }]) => ({
-    playerKey,
-    name,
-    notes: [note],
-    hasDetails: false,
-  }));
-  return [...played, ...others];
-}
-
-/** Why some players' drop signal couldn't be checked. */
-function uncheckedDropText(unchecked: readonly DropSignal[]): string {
-  const minimum = REPORT_CUTOFFS.recentMinGames;
-  const few = unchecked.filter(({ numbers }) => (numbers.last14Games ?? 0) < minimum).length;
-  const others = unchecked.length - few;
-  const sentences =
-    few === 0
-      ? []
-      : [`${countText(few, "player has", "players have")} under ${minimum} games in 14 days.`];
-  if (others > 0) {
-    const complete = unchecked.every(({ numbers }) => numbers.poolComplete);
-    sentences.push(
-      `${countText(others, "player")} couldn't be compared, because ${
-        complete ? "some numbers are missing" : "Yahoo stopped partway through the player list"
-      }.`
-    );
-  }
-  return sentences.join(" ");
-}
-
-/** What the drop check found when it isn't a signal: nobody, or not everyone checked. Null when signals say it all. */
-export function dropNote(dropSignals: readonly DropSignal[]): Note | null {
-  const signals = dropSignals.filter(({ result }) => result === "yes").length;
-  const unchecked = dropSignals.filter(isUnchecked);
-  if (unchecked.length > 0) {
-    const rest = signals === 0 && unchecked.length < dropSignals.length;
-    return {
-      tag: "Drops not fully checked",
-      text: `${uncheckedDropText(unchecked)}${rest ? " None of the others stands out." : ""}`,
-    };
-  }
-  if (signals > 0) {
-    return null;
-  }
-  // An injured player never gets the signal, however many free agents rate better.
-  const skipped = dropSignals.some(
-    ({ numbers }) =>
-      numbers.injury !== null && numbers.betterFreeAgents >= REPORT_CUTOFFS.dropBetterFreeAgents
-  );
-  return {
-    tag: "No one to drop",
-    text: `Fewer than ${REPORT_CUTOFFS.dropBetterFreeAgents} free agents rate better than any of your ${skipped ? "healthy " : ""}players.`,
-  };
 }
 
 /** Whether nobody could be ranked for the week because the open slots aren't known. */

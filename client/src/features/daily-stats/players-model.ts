@@ -230,7 +230,7 @@ export type PlayerTotals = PlayerStatsResponse["players"][number];
  * Small swings aren't signal: a percentage must move 3 points, a counting stat
  * half a unit or a tenth of the season average, whichever is more.
  */
-export function toneAgainst(
+function toneAgainst(
   category: LeagueCategory,
   value: number | null,
   season: number | null

@@ -98,7 +98,7 @@ export function PuntsPicker({ open, onOpenChange, save, ...form }: PuntsPickerPr
       <DialogContent className="p-5" data-testid="punts-picker">
         <DialogTitle className="pr-10 text-base font-bold">Your punts</DialogTitle>
         <DialogDescription className="text-[0.8125rem] leading-normal text-muted-foreground">
-          Categories you&apos;re giving up. They don&apos;t count when players are ranked.
+          Categories you&apos;re giving up. They don&apos;t count when players are sorted.
         </DialogDescription>
         <PuntsForm
           {...form}

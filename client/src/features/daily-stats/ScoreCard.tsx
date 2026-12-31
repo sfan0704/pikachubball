@@ -29,7 +29,7 @@ function GamesPlayedValue({ team }: { team: TeamRow }) {
 }
 
 /** The week's score so far: wins, losses and ties, plus categories still unknown. */
-export function ScoreLine({ score }: { score: Score }) {
+function ScoreLine({ score }: { score: Score }) {
   const dash = <span className="px-[3px] text-lg text-[#9CA3AF]">–</span>;
   return (
     <div className="text-center">

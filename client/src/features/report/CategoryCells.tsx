@@ -1,15 +1,11 @@
 import type { LeagueCategory } from "@shared/domain";
 import { categoriesPerRow, categoryLabel } from "@/features/league/categories";
-import { TONE_CLASS } from "@/features/daily-stats/PlayerRow";
-import type { AverageTone } from "@/features/daily-stats/players-model";
 import { cn } from "@/lib/utils";
 
 /** One category's value in a row of the report. */
 export interface CategoryCell {
   readonly category: LeagueCategory;
   readonly text: string;
-  /** Against the season average; null for no colour. */
-  readonly tone: AverageTone;
   /** A category the user punts, struck through. */
   readonly punted: boolean;
 }
@@ -64,7 +60,7 @@ export function CategoryHeader({
 export function CategoryCells({ cells }: { cells: readonly CategoryCell[] }) {
   return (
     <dl className="grid min-w-0 gap-0.5" style={gridStyle(cells.length)} data-testid="report-cells">
-      {cells.map(({ category, text, tone, punted }) => (
+      {cells.map(({ category, text, punted }) => (
         <div
           key={category.statId}
           className="flex min-w-0 flex-col items-center gap-px rounded-md bg-muted/60 py-1 dark:bg-muted/40"
@@ -81,7 +77,6 @@ export function CategoryCells({ cells }: { cells: readonly CategoryCell[] }) {
           <dd
             className={cn(
               "whitespace-nowrap text-[0.71875rem] tabular-nums",
-              tone && TONE_CLASS[tone],
               punted && "text-muted-foreground line-through"
             )}
           >

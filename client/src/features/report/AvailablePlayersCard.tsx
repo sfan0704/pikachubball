@@ -6,7 +6,7 @@ import { weekdayOf } from "@/features/daily-stats/players-model";
 import { SegmentBar } from "@/features/daily-stats/PlayersFilters";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { CategoryHeader } from "./CategoryCells";
-import { PickupRow } from "./PickupRow";
+import { AvailablePlayerRow } from "./AvailablePlayerRow";
 import { puntNames, PuntsPicker, type PuntsSave } from "./PuntsPicker";
 import { NoteLine, ReportCard, ReportHeading } from "./ReportCard";
 import { poolText, slotsUnknown, type WeekReport } from "./week-report";
@@ -14,8 +14,8 @@ import { poolText, slotsUnknown, type WeekReport } from "./week-report";
 type Ranking = "stream" | "hold";
 
 const RANKING_WHY: Readonly<Record<Ranking, string>> = {
-  stream: "For this week only: categories in play, times games that fit your open slots.",
-  hold: "For the rest of the season. Injured players are included.",
+  stream: "Sorted by the categories still in play, times the games that fit your open slots.",
+  hold: "Sorted by the season and the last 14 days. Injured players are included.",
 };
 
 /** How many players show before "Show all": fewer on a phone. */
@@ -61,7 +61,7 @@ function RankedRows({ report, categories, punts, ranking }: RankedProps) {
       <p className="text-xs leading-normal">
         {ranking === "stream"
           ? "No available player has a game that fits your open slots."
-          : "No available player can be ranked."}
+          : "No available player can be rated."}
       </p>
     );
   }
@@ -72,9 +72,9 @@ function RankedRows({ report, categories, punts, ranking }: RankedProps) {
           second={ranking === "stream" ? "Fits your open slots" : "Rostered"}
           categories={categories}
         />
-        <ol className="flex flex-col gap-2" data-testid="pickups">
+        <ol className="flex flex-col gap-2" data-testid="available-players">
           {players.slice(0, all ? players.length : first).map((player) => (
-            <PickupRow
+            <AvailablePlayerRow
               key={player.playerKey}
               player={player}
               categories={categories}
@@ -113,7 +113,7 @@ function RankingView(props: RankedProps) {
         <NoteLine
           note={{
             tag: "Not every player was read",
-            text: "Yahoo stopped partway through the player list, so better players may be missing.",
+            text: "Yahoo stopped partway through the player list, so some players are missing.",
           }}
         />
       )}
@@ -121,7 +121,7 @@ function RankingView(props: RankedProps) {
         <NoteLine
           note={{
             tag: "Open slots not checked",
-            text: "The NBA schedule or a lineup slot is missing for this week, so nobody can be ranked for this week. Hold still works.",
+            text: "The NBA schedule or a lineup slot is missing for this week, so this list is empty. Rest of season still works.",
           }}
         />
       ) : (
@@ -136,7 +136,7 @@ function RankingView(props: RankedProps) {
   );
 }
 
-interface PickupsCardProps {
+interface AvailablePlayersCardProps {
   report: WeekReport;
   categories: readonly LeagueCategory[];
   /** The user's punts; null until they choose. */
@@ -155,10 +155,10 @@ function puntsLabel(punts: readonly string[] | null, categories: readonly League
 }
 
 /** The card's heading and the button that says what is punted and changes it. */
-function PickupsTop({ label, onPunts }: { label: string; onPunts: () => void }) {
+function CardTop({ label, onPunts }: { label: string; onPunts: () => void }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <ReportHeading>Pickups</ReportHeading>
+      <ReportHeading>Available players</ReportHeading>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -173,17 +173,23 @@ function PickupsTop({ label, onPunts }: { label: string; onPunts: () => void }) 
   );
 }
 
-/** "Pickups": available players ranked for this week or for longer, without the categories the user punts. */
-export function PickupsCard({ report, categories, punts, isRanking, savePunts }: PickupsCardProps) {
+/** "Available players": available players sorted for this week or for the season, without the categories the user punts. */
+export function AvailablePlayersCard({
+  report,
+  categories,
+  punts,
+  isRanking,
+  savePunts,
+}: AvailablePlayersCardProps) {
   const [ranking, setRanking] = useState<Ranking>("stream");
   const [picking, setPicking] = useState(false);
   return (
-    <ReportCard label="Pickups" className="flex flex-col gap-3">
-      <PickupsTop label={puntsLabel(punts, categories)} onPunts={() => setPicking(true)} />
+    <ReportCard label="Available players" className="flex flex-col gap-3">
+      <CardTop label={puntsLabel(punts, categories)} onPunts={() => setPicking(true)} />
       {punts === null ? (
         <>
           <p className="text-[0.8125rem] leading-normal">
-            Pickups are ranked without the categories you punt.
+            Players are sorted without the categories you punt.
           </p>
           <button
             type="button"
@@ -196,10 +202,10 @@ export function PickupsCard({ report, categories, punts, isRanking, savePunts }:
       ) : (
         <>
           <SegmentBar
-            label="Ranking"
+            label="Sorted for"
             choices={[
-              { value: "stream", label: "Stream" },
-              { value: "hold", label: "Hold" },
+              { value: "stream", label: "This week" },
+              { value: "hold", label: "Rest of season" },
             ]}
             value={ranking}
             onChange={setRanking}

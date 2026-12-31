@@ -7,12 +7,13 @@ import { FreshnessLabel } from "@/features/daily-stats/FreshnessLabel";
 import { formatGameDate } from "@/features/daily-stats/player-detail-model";
 import { useNow } from "@/features/league/useNow";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { AvailablePlayersCard } from "./AvailablePlayersCard";
 import { TeamNightCard } from "./LastNight";
 import { DayNotice, ReportMessage } from "./ReportCard";
 import { dayNotes, NO_REPORT } from "./report-day-text";
 import { ReportPlayerDetails } from "./ReportPlayerDetails";
-import { Today } from "./Today";
 import { useWeekReport } from "./useWeekReport";
+import { WeekLine } from "./WeekLine";
 
 /** One of the page's two parts, with its date or period beside the title. */
 function Part({ title, when, children }: { title: string; when?: string; children: ReactNode }) {
@@ -54,7 +55,7 @@ function LastNight({ mine, theirs, onPick, onPickLeague }: LastNightProps) {
         <TeamNightCard
           title="Your players"
           report={mine}
-          side="mine"
+          testId="last-night-mine"
           onOpenPlayer={(player) => onPick({ player, report: mine })}
         />
         <DatasetState query={theirs} onPickLeague={onPickLeague}>
@@ -63,7 +64,7 @@ function LastNight({ mine, theirs, onPick, onPickLeague }: LastNightProps) {
               <TeamNightCard
                 title={`${report.team.teamName}, your opponent`}
                 report={report}
-                side="theirs"
+                testId="last-night-theirs"
                 onOpenPlayer={(player) => onPick({ player, report })}
               />
             )
@@ -74,34 +75,29 @@ function LastNight({ mine, theirs, onPick, onPickLeague }: LastNightProps) {
   );
 }
 
-interface ToDoProps {
-  mine: ReadyReport<PlayersReport>;
+/** "This week", once the slower read of the available players is in. */
+function RestOfWeek({
+  week,
+  onPickLeague,
+}: {
   week: ReturnType<typeof useWeekReport>;
-  onPick: (picked: Picked) => void;
   onPickLeague: () => void;
-}
-
-/** "What to do today", once the slower read of the available players is in. */
-function ToDo({ mine, week, onPick, onPickLeague }: ToDoProps) {
-  const open = (playerKey: string) => {
-    const player = mine.players.find((entry) => entry.playerKey === playerKey);
-    if (player) {
-      onPick({ player, report: mine });
-    }
-  };
+}) {
   return (
-    <Part title="What to do today">
+    <Part title="This week">
       <DatasetState query={week.query} onPickLeague={onPickLeague}>
         {(report) =>
           report.status !== "ready" ? null : (
-            <Today
-              report={report}
-              isRanking={week.actions.isPlaceholderData}
-              players={mine.players}
-              punts={week.punts}
-              savePunts={week.savePunts}
-              onOpenPlayer={open}
-            />
+            <>
+              <WeekLine report={report} />
+              <AvailablePlayersCard
+                report={report}
+                categories={report.categories}
+                punts={week.punts}
+                isRanking={week.actions.isPlaceholderData}
+                savePunts={week.savePunts}
+              />
+            </>
           )
         }
       </DatasetState>
@@ -136,7 +132,7 @@ export function AnalyticsScreen({ leagueKey, teamKey, onPickLeague }: AnalyticsS
                 onPick={setPicked}
                 onPickLeague={onPickLeague}
               />
-              <ToDo mine={report} week={week} onPick={setPicked} onPickLeague={onPickLeague} />
+              <RestOfWeek week={week} onPickLeague={onPickLeague} />
             </>
           ) : (
             <ReportMessage title={NO_REPORT[report.status].title}>

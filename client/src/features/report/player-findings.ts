@@ -5,86 +5,44 @@
  */
 import type { NotPlayedPlayer, ReportedPlayer } from "@shared/api/daily-report";
 import { REPORT_CUTOFFS } from "@shared/domain";
-import {
-  countText,
-  isUnchecked,
-  listText,
-  minutesText,
-  usualMinutesText,
-  type Note,
-} from "./report-text";
+import { countText, isUnchecked, minutesText, usualMinutesText } from "./report-text";
 
 type Findings = ReportedPlayer["findings"];
 
-/** "Minutes up.": the last close games against those before; null without a trend. */
-export function trendNote({ minutesTrend }: Findings): Note | null {
-  const { direction, recentMinutes, earlierMedian } = minutesTrend.numbers;
-  return minutesTrend.result !== "yes" || direction === null
-    ? null
-    : {
-        tag: `Minutes ${direction}`,
-        text: `${listText(recentMinutes.map(minutesText))} in the last three close games, ${usualMinutesText(earlierMedian)} before that.`,
-      };
-}
-
-/** "Sell-high signal."; null without one. */
-export function sellHighNote({ sellHigh }: Findings): Note | null {
-  const up = sellHigh.numbers.wellAbove.length;
-  return sellHigh.result !== "yes"
-    ? null
-    : {
-        tag: "Sell-high signal",
-        text: `${countText(up, "category", "categories")} up over 14 days on better shooting, with the same minutes.`,
-      };
-}
-
 /** What the checks found behind a change in minutes. */
-function causeNotes({ blowout, foulTrouble, roleChange }: Findings): Note[] {
-  const notes: Note[] = [];
-  if (roleChange.result === "yes") {
-    notes.push({
-      tag: "Role change",
-      text: roleChange.numbers.started
-        ? "Started, after coming off the bench the game before."
-        : "Came off the bench, after starting the game before.",
-    });
-  }
-  if (blowout.result === "yes") {
-    notes.push({
-      tag: "Blowout",
-      text: `Fewer minutes in a ${blowout.numbers.margin}-point game.`,
-    });
-  }
-  if (foulTrouble.result === "yes") {
-    notes.push({
-      tag: "Foul trouble",
-      text: `Fewer minutes with ${countText(foulTrouble.numbers.fouls ?? 0, "foul")}.`,
-    });
-  }
-  return notes;
+function causeTags({ blowout, foulTrouble, roleChange }: Findings): string[] {
+  return [
+    roleChange.result === "yes"
+      ? roleChange.numbers.started
+        ? "Now starting"
+        : "Now off the bench"
+      : null,
+    blowout.result === "yes" ? "Blowout" : null,
+    foulTrouble.result === "yes" ? "Foul trouble" : null,
+  ].filter((tag) => tag !== null);
 }
 
-/** "No cause found.": minutes far from normal that no check explains; null otherwise. */
-function unexplainedNote({ line, findings }: ReportedPlayer): Note | null {
+/** Whether the minutes were far from normal and no check explains them. */
+function isUnexplained({ line, findings }: ReportedPlayer): boolean {
   const minutes = line.minutes.value;
   const normal = findings.blowout.numbers.normalMinutes;
-  if (minutes === null || normal === null || findings.cause.result === "verified") {
-    return null;
-  }
-  return Math.abs(minutes - normal) < REPORT_CUTOFFS.shortMinutes
-    ? null
-    : {
-        tag: "No cause found",
-        text: `${minutes > normal ? "More" : "Fewer"} minutes than normal.`,
-      };
+  return (
+    minutes !== null &&
+    normal !== null &&
+    findings.cause.result !== "verified" &&
+    Math.abs(minutes - normal) >= REPORT_CUTOFFS.shortMinutes
+  );
 }
 
-/** What explains a player's game: each cause found, or that none was, when the minutes were far from normal. */
-export function gameNotes(player: ReportedPlayer): Note[] {
-  const causes = causeNotes(player.findings);
-  const unexplained =
-    causes.length === 0 && trendNote(player.findings) === null ? unexplainedNote(player) : null;
-  return unexplained === null ? causes : [unexplained];
+/** What stands out about a player, in a word or two each: the game's causes, then the trends. Empty when nothing does. */
+export function findingTags(player: ReportedPlayer): string[] {
+  const { minutesTrend, sellHigh } = player.findings;
+  const { direction } = minutesTrend.numbers;
+  const causes = causeTags(player.findings);
+  const trend = minutesTrend.result === "yes" && direction !== null ? [`Minutes ${direction}`] : [];
+  const form = sellHigh.result === "yes" ? ["Hot shooting"] : [];
+  const tags = [...causes, ...trend];
+  return [...(tags.length === 0 && isUnexplained(player) ? ["No cause found"] : tags), ...form];
 }
 
 /** One line of "What was checked". */
@@ -164,7 +122,7 @@ export function checkLines({ findings }: ReportedPlayer): CheckLine[] {
     { label: "Foul trouble", result: foulTrouble.result, detail: foulDetail(foulTrouble) },
     { label: "Role change", result: roleChange.result, detail: roleDetail(roleChange) },
     { label: "Minutes trend", result: minutesTrend.result, detail: trendDetail(minutesTrend) },
-    { label: "Sell high", result: sellHigh.result, detail: sellHighDetail(sellHigh) },
+    { label: "Hot shooting", result: sellHigh.result, detail: sellHighDetail(sellHigh) },
     { label: "Teammates", result: "not-checked", detail: "Who was out or back isn't read" },
   ];
 }

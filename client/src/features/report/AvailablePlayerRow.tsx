@@ -34,7 +34,7 @@ function FitStrip({ days, fits }: { days: readonly string[]; fits: readonly stri
   );
 }
 
-interface PickupRowProps {
+interface AvailablePlayerRowProps {
   player: Pickup;
   categories: readonly LeagueCategory[];
   punts: readonly string[];
@@ -42,8 +42,8 @@ interface PickupRowProps {
   days: readonly string[];
 }
 
-/** One ranked player: who, whether they are on waivers, the days they fit, and their season averages. */
-export function PickupRow({ player, categories, punts, days }: PickupRowProps) {
+/** One available player: who, whether they are on waivers, the days they fit, and their season averages. */
+export function AvailablePlayerRow({ player, categories, punts, days }: AvailablePlayerRowProps) {
   const clears = ownershipText(player.owner);
   return (
     <li
@@ -53,13 +53,9 @@ export function PickupRow({ player, categories, punts, days }: PickupRowProps) {
         clears !== null &&
           "border-amber-300 bg-amber-50 dark:border-amber-400/50 dark:bg-amber-950/30"
       )}
-      data-testid={`pickup-${player.playerKey}`}
+      data-testid={`available-${player.playerKey}`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-        <span className="text-xs font-bold text-muted-foreground">
-          <span className="sr-only">Rank </span>
-          {player.rank}
-        </span>
         <span className="min-w-0 truncate text-[0.8125rem] font-semibold">{player.name}</span>
         <InjuryTag player={{ playerKey: player.playerKey, injuryToday: player.injury }} compact />
         <span className="whitespace-nowrap text-[0.6875rem] text-muted-foreground">
@@ -83,7 +79,6 @@ export function PickupRow({ player, categories, punts, days }: PickupRowProps) {
           return {
             category,
             text: value === null ? UNAVAILABLE : averageValueText(category, value),
-            tone: null,
             punted: punts.includes(category.statId),
           };
         })}
