@@ -43,7 +43,7 @@ export function datesLeft(
 }
 
 /** Whether the slot holds injured or not-active players: nobody in it can start or frees a spot for an add. */
-export function isReserve({ rules }: ActionsRead, slot: string): boolean {
+export function isReserve({ rules }: Pick<ActionsRead, "rules">, slot: string): boolean {
   const kind = rules.rosterSlots.find(({ position }) => position === slot)?.kind;
   return kind === "injured" || kind === "not-active";
 }

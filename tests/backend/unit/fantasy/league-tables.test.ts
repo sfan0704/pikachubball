@@ -73,6 +73,20 @@ describe("season table from the standings response", () => {
         "18": 180,
         "19": 556,
       },
+      // The makes and attempts behind FG% and FT%, and every counting stat.
+      statTotals: {
+        "3": 3579,
+        "4": 1713,
+        "6": 1162,
+        "7": 889,
+        "10": 448,
+        "12": 4763,
+        "15": 1716,
+        "16": 1023,
+        "17": 313,
+        "18": 180,
+        "19": 556,
+      },
       games: null,
       record: { wins: 36, losses: 27, ties: 0 },
     });
@@ -158,6 +172,7 @@ describe("what Yahoo leaves out", () => {
       "17": null,
       "15": 1716,
     });
+    expect(team.statTotals).toMatchObject({ "3": null, "4": null, "12": null, "7": 889 });
   });
 
   it("reads a finished league and a hidden manager", () => {
@@ -319,6 +334,8 @@ describe("leagues with their own categories", () => {
       bottomStatId: "19",
     });
     expect(table.teams[0].categoryValues["20"]).toBe(1.88);
+    // The league doesn't score turnovers, so Yahoo sends only A/T's ratio: its bottom stays unknown.
+    expect(table.teams[0].statTotals).toMatchObject({ "16": expect.any(Number), "19": null });
     expect(tableCompleteness(table)).toBe("complete");
   });
 });

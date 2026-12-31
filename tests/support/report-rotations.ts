@@ -131,6 +131,8 @@ export function rotationsOver(
     punts: new Set<string>(),
     table: buildTeamTable([{}, {}]),
     reportDate: REPORT_DATE,
+    seasonStart: null,
+    trade: null,
   };
   return { context, request, source };
 }

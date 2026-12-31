@@ -4,6 +4,7 @@
 // 2026-11-09 to 2026-11-15.
 import type { DailyStatsSource } from "../../server/fantasy/daily-stats-source";
 import type { ToolContext } from "../../server/mcp/agent-tool";
+import type { ReportRequest } from "../../server/mcp/report-section";
 import type { PlayerListResponse } from "../../shared/api/daily-stats";
 import {
   addDays,
@@ -66,6 +67,9 @@ export interface TestLeague {
   readonly addsCountSameDay?: true | null;
   /** The user's adds this week, of a cap of 4. */
   readonly addsUsed?: number;
+  readonly tradeDeadline?: string | null;
+  /** The first scoring week's first day; null leaves it out of Yahoo's weeks. */
+  readonly seasonStart?: string | null;
 }
 
 export const playerKey = (id: number) => `466.p.${id}`;
@@ -137,6 +141,7 @@ function rulesOf({
   categories = STANDARD_CATEGORIES,
   addsCountSameDay = true,
   addsUsed = 1,
+  tradeDeadline = null,
 }: TestLeague): LeagueRules {
   const team = (teamKey: string, used: number) => ({
     teamKey,
@@ -155,7 +160,7 @@ function rulesOf({
     weeklyAddCap: 4,
     waivers: { type: null, days: 2, usesFaab: false },
     addsCountSameDay,
-    tradeDeadline: null,
+    tradeDeadline,
     tradeReview: { by: null, days: null },
     playoffStartWeek: null,
     playoffTeams: null,
@@ -180,11 +185,29 @@ export function tableOf({ categories = STANDARD_CATEGORIES, noOpponent }: TestLe
   };
 }
 
+/** What the report tool hands a section for the user's team in the test league. */
+export function requestOf(league: TestLeague, punts: readonly string[] = []): ReportRequest {
+  return {
+    leagueKey: LEAGUE,
+    teamKey: MINE,
+    punts: new Set(punts),
+    table: tableOf(league),
+    reportDate: "2026-11-10",
+    seasonStart: "2026-10-20",
+    trade: null,
+  };
+}
+
 function stateOf({ final, live }: TestLeague, nbaTeam: string, date: string) {
   if (final?.includes(date)) {
     return "final";
   }
   return date === TODAY && live?.includes(nbaTeam) ? "live" : "scheduled";
+}
+
+function weeksOf({ seasonStart = "2026-10-20" }: TestLeague) {
+  const first = seasonStart === null ? [] : [{ week: 1, start: seasonStart, end: "2026-10-25" }];
+  return [...first, { week: 5, start: "2026-11-09", end: "2026-11-15" }];
 }
 
 function sourceOf(league: TestLeague): DailyStatsSource {
@@ -200,7 +223,7 @@ function sourceOf(league: TestLeague): DailyStatsSource {
   return {
     getTeamDay: async (_key: string, team: string, date: string) =>
       teamDay(team, team === MINE ? league.mine : league.theirs, date),
-    getWeeks: async () => ({ weeks: [{ week: 5, start: "2026-11-09", end: "2026-11-15" }] }),
+    getWeeks: async () => ({ weeks: weeksOf(league) }),
     getSchedule: async () => ({
       teams: Object.entries(league.schedule).map(([nbaTeam, dates]) => ({
         nbaTeam,

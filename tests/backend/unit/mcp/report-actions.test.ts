@@ -9,8 +9,8 @@ import {
   LEAGUE,
   MINE,
   playerKey,
+  requestOf,
   SLOTS,
-  tableOf,
   THEIRS,
   type TestLeague,
   type TestPlayer,
@@ -68,16 +68,7 @@ interface Body {
 }
 
 const section = (league: TestLeague, punts: string[] = []) =>
-  actionsSection(
-    {
-      leagueKey: LEAGUE,
-      teamKey: MINE,
-      punts: new Set(punts),
-      table: tableOf(league),
-      reportDate: "2026-11-10",
-    },
-    contextOf(league)
-  );
+  actionsSection(requestOf(league, punts), contextOf(league));
 
 const run = async (league: TestLeague, punts: string[] = []) =>
   (await section(league, punts)).body as Body;
