@@ -19,7 +19,8 @@ begin;
 drop table if exists
   public.yahoo_connections,
   public.user_leagues,
-  public.user_preferences
+  public.user_preferences,
+  public.user_punts
   cascade;
 drop function if exists
   public.enforce_verified_yahoo_guid(),

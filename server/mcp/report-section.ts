@@ -21,6 +21,8 @@ export interface ReportRequest {
   readonly reportDate: string;
   /** The first day of the league's first scoring week; null when Yahoo doesn't date it. */
   readonly seasonStart: string | null;
+  /** Whether the Analytics screen asks: a section then adds what only the screen shows. */
+  readonly forScreen: boolean;
 }
 
 /** What a section gives back; the tool adds everything the sections share. */

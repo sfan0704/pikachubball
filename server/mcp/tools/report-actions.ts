@@ -22,6 +22,7 @@ import { datesLeft, openDays, rosterToday } from "./report-actions-lineup";
 import { pickupsOut, scalesOf } from "./report-actions-pickups";
 import { addsOf, readActions, type ActionsRead, type PlayerPeriods } from "./report-actions-reads";
 import { rosterOut } from "./report-actions-roster";
+import { outlookOut } from "./report-outlook";
 import { playerDays } from "./team-day-players";
 
 /** One team's counted totals this week, and the pace of the starters it has now. */
@@ -167,6 +168,7 @@ export const actionsSection: ReportSection = async (request, context) => {
   );
   const scales = scalesOf(read, categories);
   const inputs = { read, categories, punts, categoriesInPlay, days, scales };
+  const pickups = pickupsOut(inputs);
   return {
     fetchedAt: read.fetchedAt,
     data: dataOf(read, teams),
@@ -180,7 +182,8 @@ export const actionsSection: ReportSection = async (request, context) => {
       ),
       pool: poolOut(leagueKey, read),
       ...rosterOut(inputs, { teamKey, leagueKey, roster }),
-      ...pickupsOut(inputs),
+      ...pickups.body,
+      ...(request.forScreen ? outlookOut(read, teams, categories, pickups.playerKeys) : {}),
     },
   };
 };

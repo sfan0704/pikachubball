@@ -90,7 +90,7 @@ export function poolStatus(pool: PlayerPool): "available" | "owned" {
 }
 
 /** "Wed": the weekday of a US Eastern date, as Yahoo names a waiver clear day. */
-function weekdayOf(date: string): string {
+export function weekdayOf(date: string): string {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
     weekday: "short",
     timeZone: "UTC",
@@ -111,8 +111,8 @@ export function rankText(rank: ListedPlayer["rank"]): string | null {
 }
 
 /** "42%", or "<1%" when Yahoo leaves the value out, which it does under 1%; never 0. */
-export function rosteredText(rostered: ListedPlayer["rostered"]): string {
-  return rostered.percent === null ? "<1%" : `${rostered.percent}%`;
+export function rosteredText(percent: number | null): string {
+  return percent === null ? "<1%" : `${percent}%`;
 }
 
 /** This week's change in percentage points, as an arrow and size: "▲3", "▼2" or "±0". */

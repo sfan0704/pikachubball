@@ -49,7 +49,9 @@ export type DailyDataset =
   | { readonly kind: "schedule" }
   | { readonly kind: "transactions" }
   | { readonly kind: "draft" }
-  | { readonly kind: "weeks" };
+  | { readonly kind: "weeks" }
+  /** A section of the daily report. Its day is finished, but its score, lineups and player pool are now's. */
+  | { readonly kind: "dailyReport" };
 
 /** D2's class by how far its date is from today. */
 function teamDayClass(date: string, today: string): FreshnessClass {
@@ -87,6 +89,7 @@ const FIXED_CLASSES = {
   transactions: "recent",
   draft: "settled",
   weeks: "settled",
+  dailyReport: "recent",
 } as const satisfies Record<string, FreshnessClass>;
 
 /** The class of a dataset; `today` is the US Eastern date now. */

@@ -40,6 +40,7 @@ function matchup(overrides: Partial<Selection>): Selection {
     day: "today",
     opponent: null,
     board: DEFAULT_BOARD,
+    analytics: "daily",
     ...overrides,
   };
 }

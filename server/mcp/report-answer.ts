@@ -5,17 +5,10 @@
  */
 import type { z } from "zod";
 import { leagueKeySchema } from "../../shared/api/daily-stats-values";
-import {
-  addDays,
-  lastFinishedDay,
-  REPORT_RULES_VERSION,
-  type TeamTable,
-} from "../../shared/domain";
-import { getSchedule, getWeeks } from "../services/daily-stats-service";
-import { getLeagueScope } from "../services/league-scope-service";
-import { findOwnLeague } from "../services/leagues-service";
+import { REPORT_RULES_VERSION } from "../../shared/domain";
 import { requireAgentLeague } from "./agent-access";
 import type { ToolContext } from "./agent-tool";
+import { readDailyReport, type NoReportStatus } from "./daily-report";
 import { puntedCategories, puntsOut, puntsSchema } from "./punted-categories";
 import { dataFingerprint, rounded, type ReportSection } from "./report-section";
 import { categoriesOut, withSource } from "./tool-values";
@@ -29,12 +22,6 @@ export const reportInput = {
   ),
 };
 
-/** How far back to look for a finished NBA day: longer than the All-Star break. */
-const LOOK_BACK_DAYS = 14;
-
-/** Why a league has no numbers to give now. */
-export type NoReportStatus = "season-not-started" | "season-finished" | "no-finished-games";
-
 /** One question to answer: the inputs as asked, and the tool's own part of the result. */
 interface ReportQuestion {
   readonly leagueKey: string;
@@ -47,71 +34,39 @@ interface ReportQuestion {
   readonly noReport: Readonly<Record<NoReportStatus, string>>;
 }
 
-/** The report's day and the scoring weeks around it; no day before the league's own first week. */
-async function readReportDay(context: ToolContext, { settings }: TeamTable) {
-  const access = context.dailyStats();
-  const { leagueKey, startWeek, currentWeek } = settings;
-  const [schedule, { weeks, fetchedAt }] = await Promise.all([
-    getSchedule(access, leagueKey, addDays(context.today(), -LOOK_BACK_DAYS)),
-    getWeeks(access, leagueKey),
-  ]);
-  const games = schedule.teams.flatMap((team) => team.games);
-  const date = lastFinishedDay(games, context.clock.now());
-  const seasonStart = weeks.find(({ week }) => week === startWeek)?.start;
-  const weekStart = weeks.find(({ week }) => week === currentWeek)?.start;
-  return {
-    fetchedAt: [schedule.fetchedAt, fetchedAt],
-    date,
-    seasonStart: seasonStart ?? null,
-    beforeSeason: date !== null && seasonStart !== undefined && date < seasonStart,
-    /** Whether that day counts in the current matchup; null when Yahoo doesn't date the week. */
-    inCurrentWeek: date === null || weekStart === undefined ? null : date >= weekStart,
-  };
-}
-
 /** Reads the section for the last finished NBA day and adds what every result carries, or says why there is none. */
 export async function answerReport(
   context: ToolContext,
   { leagueKey: asked, punts, read, about, writingRules, noReport }: ReportQuestion
 ) {
   const { leagueKey } = await requireAgentLeague(context, asked);
-  const without = (status: NoReportStatus, fetchedAt: readonly string[]) =>
-    withSource(fetchedAt, { leagueKey, ...about, status, message: noReport[status] });
-  const league = await findOwnLeague(context.leagues, leagueKey);
-  if (league.status !== "active") {
-    const now = new Date(context.clock.now()).toISOString();
-    return without(league.status === "preseason" ? "season-not-started" : "season-finished", [now]);
-  }
-  const table = await getLeagueScope(context.storage, context.leagues, leagueKey, "current");
-  const { categories, currentWeek } = table.settings;
-  const punted = puntedCategories(punts, categories);
-  const day = await readReportDay(context, table);
-  const fetchedAt = [table.fetchedAt, ...day.fetchedAt];
-  if (day.date === null || day.beforeSeason) {
-    return without(day.date === null ? "no-finished-games" : "season-not-started", fetchedAt);
-  }
-  const reportDate = day.date;
-  const result = await read(
-    {
+  const report = await readDailyReport(context, {
+    leagueKey,
+    teamKey: null,
+    punts: (categories) => puntedCategories(punts, categories),
+    read,
+    forScreen: false,
+  });
+  if (report.status !== "ready") {
+    const { status } = report;
+    return withSource(report.fetchedAt, {
       leagueKey,
-      teamKey: league.teamKey,
-      punts: new Set(punted.map(({ statId }) => statId)),
-      table,
-      reportDate,
-      seasonStart: day.seasonStart,
-    },
-    context
-  );
-  return withSource([...fetchedAt, ...result.fetchedAt], {
+      ...about,
+      status,
+      message: noReport[status],
+    });
+  }
+  const { reportDate, categories, result } = report;
+  return withSource(report.fetchedAt, {
     leagueKey,
     ...about,
     status: "ready",
     reportDate,
-    week: currentWeek,
-    inCurrentWeek: day.inCurrentWeek,
+    week: report.week,
+    inCurrentWeek: report.inCurrentWeek,
     rulesVersion: REPORT_RULES_VERSION,
     dataFingerprint: dataFingerprint({ reportDate, categories, data: result.data }),
-    punts: puntsOut(punted),
+    punts: puntsOut(report.punted),
     categories: categoriesOut(categories),
     writingRules,
     ...(rounded(result.body) as object),

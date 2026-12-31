@@ -132,6 +132,7 @@ export function rotationsOver(
     table: buildTeamTable([{}, {}]),
     reportDate: REPORT_DATE,
     seasonStart: null,
+    forScreen: false,
   };
   return { context, request, source };
 }

@@ -9,6 +9,7 @@ import {
 } from "@shared/api/agents";
 import type { LeagueScope } from "@shared/api/league-scope";
 import { leaguesResponseSchema } from "@shared/api/leagues";
+import { puntsResponseSchema } from "@shared/api/punts";
 import { teamTableSchema } from "@shared/api/team-table";
 import { apiRequest } from "./http";
 
@@ -29,6 +30,20 @@ export const getLeagues = (refresh = false, signal?: AbortSignal) =>
 /** `GET /api/leagues/:key/:scope` */
 export const getLeagueScope = (leagueKey: string, scope: LeagueScope, signal?: AbortSignal) =>
   apiRequest(`/api/leagues/${encodeURIComponent(leagueKey)}/${scope}`, teamTableSchema, { signal });
+
+const puntsPath = (leagueKey: string, teamKey: string) =>
+  `/api/leagues/${encodeURIComponent(leagueKey)}/teams/${encodeURIComponent(teamKey)}/punts`;
+
+/** `GET /api/leagues/:key/teams/:team/punts` */
+export const getPunts = (leagueKey: string, teamKey: string, signal?: AbortSignal) =>
+  apiRequest(puntsPath(leagueKey, teamKey), puntsResponseSchema, { signal });
+
+/** `PUT /api/leagues/:key/teams/:team/punts` */
+export const savePunts = (leagueKey: string, teamKey: string, statIds: readonly string[]) =>
+  apiRequest(puntsPath(leagueKey, teamKey), puntsResponseSchema, {
+    method: "PUT",
+    body: { statIds },
+  });
 
 /** `DELETE /api/me` */
 export const deleteAccount = () => apiRequest("/api/me", removalSchema, { method: "DELETE" });

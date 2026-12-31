@@ -19,6 +19,7 @@ import type { TeamTable } from "../../shared/domain";
 import { YahooLeagueResources } from "../../server/fantasy/league-resources";
 import { HttpBasketballMonsterSource } from "../../server/fantasy/basketball-monster/http-basketball-monster-source";
 import { YahooDailyStatsSource } from "../../server/fantasy/yahoo-daily-stats-source";
+import { FixtureDailyStatsSource } from "../../server/fantasy/fixture/fixture-daily-stats-source";
 import { DailyStatsRequests } from "../../server/fantasy/yahoo/daily-stats-requests";
 import type {
   OwnerScopedStorage,
@@ -31,6 +32,7 @@ import {
   buildTestConfig,
   buildTestDependencies,
   openedRequest,
+  signedInSupabaseClient,
   silentLogger,
 } from "./dependencies";
 
@@ -118,6 +120,8 @@ function agentClientWith(
 
 /** Options for one test app. */
 export interface AgentAppOptions {
+  /** Reads daily stats from the made-up fixture league instead of the recordings, whose few games rank nobody. */
+  readonly fixtureDailyStats?: boolean;
   readonly leagues?: readonly string[];
   /** The stored Yahoo refresh token; "revoked" makes the stand-in refuse a refresh. */
   readonly refreshToken?: string;
@@ -199,6 +203,8 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
     clock,
     logger: options.logger ?? silentLogger,
     createAgentSupabaseClient: () => agentClient,
+    // The same user in a browser, so a test can compare a screen's endpoint with a tool.
+    createSupabaseClient: () => signedInSupabaseClient,
     createOwnerStorage: () => storage as unknown as OwnerScopedStorage,
     createYahooClient: (userId, owner, onRequest) =>
       YahooApiClient.create(
@@ -217,7 +223,9 @@ export function buildAgentApp(standIn: StandIn, options: AgentAppOptions = {}) {
       return options.names ? renamed(source, options.names) : source;
     },
     createDailyStatsSource: ({ yahooClient, logger }) =>
-      new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
+      options.fixtureDailyStats
+        ? new FixtureDailyStatsSource(clock)
+        : new YahooDailyStatsSource(new DailyStatsRequests(yahooClient, logger, clock)),
     basketballMonster: projectionsWiring(options, clock),
     agentProjectionCheck: options.projectionCheck ?? null,
     ...(options.projectionHistory ? { createProjectionHistory: options.projectionHistory } : {}),

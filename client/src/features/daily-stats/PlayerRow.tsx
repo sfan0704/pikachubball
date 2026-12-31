@@ -123,7 +123,7 @@ function CardFacts({ row, schedule, today }: Pick<PlayerRowProps, "row" | "sched
           </span>
         )}
         <span data-testid="rostered">
-          <b className="font-semibold">{rosteredText(row.rostered)}</b>
+          <b className="font-semibold">{rosteredText(row.rostered.percent)}</b>
           {/* From md the column header says "Rostered". */}
           <span className="md:sr-only"> rostered</span>{" "}
           <span

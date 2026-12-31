@@ -227,6 +227,35 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
     }
   }
 
+  async getPunts(leagueKey: string, teamKey: string): Promise<readonly string[] | null> {
+    const { data, error } = await this.client
+      .from("user_punts")
+      .select("stat_ids")
+      .eq("owner_id", this.ownerId)
+      .eq("league_key", leagueKey)
+      .eq("team_key", teamKey)
+      .maybeSingle();
+    if (error) {
+      throw storageFailure("punts read", error);
+    }
+    return data === null ? null : z.array(z.string()).parse(data.stat_ids);
+  }
+
+  async savePunts(leagueKey: string, teamKey: string, statIds: readonly string[]): Promise<void> {
+    const { error } = await this.client.from("user_punts").upsert(
+      {
+        owner_id: this.ownerId,
+        league_key: leagueKey,
+        team_key: teamKey,
+        stat_ids: statIds,
+      },
+      { onConflict: "owner_id,league_key,team_key" }
+    );
+    if (error) {
+      throw storageFailure("punts save", error);
+    }
+  }
+
   async listUserLeagues(): Promise<UserLeague[]> {
     const { data, error } = await this.client
       .from("user_leagues")

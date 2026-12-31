@@ -26,6 +26,9 @@ const PlayersScreen = lazy(() =>
 const LeagueBoard = lazy(() =>
   import("@/features/daily-stats/LeagueBoard").then((m) => ({ default: m.LeagueBoard }))
 );
+const AnalyticsScreen = lazy(() =>
+  import("@/features/report/AnalyticsScreen").then((m) => ({ default: m.AnalyticsScreen }))
+);
 
 interface LeagueViewProps {
   selection: Selection;
@@ -102,7 +105,7 @@ function LeagueScreen({ selection, onSelect, onPickLeague, query, myTeamKey }: L
 }
 
 /**
- * The header's period for Matchup and Players: the week shown, as "Week 3 ·
+ * The header's period for Matchup, Players and Analytics: the week shown, as "Week 3 ·
  * Nov 2–8". A Matchup day shows the week holding that day.
  */
 function WeekContext({ selection }: { selection: Selection }) {
@@ -117,7 +120,7 @@ function WeekContext({ selection }: { selection: Selection }) {
   return week ? <ShellSlot name="context">{weekLabel(week)}</ShellSlot> : null;
 }
 
-/** The chosen screen: Matchup, Players or League. */
+/** The chosen screen: Matchup, Players, League or Analytics. */
 function ScreenBody(props: LeagueScreenProps) {
   const { selection, onPickLeague } = props;
   if (selection.screen === "matchup") {
@@ -133,6 +136,19 @@ function ScreenBody(props: LeagueScreenProps) {
       <Loading>
         <WeekContext selection={selection} />
         <PlayersScreen leagueKey={selection.leagueKey} onPickLeague={onPickLeague} />
+      </Loading>
+    );
+  }
+  if (selection.screen === "analytics") {
+    return (
+      <Loading>
+        <WeekContext selection={selection} />
+        {/* A new league or team starts afresh: its own punts, and no last report while it loads. */}
+        <AnalyticsScreen
+          key={`${selection.leagueKey}/${selection.teamKey}`}
+          selection={selection}
+          onPickLeague={onPickLeague}
+        />
       </Loading>
     );
   }

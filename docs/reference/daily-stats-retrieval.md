@@ -29,8 +29,8 @@ Inputs: the Linear page "Daily stats data reference (source of truth)" (final fo
 | D8 | Draft results | `/league/{L}/draftresults` (an auction is told by its picks carrying a cost; snake picks have none). The agent tool `get_draft_results` adds the drafted players' names with `/league/{L}/players;player_keys={P1..P25}` (FAN-184) | 1; for names, 1 more per 25 drafted players | League popover draft label; `get_draft_results` | Settled |
 | D9 | Current roster for a team | Served by D2 for today, which the popover reads (FAN-106), so it is not a separate call | 1 | League popover roster | Today's D2 class |
 | D10 | Scoring weeks | `/game/{G}/game_weeks` | 1 | Week picker, games this week, League period names ("Week 3 · Nov 2–8") | Settled |
-| D11 | Fouls and starts: each player's personal fouls, whether they fouled out and whether they started, on a date | `/players;player_keys={P1..P25}/stats;type=date;date={D}` (game context, no `/league` prefix) | 1 per 25 players per date | Agent tool `get_daily_report` (FAN-221); no screen reads it yet | None yet: the browser never reads it |
-| D12 | Rostered % of listed players: the share of all Yahoo leagues that roster each one; no number for under 1% | `/league/{L}/players;player_keys={P1..P25}/percent_owned` (recorded 2026-11-08, FAN-95) | 1 per 25 players | Agent tool `get_daily_report`, `actions` section (FAN-242); no screen reads it | None yet: the browser never reads it |
+| D11 | Fouls and starts: each player's personal fouls, whether they fouled out and whether they started, on a date | `/players;player_keys={P1..P25}/stats;type=date;date={D}` (game context, no `/league` prefix) | 1 per 25 players per date | `get_daily_report` (FAN-221) and the Analytics screen (FAN-229), both on the server | None: the browser gets it only inside a report section |
+| D12 | Rostered % of listed players: the share of all Yahoo leagues that roster each one; no number for under 1% | `/league/{L}/players;player_keys={P1..P25}/percent_owned` (recorded 2026-11-08, FAN-95) | 1 per 25 players | Agent tool `get_daily_report`, `actions` section (FAN-242); the Analytics screen's endpoint reads it with the section but doesn't show it | None: the browser never gets it |
 
 **D11, fouls and starts (FAN-220).** The game-context call sends every NBA stat, whatever the league scores, so it carries personal fouls (stat 21), fouled out (22) and games started (1), which the league's game log (D3) leaves out. It gives a day's totals, not when each foul came. A role change also needs the start in each player's previous game, so it costs one more call per 25 players for each earlier date involved.
 
@@ -49,7 +49,7 @@ Freshness is managed in one place: a policy in `shared/domain` that the browser 
 | Class | Fresh for | Polls | Datasets |
 |---|---|---|---|
 | Live | 2 minutes | Every 2 minutes, only while a shown game is live and the tab is visible | D1 current week and season to date, D2 today, D3 |
-| Recent | 10 minutes | No | D2 yesterday, the day before and future dates (lineups can still change), D5, D7 |
+| Recent | 10 minutes | No | D2 yesterday, the day before and future dates (lineups can still change), D5, D7, and each section of the daily report |
 | Daily | 6 hours | No | D4, D6 |
 | Settled | The whole visit | No | D1 past weeks, D2 older days, D8, D10 |
 

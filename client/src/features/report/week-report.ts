@@ -1,0 +1,41 @@
+/** What the page reads from the week's report. */
+import type { ActionsReport, Pickup, ReadyReport } from "@shared/api/daily-report";
+import { weekdayOf } from "@/features/daily-stats/players-model";
+
+/** The actions report once there is one. */
+export type WeekReport = ReadyReport<ActionsReport>;
+
+/** Whether nobody could be ranked for the week because the open slots aren't known. */
+export function slotsUnknown({ openLineupSlots }: WeekReport): boolean {
+  return openLineupSlots.days === null;
+}
+
+/** One day of a player's week: a game that fits an open slot, the day they clear waivers, or neither. */
+export interface PlayerDay {
+  readonly date: string;
+  readonly kind: "fits" | "clears" | "none";
+}
+
+/** A player's days left this week. */
+export function playerDays(
+  { owner, openSlotGames }: Pickup,
+  dates: readonly string[]
+): PlayerDay[] {
+  return dates.map((date) => {
+    if (owner.kind === "waivers" && owner.clearsOn === date) {
+      return { date, kind: "clears" };
+    }
+    return { date, kind: openSlotGames?.dates.includes(date) ? "fits" : "none" };
+  });
+}
+
+/** The days in words: "Fits an open slot Wed, Fri. Clears waivers Thu." */
+export function playerDaysText({ owner, openSlotGames }: Pickup): string {
+  const fits = (openSlotGames?.dates ?? []).map(weekdayOf);
+  return [
+    fits.length > 0 ? `Fits an open slot ${fits.join(", ")}.` : null,
+    owner.kind === "waivers" ? `Clears waivers ${weekdayOf(owner.clearsOn)}.` : null,
+  ]
+    .filter((sentence) => sentence !== null)
+    .join(" ");
+}

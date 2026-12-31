@@ -9,9 +9,11 @@ import {
   addUsage,
   reportLast14,
   totalsFromGames,
+  type LoggedGame,
   type PeriodTotals,
 } from "../../../shared/domain";
 import {
+  getGameLogs,
   getRosteredGameLogs,
   getRosteredPercents,
   getSchedule,
@@ -32,17 +34,14 @@ export interface PlayerPeriods {
   readonly fetchedAt: readonly string[];
 }
 
+/** Players' game logs as Yahoo sent them, by player key. */
+export type PlayerLogs = ReadonlyMap<string, readonly LoggedGame[]>;
+
 /** The league, and the report's day: form ends on it, as in the player sections. */
 export interface ReadScope {
   readonly leagueKey: string;
   readonly reportDate: string;
 }
-
-/** The totals to ask for: periods end the day before `today`, so on the report's day. */
-const periodTo = (period: "season" | "last14", reportDate: string) => ({
-  period,
-  today: addDays(reportDate, 1),
-});
 
 /** The listed players' season totals; empty without asking Yahoo when nobody is listed. */
 async function seasonTotals(
@@ -56,17 +55,24 @@ async function seasonTotals(
   const read = await readPeriodTotals(
     access,
     leagueKey,
-    periodTo("season", reportDate),
+    // Periods end the day before `today`, so on the report's day.
+    { period: "season", today: addDays(reportDate, 1) },
     playerKeys
   );
   return { byPlayer: read.byPlayer, fetchedAt: [read.fetchedAt] };
 }
 
+const logsByPlayer = ({
+  players,
+}: {
+  readonly players: readonly { playerKey: string; games: readonly LoggedGame[] }[];
+}): PlayerLogs => new Map(players.map(({ playerKey, games }) => [playerKey, games]));
+
 /** Every rostered player's totals, and whether every rostered player was read. */
 export async function readRostered(
   access: DailyStatsAccess,
   scope: ReadScope
-): Promise<PlayerPeriods & { readonly complete: boolean }> {
+): Promise<PlayerPeriods & { readonly complete: boolean; readonly logs: PlayerLogs }> {
   const logs = await getRosteredGameLogs(access, scope.leagueKey);
   const season = await seasonTotals(
     access,
@@ -76,6 +82,7 @@ export async function readRostered(
   const dates = reportLast14(scope.reportDate);
   return {
     complete: logs.complete,
+    logs: logsByPlayer(logs),
     season: season.byPlayer,
     last14: new Map(logs.players.map((log) => [log.playerKey, totalsFromGames(log.games, dates)])),
     fetchedAt: [logs.fetchedAt, ...season.fetchedAt],
@@ -86,7 +93,7 @@ export async function readRostered(
 export async function readAvailable(
   access: DailyStatsAccess,
   scope: ReadScope
-): Promise<{ pool: PoolRead; periods: PlayerPeriods }> {
+): Promise<{ pool: PoolRead; periods: PlayerPeriods; logs: PlayerLogs }> {
   const pool = await readPool(
     access,
     scope.leagueKey,
@@ -101,17 +108,19 @@ export async function readAvailable(
   const played = [...season.byPlayer].filter(([, totals]) => totals.gamesPlayed > 0);
   const last14 = new Map([...season.byPlayer].filter(([, totals]) => totals.gamesPlayed === 0));
   const fetchedAt = [...pool.fetchedAt, ...season.fetchedAt];
+  let logs: PlayerLogs = new Map();
   if (played.length > 0) {
-    const recent = await readPeriodTotals(
+    const recent = await getGameLogs(
       access,
       scope.leagueKey,
-      periodTo("last14", scope.reportDate),
       played.map(([playerKey]) => playerKey)
     );
-    recent.byPlayer.forEach((totals, playerKey) => last14.set(playerKey, totals));
+    logs = logsByPlayer(recent);
+    const dates = reportLast14(scope.reportDate);
+    logs.forEach((games, playerKey) => last14.set(playerKey, totalsFromGames(games, dates)));
     fetchedAt.push(recent.fetchedAt);
   }
-  return { pool, periods: { season: season.byPlayer, last14, fetchedAt } };
+  return { pool, periods: { season: season.byPlayer, last14, fetchedAt }, logs };
 }
 
 /** Both teams' week, and the rostered % of the players on the user's team today. */
@@ -135,6 +144,19 @@ async function readWeek(
   };
 }
 
+/** The NBA teams with a game today in a state that `matches`. */
+function teamsToday(
+  { teams }: Awaited<ReturnType<typeof getSchedule>>,
+  today: string,
+  matches: (kind: string) => boolean
+): ReadonlySet<string> {
+  return new Set(
+    teams
+      .filter(({ games }) => games.some(({ date, state }) => date === today && matches(state.kind)))
+      .map(({ nbaTeam }) => nbaTeam)
+  );
+}
+
 /** Everything the actions section reads, for the user's team and this week's opponent (when there is one). */
 export async function readActions(
   { storage, leagues, dailyStats, today: todayOf }: ToolContext,
@@ -154,20 +176,16 @@ export async function readActions(
   ]);
   return {
     today,
+    reportDate: scope.reportDate,
     rules,
     week: teams.week,
     rosteredPercents: teams.rosteredPercents,
     rostered,
     available,
     schedules: schedules.byTeam,
-    /** The NBA teams whose game today has begun. */
-    begun: new Set(
-      schedule.teams
-        .filter(({ games }) =>
-          games.some(({ date, state }) => date === today && state.kind !== "scheduled")
-        )
-        .map(({ nbaTeam }) => nbaTeam)
-    ),
+    /** The NBA teams whose game today has begun, and those still playing it. */
+    begun: teamsToday(schedule, today, (kind) => kind !== "scheduled"),
+    live: teamsToday(schedule, today, (kind) => kind === "live"),
     fetchedAt: [
       rules.fetchedAt,
       schedule.fetchedAt,

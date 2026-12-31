@@ -95,6 +95,10 @@ test("on a phone every screen starts with full-width rows", { tag: "@phone" }, a
   await ready(page);
   await expectRow([page.getByLabel("Period")], await expectInfo(page, area));
   await expectRow([page.getByTestId("league-view-bar")], nextRow(area));
+
+  await openScreen(page, "Analytics");
+  await ready(page);
+  await expectRow([page.getByTestId("analytics-views")], await expectInfo(page, area));
 });
 
 test(
@@ -128,6 +132,10 @@ test(
     await openScreen(page, "League");
     await ready(page);
     await expectRow([page.getByLabel("Period")], await expectInfo(page, area));
+
+    await openScreen(page, "Analytics");
+    await ready(page);
+    await expectRow([page.getByTestId("analytics-views")], await expectInfo(page, area));
   }
 );
 

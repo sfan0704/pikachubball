@@ -1,6 +1,6 @@
-import { useRef } from "react";
 import type { DailyPlayer } from "@shared/api/daily-stats-values";
-import { Sheet, SheetContent, type SheetSide } from "@/components/ui/sheet";
+import type { SheetSide } from "@/components/ui/sheet";
+import { DetailSheet } from "./DetailSheet";
 import { PlayerDetails } from "./PlayerDetails";
 
 interface PlayerDetailSheetProps {
@@ -24,33 +24,16 @@ export function PlayerDetailSheet({
   onClose,
   onPickLeague,
 }: PlayerDetailSheetProps) {
-  // Radix returns focus only to a Dialog.Trigger; the rows open the sheet themselves.
-  const opener = useRef<Element | null>(null);
-  // Opened by the screen, so the sheet only ever asks to close.
   return (
-    <Sheet open={player !== null} onOpenChange={onClose}>
+    <DetailSheet open={player !== null} side={side} testId="player-detail" onClose={onClose}>
       {player !== null && (
-        <SheetContent
-          data-testid="player-detail"
-          side={side}
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (opener.current instanceof HTMLElement) {
-              opener.current.focus();
-            }
-          }}
-        >
-          <PlayerDetails
-            leagueKey={leagueKey}
-            player={player}
-            viewDate={viewDate}
-            onPickLeague={onPickLeague}
-          />
-        </SheetContent>
+        <PlayerDetails
+          leagueKey={leagueKey}
+          player={player}
+          viewDate={viewDate}
+          onPickLeague={onPickLeague}
+        />
       )}
-    </Sheet>
+    </DetailSheet>
   );
 }

@@ -338,6 +338,23 @@ describe("preferences and stored leagues through the Data API", () => {
     });
   });
 
+  it("saves, changes and reads only the owner's punts, and keeps them when leagues refresh", async () => {
+    const { leagueKey, teamKey } = leagueA;
+    await ownerA.storage.replaceUserLeagues([
+      { ...leagueA, name: "A", season: 2025, status: "active" },
+    ]);
+    await expect(ownerA.storage.getPunts(leagueKey, teamKey)).resolves.toBeNull();
+    await ownerA.storage.savePunts(leagueKey, teamKey, ["5", "19"]);
+    await expect(ownerA.storage.getPunts(leagueKey, teamKey)).resolves.toEqual(["5", "19"]);
+    await ownerA.storage.replaceUserLeagues([
+      { ...leagueA, name: "A", season: 2025, status: "active" },
+    ]);
+    await ownerA.storage.savePunts(leagueKey, teamKey, []);
+    await expect(ownerA.storage.getPunts(leagueKey, teamKey)).resolves.toEqual([]);
+    await expect(ownerB.storage.getPunts(leagueKey, teamKey)).resolves.toBeNull();
+    await expect(ownerB.storage.savePunts(leagueKey, teamKey, ["5"])).rejects.toThrow("42501");
+  });
+
   it("replaces and lists the owner's leagues, newest season first, and answers ownership", async () => {
     await ownerA.storage.replaceUserLeagues([
       { ...leagueA, name: "Old", season: 2024, status: "finished" },

@@ -12,6 +12,7 @@ import {
 
 /** Yahoo's NBA stat ids by a readable name, for building lines and totals in tests. */
 export const STAT = {
+  min: "2",
   fga: "3",
   fgm: "4",
   fgPct: "5",

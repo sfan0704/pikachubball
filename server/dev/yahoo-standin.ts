@@ -93,7 +93,8 @@ class StandIn {
   private scenario: Scenario = "ok";
   private remaining: number | null = null;
   private tokenCounter = 0;
-  private validToken: string | null = null;
+  /** Refreshed tokens. Each stays valid, so two requests that refresh at once both succeed. */
+  private readonly validTokens = new Set<string>();
   private requests: string[] = [];
 
   constructor(fixturesDir: string) {
@@ -125,7 +126,7 @@ class StandIn {
   private failure(req: IncomingMessage): Scenario | null {
     if (this.scenario === "unauthorized") {
       const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
-      return this.validToken !== null && token === this.validToken ? null : "unauthorized";
+      return this.validTokens.has(token) ? null : "unauthorized";
     }
     if (this.scenario === "ok") {
       return null;
@@ -163,9 +164,10 @@ class StandIn {
       return send(res, 400, { error: "invalid_grant" });
     }
     this.tokenCounter += 1;
-    this.validToken = `standin-access-${this.tokenCounter}`;
+    const accessToken = `standin-access-${this.tokenCounter}`;
+    this.validTokens.add(accessToken);
     send(res, 200, {
-      access_token: this.validToken,
+      access_token: accessToken,
       refresh_token: `standin-refresh-${this.tokenCounter}`,
       expires_in: 3600,
       token_type: "bearer",
@@ -192,7 +194,7 @@ class StandIn {
     this.fixtures = leagueFixtures(league, this.standard, this.tenCategorySeason);
     this.scenario = scenario;
     this.remaining = typeof body.times === "number" ? body.times : null;
-    this.validToken = null;
+    this.validTokens.clear();
     this.requests = [];
     send(res, 200, { scenario, league });
   }

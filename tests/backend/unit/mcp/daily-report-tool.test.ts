@@ -6,6 +6,8 @@ import {
   REPORT_WRITING_RULES,
   WRITING_RULES_POINTER,
 } from "../../../../server/mcp/report-writing-rules";
+import { readDailyReport } from "../../../../server/mcp/daily-report";
+import { myPlayersSection } from "../../../../server/mcp/tools/report-players";
 import { getDailyReportTool } from "../../../../server/mcp/tools/get-daily-report";
 import {
   measured,
@@ -393,5 +395,30 @@ describe("get_daily_report without a report", () => {
   it("says when no NBA day has finished", async () => {
     const { context } = contextWith({ logs: { ...LOGS, [P(1)]: [] } });
     expect(await report(context)).toMatchObject({ status: "no-finished-games" });
+  });
+});
+
+describe("the day a report covers, as the Analytics screen says it", () => {
+  const yesterday = async (games: ReturnType<typeof game>[]) => {
+    const { context } = contextWith({ logs: { ...LOGS, [P(1)]: games } });
+    const read = await readDailyReport(context, {
+      leagueKey: LEAGUE,
+      teamKey: T(2),
+      punts: () => [],
+      read: myPlayersSection,
+      forScreen: false,
+    });
+    return read.status === "ready" ? [read.reportDate, read.yesterday] : [read.status];
+  };
+  const unfinished = { ...tonight, date: DATE } as unknown as ReturnType<typeof game>;
+
+  it("is yesterday once its games are final", async () => {
+    expect(await yesterday([game(DATE, 30)])).toEqual([DATE, "reported"]);
+  });
+
+  it("is an earlier day when yesterday had no games, or has one still open", async () => {
+    const earlier = game("2026-12-27", 30);
+    expect(await yesterday([earlier])).toEqual(["2026-12-27", "no-games"]);
+    expect(await yesterday([unfinished, earlier])).toEqual(["2026-12-27", "not-finished"]);
   });
 });

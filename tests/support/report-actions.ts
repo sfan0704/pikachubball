@@ -200,6 +200,7 @@ export function requestOf(league: TestLeague, punts: readonly string[] = []): Re
     table: tableOf(league),
     reportDate: "2026-11-10",
     seasonStart: "2026-10-20",
+    forScreen: false,
   };
 }
 

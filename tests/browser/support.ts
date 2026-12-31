@@ -88,7 +88,7 @@ function standIn(): string {
 }
 
 /** The daily-stats screens, as the screen navigation names them. */
-export type ScreenName = "Matchup" | "Players" | "League";
+export type ScreenName = "Matchup" | "Players" | "League" | "Analytics";
 
 /** Opens a screen from the screen navigation. */
 export async function openScreen(page: Page, screen: ScreenName): Promise<void> {
