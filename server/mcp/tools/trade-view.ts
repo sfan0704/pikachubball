@@ -1,5 +1,5 @@
 /**
- * How the trade section writes its answer (FAN-238): the trade maths' results
+ * How `evaluate_trade` writes its answer (FAN-238): the trade maths' results
  * with names, each traded player's numbers, and what the trade does to each
  * roster's size. The numbers come from shared/domain/trade-evaluation.ts.
  */
@@ -25,7 +25,7 @@ import { categoryValues, knownSetting } from "../tool-values";
 import type { AskedTrade } from "../trade-inputs";
 import { isReserve, type RosterEntry } from "./report-actions-lineup";
 import { comparedRoster, scalesOf } from "./report-actions-pickups";
-import type { TradeRead } from "./report-trade-reads";
+import type { TradeRead } from "./trade-reads";
 
 /** The two teams of the trade, as results name them. */
 type Side = "mine" | "theirs";

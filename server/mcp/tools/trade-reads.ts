@@ -1,5 +1,5 @@
 /**
- * What the report's trade section reads (FAN-238): the season table and rules,
+ * What `evaluate_trade` reads (FAN-238): the season table and rules,
  * both teams' rosters today, and the same player totals and pool of available
  * players as the actions section. The trade is checked against the rosters
  * before the larger reads, so a wrong player is refused quickly.
@@ -49,7 +49,7 @@ function daysPlayed({ seasonStart, reportDate }: ReportRequest): number {
   return datesFrom(seasonStart, reportDate).length;
 }
 
-/** Everything the trade section reads; the trade is refused when a player isn't on the named team. */
+/** Everything `evaluate_trade` reads; the trade is refused when a player isn't on the named team. */
 export async function readTrade(
   { storage, leagues, dailyStats, today: todayOf }: ToolContext,
   request: ReportRequest,
@@ -93,5 +93,5 @@ export async function readTrade(
   };
 }
 
-/** Everything the trade section reads. */
+/** Everything `evaluate_trade` reads. */
 export type TradeRead = Awaited<ReturnType<typeof readTrade>>;

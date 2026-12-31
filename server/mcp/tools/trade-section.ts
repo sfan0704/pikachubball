@@ -1,5 +1,5 @@
 /**
- * The report's trade section (FAN-238): what a proposed trade changes in every
+ * The numbers behind `evaluate_trade` (FAN-238): what a proposed trade changes in every
  * category for both teams. It checks the trade, reads the teams and players,
  * runs the trade maths and returns the numbers; it never says what to do.
  */
@@ -10,11 +10,13 @@ import {
   type TeamStatTotals,
   type TradePeriod,
 } from "../../../shared/domain";
+import type { ToolContext } from "../agent-tool";
 import { puntedCategories, puntsOut } from "../punted-categories";
-import type { ReportSection } from "../report-section";
+import type { ReportRequest, ReportSection, SectionResult } from "../report-section";
+import type { AskedTrade } from "../trade-inputs";
 import type { RosterEntry } from "./report-actions-lineup";
 import type { PlayerPeriods } from "./report-actions-reads";
-import { readTrade, type TradeRead } from "./report-trade-reads";
+import { readTrade, type TradeRead } from "./trade-reads";
 import {
   comparisonOut,
   deadlineOut,
@@ -23,7 +25,7 @@ import {
   poolOut,
   rosterSpotsOut,
   type TradeView,
-} from "./report-trade-view";
+} from "./trade-view";
 
 /** The available players with no injury tag today: the only ones who can stand in as a streamer. */
 function healthyKeys({ available }: TradeRead): Set<string> {
@@ -79,12 +81,13 @@ function dataOf(read: TradeRead) {
   };
 }
 
-/** `trade`: both teams' change in every category, the traded players, and what the numbers leave out. */
-export const tradeSection: ReportSection = async (request, context) => {
-  const { leagueKey, teamKey, punts, table, trade } = request;
-  if (trade === null) {
-    throw new Error("The trade section runs only with a checked trade");
-  }
+/** Both teams' change in every category, the traded players, and what the numbers leave out. */
+async function tradeNumbers(
+  trade: AskedTrade,
+  request: ReportRequest,
+  context: ToolContext
+): Promise<SectionResult> {
+  const { leagueKey, teamKey, punts, table } = request;
   const { categories } = table.settings;
   const theirPunts = puntedCategories(trade.theirPunts ?? "none", categories);
   const read = await readTrade(context, request, trade);
@@ -125,4 +128,10 @@ export const tradeSection: ReportSection = async (request, context) => {
       pool: poolOut(view, leagueKey),
     },
   };
-};
+}
+
+/** The section that evaluates this trade. */
+export const tradeSection =
+  (trade: AskedTrade): ReportSection =>
+  (request, context) =>
+    tradeNumbers(trade, request, context);
