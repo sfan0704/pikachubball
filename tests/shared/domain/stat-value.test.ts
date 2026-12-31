@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   appearance,
   isLive,
+  lineOf,
   lineWithGame,
   measured,
   missing,
@@ -128,29 +129,40 @@ describe("sumLines", () => {
 describe("lineWithGame", () => {
   const tipOff = "2026-11-08T00:00:00.000Z";
   const noGame = missingLine("noGame");
+  const satOut = missingLine("didNotPlay");
+  const ahead = missingLine("notYetPlayed");
+  const scheduled = { state: { kind: "scheduled", tipOff }, line: ahead } as const;
+  const live = {
+    state: { kind: "live", tipOff, progress: { kind: "text", text: "Halftime" } },
+    line: ahead,
+  } as const;
+  const final = { kind: "final", tipOff, result: "W", ownScore: 1, opponentScore: 0 } as const;
 
   it("reads a no-game line as not yet played when the game is scheduled or live", () => {
-    expect(lineWithGame(noGame, { kind: "scheduled", tipOff })).toEqual(
-      missingLine("notYetPlayed")
-    );
-    const progress = { kind: "text", text: "Halftime" } as const;
-    expect(lineWithGame(noGame, { kind: "live", tipOff, progress })).toEqual(
-      missingLine("notYetPlayed")
-    );
+    expect(lineWithGame(noGame, scheduled)).toEqual(ahead);
+    expect(lineWithGame(noGame, live)).toEqual(ahead);
   });
 
   it("keeps the line when there is no game, the game is over, or the game is unknown", () => {
-    const final = { kind: "final", tipOff, result: "W", ownScore: 1, opponentScore: 0 } as const;
-    for (const game of [null, undefined, { kind: "noGame" } as const, final]) {
+    for (const game of [null, undefined, { state: final, line: satOut }]) {
       expect(lineWithGame(noGame, game)).toBe(noGame);
+      expect(lineWithGame(satOut, game)).toBe(satOut);
     }
   });
 
+  it("takes the game log's line when date stats read a short appearance as sat out", () => {
+    const short = lineOf({ "2": measured(2), [STAT.pts]: measured(0) });
+    expect(lineWithGame(satOut, { state: final, line: short })).toBe(short);
+    expect(lineWithGame(satOut, { ...live, line: short })).toBe(short);
+  });
+
   it("never touches a line with a measured value or another missing kind", () => {
-    const scheduled = { kind: "scheduled", tipOff } as const;
     const played = buildStatLine();
-    expect(lineWithGame(played, scheduled)).toBe(played);
+    const other = { state: final, line: buildStatLine({ pts: 1 }) };
     const unavailable = missingLine("unavailable");
-    expect(lineWithGame(unavailable, scheduled)).toBe(unavailable);
+    for (const game of [scheduled, other]) {
+      expect(lineWithGame(played, game)).toBe(played);
+      expect(lineWithGame(unavailable, game)).toBe(unavailable);
+    }
   });
 });

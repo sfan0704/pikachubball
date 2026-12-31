@@ -63,7 +63,7 @@ function averageOf(
 
 /**
  * A team's roster on a date joined with its game logs and season averages, in
- * roster order. A no-game line whose game is still to come reads as not yet played.
+ * roster order. Each line is read with the player's game (`lineWithGame`).
  */
 export function playerCards(
   day: TeamDayResponse,
@@ -77,7 +77,7 @@ export function playerCards(
       player,
       slot,
       isStartingSlot,
-      line: lineWithGame(line, game?.state),
+      line: lineWithGame(line, game),
       game,
       average: averageOf(season, player.playerKey, categories),
     };

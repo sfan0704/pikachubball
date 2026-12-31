@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { lineOf, liveSignal, measured, missingLine } from "../../../../shared/domain";
+import {
+  appearance,
+  lineOf,
+  liveSignal,
+  measured,
+  minutesTrendCheck,
+  missingLine,
+} from "../../../../shared/domain";
 import { YahooDailyStatsSource } from "../../../../server/fantasy/yahoo-daily-stats-source";
 import { DailyStatsRequests } from "../../../../server/fantasy/yahoo/daily-stats-requests";
 import {
@@ -243,6 +250,68 @@ describe("Yahoo game-log status texts", () => {
     expect(() => parseGameLogPlayers(body)).toThrow(
       expect.objectContaining({ code: "YAHOO_UNAVAILABLE" })
     );
+  });
+});
+
+/** Makes an entry a close final with these minutes, and no other stats when `points` is null. */
+function setFinal(entry: RecordedEntry, minutes: string, points: number | null): void {
+  setStatus(entry, "W, 110-105", 0);
+  const stats = entry.game_log_stats.stats as {
+    stat: { stat_id: string | number; value: string };
+  }[];
+  for (const { stat } of stats) {
+    const id = String(stat.stat_id);
+    const zero = id.startsWith("9") ? "0/0" : "0";
+    stat.value = id === "2" ? minutes : id === "12" ? String(points ?? 0) : zero;
+  }
+}
+
+describe("a short appearance with no stats", () => {
+  /** The first recorded player's first games, oldest first, with these minutes and points. */
+  function logOf(games: readonly { minutes: string; points: number | null }[]) {
+    const { body, players } = recordedBody();
+    const recorded = players["0"] as RecordedPlayer;
+    const entries = entriesOf(recorded)
+      .sort((a, b) => String(a.game_log_stats.date).localeCompare(String(b.game_log_stats.date)))
+      .slice(0, games.length);
+    expect(entries).toHaveLength(games.length);
+    (
+      recorded.player[1].game_log[1] as { game_log_stats_collection: RecordedEntry[] }
+    ).game_log_stats_collection = entries;
+    entries.forEach((entry, index) => setFinal(entry, games[index].minutes, games[index].points));
+    return parseGameLogPlayers(body)[0].games;
+  }
+
+  it("is a played game of zeros, and a game without minutes is still sat out", () => {
+    const [short, satOut] = logOf([
+      { minutes: "2", points: null },
+      { minutes: "0", points: null },
+    ]);
+
+    expect(short.minutes).toEqual(measured(2));
+    expect(appearance(short.line)).toBe("played");
+    expect(short.line.stats).toMatchObject({
+      "2": measured(2),
+      "3": measured(0),
+      "12": measured(0),
+    });
+    expect(satOut).toMatchObject({
+      minutes: { kind: "didNotPlay" },
+      line: missingLine("didNotPlay"),
+    });
+  });
+
+  it("counts in the report's minutes trend, so steady short minutes aren't a fall", () => {
+    const log = logOf([
+      ...Array.from({ length: 3 }, () => ({ minutes: "18", points: 6 })),
+      ...Array.from({ length: 4 }, () => ({ minutes: "2", points: null })),
+      ...Array.from({ length: 3 }, () => ({ minutes: "4", points: 2 })),
+    ]);
+
+    expect(minutesTrendCheck(log, "2026-12-31")).toEqual({
+      result: "no",
+      numbers: { direction: null, recentMinutes: [4, 4, 4], earlierMedian: 2, earlierGames: 7 },
+    });
   });
 });
 
