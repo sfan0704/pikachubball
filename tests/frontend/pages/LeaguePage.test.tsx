@@ -16,6 +16,7 @@ import LeaguePage from "../../../client/src/pages/LeaguePage";
 import type { DailyStatsSource } from "../../../server/fantasy/daily-stats-source";
 import { FixtureDailyStatsSource } from "../../../server/fantasy/fixture/fixture-daily-stats-source";
 import { fixedClock } from "../../support/clock";
+import { buildActionsReport, buildPlayersReport } from "../../support/daily-report";
 import { jsonResponse } from "../../support/fetch";
 import { resizeTo, START_WIDTH } from "../../support/viewport";
 
@@ -63,6 +64,9 @@ async function dailyStatsAnswer(url: string): Promise<Response | null> {
   const day = /\/teams\/([^/]+)\/days\/([\d-]+)$/.exec(url);
   if (day) {
     return stamp(await fixtureSource.getTeamDay(LEAGUE_KEY, decodeURIComponent(day[1]), day[2]));
+  }
+  if (url.includes("/report/")) {
+    return jsonResponse(url.includes("actions") ? buildActionsReport() : buildPlayersReport());
   }
   if (url.endsWith("/weeks")) return stamp(await fixtureSource.getWeeks(LEAGUE_KEY));
   if (url.includes("/players?")) {
@@ -176,6 +180,24 @@ describe("LeaguePage", () => {
     expect(location.history?.at(-1)).toBe(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/season`);
     expect(screen.getByLabelText("Period")).toHaveValue("season");
   });
+
+  it("opens Report on this week, and a weighed player on My players from a desktop", async () => {
+    resizeTo(1280);
+    startBackend({ dailyStats: true });
+    const location = renderPage("/");
+    const nav = await screen.findByRole("navigation", { name: "Screens" });
+    const report = `/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/report`;
+
+    await userEvent.click(within(nav).getByRole("link", { name: "Report" }));
+    expect(await screen.findByRole("region", { name: "Pickups" })).toBeInTheDocument();
+    expect(location.history?.at(-1)).toBe(report);
+    expect(await screen.findByTestId("header-context")).toHaveTextContent(/^Week \d+ · /);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Blake Knoll" }));
+    expect(await screen.findByTestId("report-panel")).toHaveTextContent("Blake Knoll");
+    expect(location.history?.at(-1)).toBe(`${report}/players`);
+  });
+
   it("shows a deep link: the header with league, period and freshness, the period row and the rankings", async () => {
     startBackend();
     renderPage(`/leagues/${LEAGUE_KEY}/teams/${MY_TEAM}/season`);
