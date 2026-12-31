@@ -23,7 +23,15 @@ const SHOOTING = { points: "12", fieldGoalAttempts: "3", freeThrowAttempts: "6" 
  * The categories that shooting well raises: made shots and points (4, 7, 10,
  * 12) and the three percentages (5, 8, 11).
  */
-export const SCORING_STAT_IDS: ReadonlySet<string> = new Set(["4", "5", "7", "8", "10", "11", "12"]);
+export const SCORING_STAT_IDS: ReadonlySet<string> = new Set([
+  "4",
+  "5",
+  "7",
+  "8",
+  "10",
+  "11",
+  "12",
+]);
 
 /** The share of free throws that end a trip to the line, as true shooting % counts them. */
 const FREE_THROW_WEIGHT = 0.44;

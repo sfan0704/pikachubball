@@ -375,12 +375,13 @@ describe("Analytics, daily recap", () => {
   it("has a line for each player who stands out or missed a game, and one for the rest", async () => {
     show();
 
-    const rows = within(await screen.findByTestId("last-night-mine")).getAllByRole("listitem");
+    const rows = [...(await screen.findByTestId("last-night-mine")).children];
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringMatching(/^Blake Knoll.*DTD.*Minutes up29 min, normally 18$/),
-      "Casey KnollBlowout21 min, normally 32",
-      "Devon KnollHot shooting32 min, normally 31",
-      "Emery KnollNo cause found24 min, normally 31",
+      expect.stringMatching(/^Blake Knoll.*DTD.*Minutes up · 29 min, normally 18$/),
+      "Casey KnollBlowout · 21 min, normally 32",
+      "Devon Knoll31 PTS, normally 17.4Hot shooting · FG%, 3PM and PTS up over 14 days",
+      "Emery KnollNo cause found · 24 min, normally 31",
+      "Finley Knoll4 BLK, normally 0.63/20 FG, normally .472",
       expect.stringMatching(/^Gray Knoll.*O.*KneeDid not play$/),
     ]);
     expect(await card("Your players")).toHaveTextContent("2 others played, with nothing unusual.");
@@ -402,6 +403,7 @@ describe("Analytics, daily recap", () => {
     expect(sheet.getByTestId("report-form")).toHaveTextContent("Last 14 days6 GP");
     expect(sheet.getByRole("row", { name: /^FG%/ })).toHaveTextContent("FG%.300 6/20.490.472");
     expect(sheet.getByRole("row", { name: /^MIN/ })).toHaveTextContent("MIN2132.130.8");
+    expect(sheet.getByTestId("report-checks")).toHaveTextContent("Stat nightNo");
     expect(sheet.getByTestId("report-checks")).toHaveTextContent("BlowoutYes27-point game");
     expect(sheet.getByTestId("report-checks")).toHaveTextContent("TeammatesNot checked");
     await user.keyboard("{Escape}");

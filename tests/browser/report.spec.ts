@@ -100,7 +100,7 @@ test("opens a player with what was checked, and returns to the page", async ({ p
   const name = page.getByTestId("last-night-mine").getByRole("button", { name: "Casey Knoll" });
   await name.click();
   const details = page.getByRole("dialog", { name: "Casey Knoll" });
-  await expect(details.getByTestId("report-checks").getByRole("listitem")).toHaveCount(6);
+  await expect(details.getByTestId("report-checks").getByRole("listitem")).toHaveCount(7);
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
   await expect(name).toBeFocused();
