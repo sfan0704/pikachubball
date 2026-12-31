@@ -10,6 +10,7 @@ import type {
   PlayerPage,
   PlayerPoolQuery,
   PlayerStats,
+  RosteredPercents,
   RosteredGameLogs,
   Schedule,
   TeamDay,
@@ -28,6 +29,7 @@ import { readFoulsAndStarts } from "./yahoo/fouls-and-starts";
 import { parseGameLogPlayers } from "./yahoo/game-log-parser";
 import { parsePlayerPage, playerListPath } from "./yahoo/player-list-parser";
 import { parsePlayerNames } from "./yahoo/player-names-parser";
+import { parseRosteredPercents } from "./yahoo/rostered-percent-parser";
 import { readPlayerPeriodTotals } from "./yahoo/player-period-totals";
 import { readRosteredGameLogs } from "./yahoo/rostered-game-logs";
 import { readSchedule } from "./yahoo/schedule-reader";
@@ -46,6 +48,21 @@ const YAHOO_TRANSACTION_TYPES: Readonly<Record<TransactionTypes, string>> = {
   addsAndDrops: "add,drop",
   trades: "trade",
 };
+
+/** One row per player asked for, in that order; Yahoo leaving one out is an error, not a gap. */
+function inOrderAsked<Row extends { readonly playerKey: string }>(
+  keys: readonly string[],
+  rows: readonly Row[]
+): Row[] {
+  const byKey = new Map(rows.map((row) => [row.playerKey, row]));
+  return keys.map((key) => {
+    const row = byKey.get(key);
+    if (row === undefined) {
+      throw new NotFoundError("Player");
+    }
+    return row;
+  });
+}
 
 /**
  * The daily-stats source that reads Yahoo live through one request's calls.
@@ -171,16 +188,21 @@ export class YahooDailyStatsSource implements DailyStatsSource {
       keys,
       (chunk) => `/league/${leagueKey}/players;player_keys=${chunk.join(",")}`
     );
-    const byKey = new Map(bodies.flatMap(parsePlayerNames).map((p) => [p.playerKey, p]));
-    return {
-      players: keys.map((key) => {
-        const player = byKey.get(key);
-        if (player === undefined) {
-          throw new NotFoundError("Player");
-        }
-        return player;
-      }),
-    };
+    return { players: inOrderAsked(keys, bodies.flatMap(parsePlayerNames)) };
+  }
+
+  /** D12: one call per 25 players; every listed player must come back. */
+  async getRosteredPercents(
+    leagueKey: string,
+    playerKeys: readonly string[]
+  ): Promise<RosteredPercents> {
+    const keys = checkPlayerKeys(leagueKey, playerKeys);
+    const bodies = await this.requests.getForPlayers(
+      "rostered percent",
+      keys,
+      (chunk) => `/league/${leagueKey}/players;player_keys=${chunk.join(",")}/percent_owned`
+    );
+    return { players: inOrderAsked(keys, bodies.flatMap(parseRosteredPercents)) };
   }
 
   async getWeeks(leagueKey: string): Promise<Weeks> {

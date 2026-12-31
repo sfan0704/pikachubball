@@ -235,6 +235,13 @@ describe("the Yahoo stand-in's daily stats, for the load test's call counts", ()
     expect((await calls()) - before).toBe(6);
   });
 
+  it("serves listed players' rostered % in 1 call", async () => {
+    const source = await dailyStats();
+    const keys = [`${LEAGUE.split(".")[0]}.p.1`, `${LEAGUE.split(".")[0]}.p.2`];
+    const { players } = await source.getRosteredPercents(LEAGUE, keys);
+    expect(players).toEqual(keys.map((playerKey) => ({ playerKey, percent: 42 })));
+  });
+
   it("serves Players pages in 1 call each and the league schedule for all 30 teams in 3", async () => {
     const source = await dailyStats();
     const before = await calls();

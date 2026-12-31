@@ -40,6 +40,9 @@ const RECORDINGS = {
  */
 const TEAMS_AFTER_TWO_PAGES = ["CHA", "LAL", "MEM", "OKC", "ORL"] as const;
 
+/** Yahoo's `percent_owned` block, in the shape FAN-95 recorded. */
+const ROSTERED_PERCENT = [{ coverage_type: "week", week: 3 }, { value: 42 }, { delta: "0" }];
+
 type RecordingName = keyof typeof RECORDINGS;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -111,21 +114,26 @@ export class DailyStatsRecordings {
 
   /** Yahoo's body for a daily-stats path, or null when the path isn't one of them. */
   body(path: string): Json | null {
-    return this.playerPages(path) ?? this.playerNames(path) ?? this.teamAndGameBodies(path);
+    return this.playerPages(path) ?? this.playersByKey(path) ?? this.teamAndGameBodies(path);
   }
 
-  /** Players by key without stats: the game-log recording's players with only their properties. */
-  private playerNames(path: string): Json | null {
-    const names = /^\/league\/((\d+)\.l\.\d+)\/players;player_keys=([^;/]+)$/.exec(path);
-    if (!names) {
+  /**
+   * Players by key without stats: the game-log recording's players with only
+   * their properties, and their rostered % when the path asks for it.
+   */
+  private playersByKey(path: string): Json | null {
+    const match =
+      /^\/league\/((\d+)\.l\.\d+)\/players;player_keys=([^;/]+)(\/percent_owned)?$/.exec(path);
+    if (!match) {
       return null;
     }
-    const body = this.gameLogs(names[1], names[2], names[3].split(","));
+    const body = this.gameLogs(match[1], match[2], match[3].split(","));
+    const extra = match[4] ? [{ percent_owned: ROSTERED_PERCENT }] : [];
     const league = (body.fantasy_content as Json).league as Json[];
     const players = league[1].players as Record<string, { player: unknown[] } | number>;
     for (const entry of Object.values(players)) {
       if (typeof entry === "object") {
-        entry.player = entry.player.slice(0, 1);
+        entry.player = [...entry.player.slice(0, 1), ...extra];
       }
     }
     return body;

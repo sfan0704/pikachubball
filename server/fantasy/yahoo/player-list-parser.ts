@@ -75,7 +75,7 @@ const percentPoints = z.union([
 ]);
 
 /** Yahoo leaves `value` out for players under 1%; that is null ("<1%"), never 0. */
-const percentOwned = fragments(
+export const percentOwned = fragments(
   z.object({
     coverage_type: z.literal("week"),
     week: z.coerce.number().int().positive(),

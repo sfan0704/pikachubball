@@ -115,6 +115,15 @@ export function getPlayerNames(access: DailyStatsAccess, key: string, players: r
   return readInLeague(access, key, (source) => source.getPlayerNames(key, players));
 }
 
+/** D12: the share of all Yahoo leagues that roster each listed player. */
+export function getRosteredPercents(
+  access: DailyStatsAccess,
+  key: string,
+  players: readonly string[]
+) {
+  return readInLeague(access, key, (source) => source.getRosteredPercents(key, players));
+}
+
 /** D10: the season's scoring weeks. */
 export function getWeeks(access: DailyStatsAccess, key: string) {
   return readInLeague(access, key, (source) => source.getWeeks(key));

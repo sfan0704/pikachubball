@@ -1,11 +1,11 @@
 /**
- * The daily report's sell-high and drop signals (FAN-220). They are evidence
- * only: the reader makes the final call, and nothing here says to sell or drop.
+ * The daily report's sell-high signal (FAN-220). It is evidence only: the
+ * reader makes the final call, and nothing here says to sell.
  */
 import { categoryEntry } from "./categories";
 import { perGameAverages, versusAverage, type PeriodTotals } from "./daily-stats";
 import { minutesPerGame } from "./recent-form";
-import { allOf, atLeast, checked, known, type Check, type Condition } from "./report-check";
+import { allOf, checked, known, type Check, type Condition } from "./report-check";
 import { REPORT_CUTOFFS } from "./report-cutoffs";
 import { statOf } from "./stat-value";
 import type { LeagueCategory } from "./team-table";
@@ -46,7 +46,7 @@ function shootingEfficiency({ line }: PeriodTotals): number | null {
   return attempts === 0 ? null : points.value / attempts;
 }
 
-/** The categories the app can build from player stats; the signals leave the others out. */
+/** The categories the app can build from player stats; the signal leaves the others out. */
 function buildable(categories: readonly LeagueCategory[]): LeagueCategory[] {
   return categories.filter((category) => category.makeup.kind !== "unavailable");
 }
@@ -153,86 +153,6 @@ export function sellHighSignal(
   }
   return checked(
     allOf([wellAboveSeason(numbers), flatMinutes, gainFromShooting(numbers)]),
-    numbers
-  );
-}
-
-/**
- * A player as the drop signal compares them. The scores are the pickup
- * ranking's, one per period: higher is better, on one scale for every player
- * compared, and null when unknown.
- */
-export interface ComparedPlayer {
-  readonly playerKey: string;
-  /** Yahoo's injury tag today; null when healthy. */
-  readonly injury: string | null;
-  readonly seasonScore: number | null;
-  readonly last14Score: number | null;
-  /** Null when the player's last 14 days weren't read, which is different from no games. */
-  readonly last14Games: number | null;
-}
-
-/** The free agents to compare with; `complete` is false when the pool wasn't read to its end. */
-export interface FreeAgentPool {
-  readonly players: readonly ComparedPlayer[];
-  readonly complete: boolean;
-}
-
-/** The numbers behind the drop signal. */
-export interface DropNumbers {
-  readonly injury: string | null;
-  readonly seasonScore: number | null;
-  readonly last14Score: number | null;
-  readonly last14Games: number | null;
-  /** Healthy free agents who score higher over both periods, in the order given. */
-  readonly betterFreeAgents: readonly string[];
-  /** Healthy free agents a missing score leaves undecided. */
-  readonly undecidedFreeAgents: number;
-  readonly freeAgentsCompared: number;
-  readonly poolComplete: boolean;
-}
-
-/** Whether the player has enough games in the last 14 days to judge form by; null when they weren't read. */
-const enoughRecentGames = ({ last14Games }: ComparedPlayer) =>
-  known(last14Games, REPORT_CUTOFFS.recentMinGames, (games, least) => games >= least);
-
-/** Whether a free agent scores higher over both periods, with enough recent games to trust it. */
-function isBetter(agent: ComparedPlayer, player: ComparedPlayer): Condition {
-  const higher = (first: number, second: number) => first > second;
-  return allOf([
-    enoughRecentGames(agent),
-    known(agent.seasonScore, player.seasonScore, higher),
-    known(agent.last14Score, player.last14Score, higher),
-  ]);
-}
-
-/**
- * Drop signal: healthy, and scoring below several healthy free agents over
- * both the season and the last 14 days. A pool that wasn't read to its end can
- * give a yes, but never a no.
- */
-export function dropSignal(player: ComparedPlayer, pool: FreeAgentPool): Check<DropNumbers> {
-  const healthy = pool.players.filter((agent) => agent.injury === null);
-  const results = healthy.map((agent) => isBetter(agent, player));
-  const numbers: DropNumbers = {
-    injury: player.injury,
-    seasonScore: player.seasonScore,
-    last14Score: player.last14Score,
-    last14Games: player.last14Games,
-    betterFreeAgents: healthy
-      .filter((_, index) => results[index] === true)
-      .map((agent) => agent.playerKey),
-    undecidedFreeAgents: results.filter((result) => result === null).length,
-    freeAgentsCompared: healthy.length,
-    poolComplete: pool.complete,
-  };
-  const several = atLeast(REPORT_CUTOFFS.dropBetterFreeAgents, results);
-  return checked(
-    allOf([
-      player.injury === null,
-      enoughRecentGames(player) === true ? true : null,
-      several === false && !pool.complete ? null : several,
-    ]),
     numbers
   );
 }

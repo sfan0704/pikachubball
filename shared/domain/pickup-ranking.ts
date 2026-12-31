@@ -239,8 +239,7 @@ function meanScore(scores: CategoryScores, counted: readonly string[]): number |
  * One number for how good a player is over a period: the mean of their hold
  * scores in the categories that aren't punted, higher being better. Players
  * compare when their pool was measured on the same period. Null when a
- * counted category is unknown. Holds rank by it, and so does any other rule
- * that compares players, such as the report's drop signal.
+ * counted category is unknown. Holds rank by it.
  */
 export function playerScore(
   pool: ScoringPool,
@@ -256,8 +255,7 @@ export function playerScore(
 /**
  * What one more game from the player adds this week: the mean of their stream
  * scores in the categories in play that aren't punted. Null when a counted
- * category is unknown or none counts. Streams rank by it times games, and the
- * report's swap comparison uses it too.
+ * category is unknown or none counts. Streams rank by it times games.
  */
 export function oneGameScore(
   pool: ScoringPool,
