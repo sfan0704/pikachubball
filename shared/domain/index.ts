@@ -269,7 +269,7 @@ export type {
 } from "./report-rotations";
 export { latestGameDate, rotationFindings, rotationOn, teammateOutCheck } from "./report-rotations";
 export type { PlayerForm, SellHighNumbers } from "./report-signals";
-export { sellHighSignal } from "./report-signals";
+export { SCORING_STAT_IDS, sellHighSignal } from "./report-signals";
 export type { GameStat, StandoutStat, StatNight } from "./report-stat-night";
 export { statNight } from "./report-stat-night";
 export type { DatedGame } from "./report-day";

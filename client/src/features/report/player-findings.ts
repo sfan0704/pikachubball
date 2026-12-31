@@ -6,6 +6,7 @@
 import type { ReportedPlayer } from "@shared/api/daily-report";
 import {
   REPORT_CUTOFFS,
+  SCORING_STAT_IDS,
   statNight,
   type LeagueCategory,
   type StandoutStat,
@@ -102,11 +103,14 @@ function shootingFact(
   { findings: { sellHigh } }: ReportedPlayer,
   categories: readonly LeagueCategory[]
 ): Fact | null {
-  const up = categories.filter(({ statId }) => sellHigh.numbers.wellAbove.includes(statId));
+  // A gain in steals or blocks says nothing about shooting.
+  const up = categories.filter(
+    ({ statId }) => SCORING_STAT_IDS.has(statId) && sellHigh.numbers.wellAbove.includes(statId)
+  );
   return sellHigh.result === "yes"
     ? {
         label: "Hot shooting",
-        detail: `${listText(up.map(categoryLabel))} up in 14 days`,
+        detail: `${listText(up.map(categoryLabel))} up over 14 days`,
         tone: null,
       }
     : null;
