@@ -25,7 +25,7 @@ test.beforeEach(async () => {
   await setScenario("ok");
 });
 
-const card = (page: Page, name: string) => page.getByRole("region", { name });
+const card = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
 /** Answers the report requests with the made-up report. */
 async function useMadeUpReport(page: Page): Promise<void> {
