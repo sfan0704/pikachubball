@@ -1,13 +1,10 @@
 import { z } from "zod";
-import { addDays } from "../../../shared/domain";
+import { addDays, NBA_TEAM_COUNT } from "../../../shared/domain";
 import type { Schedule } from "../daily-stats-source";
 import { fragments, parseYahoo } from "../yahoo-shapes";
 import type { DailyStatsRequests } from "./daily-stats-requests";
 import { PLAYER_KEYS_PER_CALL } from "./daily-stats-requests";
 import { parseGameLogPlayers, type GameLogPlayer } from "./game-log-parser";
-
-/** Every NBA team; the schedule is complete once each has a rostered player on a page. */
-export const NBA_TEAM_COUNT = 30;
 
 /** The retrieval plan's ceiling for D6: 9 pages cover every rostered player in a 14-team league. */
 export const MAX_SCHEDULE_PAGES = 9;

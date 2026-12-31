@@ -865,6 +865,18 @@ describe("get_daily_report", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
+  it("gives rotations repeatably, inside the size limit, and says the stand-in's teams aren't all 30", async () => {
+    const { app } = buildAgentApp(standIn);
+    const args = { leagueKey: AGENT_LEAGUE, punts: "none", section: "rotations" };
+    const { isError, body } = await callTool(app, "get_daily_report", args);
+
+    expect(isError).toBe(false);
+    expect(body).toMatchObject({ status: "ready", coverage: { complete: false } });
+    expect(list(body.teams)[0]).toMatchObject({ latestGame: "2026-11-07" });
+    expect(JSON.stringify(body).length).toBeLessThan(60_000);
+    expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
+  });
+
   it("refuses a call without punts, and a league that isn't the user's", async () => {
     const { app } = buildAgentApp(standIn);
     const section = "my_players";

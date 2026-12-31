@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 4;
+export const REPORT_WRITING_RULES_VERSION = 5;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -102,7 +102,8 @@ const PLAYER_SECTIONS: readonly ReportSectionRules[] = [
   {
     heading: "4. Depth and rotations",
     rules: [
-      'Start with: "League-wide rotations aren\'t covered yet; this covers players on the two teams." Then use the minutes trends and role changes the tool found for them, without repeating what sections 1 and 2 said.',
+      "From the rotations section: at most five trends or role changes, on any NBA team, that matter to this user, without repeating sections 1 and 2. If coverage.complete is false, say what wasn't read.",
+      "trendTeammateOut and roleTeammateOut name who was out: evidence, not a verified cause.",
       "Coaching changes and public pressure come from your search, labelled with the source.",
     ],
   },

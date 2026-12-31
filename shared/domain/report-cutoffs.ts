@@ -3,9 +3,9 @@
  * rules, in one place so a cut-off changes in one line. Raise the version with
  * any change here or in a rule, so two reports that differ show whether the
  * rules or the data changed. The numbers were tested on this season's games
- * (FAN-219).
+ * (FAN-219, and FAN-227 for a teammate out).
  */
-export const REPORT_RULES_VERSION = 2;
+export const REPORT_RULES_VERSION = 3;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */
@@ -22,6 +22,11 @@ export const REPORT_CUTOFFS = {
   trendGames: 3,
   /** Minutes trend: each of them at least this many minutes from the earlier median. */
   trendMinutes: 4,
+  /**
+   * Teammate out: the absent teammate's normal minutes are at least this many,
+   * so only a regular's absence counts.
+   */
+  regularMinutes: 24,
   /** Sell-high and drop: a player needs at least this many games in the last 14 days. */
   recentMinGames: 4,
   /** Sell-high: categories well above season less those well below, at least. */

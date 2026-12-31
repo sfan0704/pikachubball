@@ -18,11 +18,13 @@ import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-r
 import { categoriesOut, withSource } from "../tool-values";
 import { actionsSection } from "./report-actions";
 import { myPlayersSection, opponentPlayersSection } from "./report-players";
+import { rotationsSection } from "./report-rotations";
 
 /** Every section of the report, by the name agents ask for: the one place a new section plugs in. */
 const SECTIONS = {
   my_players: myPlayersSection,
   opponent_players: opponentPlayersSection,
+  rotations: rotationsSection,
   actions: actionsSection,
 } as const satisfies Record<string, ReportSection>;
 
@@ -113,7 +115,8 @@ export const getDailyReportTool = defineTool({
   title: "Get a section of the daily report",
   description:
     "The facts for a daily fantasy report on one league, one section a call: my_players (the " +
-    "user's team), opponent_players (this week's opponent), both in one format, or actions " +
+    "user's team), opponent_players (this week's opponent), both in one format, rotations " +
+    "(minutes and starters across every NBA team), or actions " +
     "(what to do for the rest of this week). It covers " +
     "reportDate, the last finished NBA day, never a game in progress; inCurrentWeek says " +
     "whether that day counts in the current matchup. status is ready, or says why there is no " +
@@ -126,6 +129,11 @@ export const getDailyReportTool = defineTool({
     "sellHigh answer yes, no or not-checked; cause lists what explains a change in minutes, or " +
     "no-verified-cause, and what couldn't be checked. not-checked means unknown, never no. " +
     "sellHigh is evidence, not advice: the final call is yours. " +
+    "rotations covers each NBA team's latest game up to reportDate, free agents included: only " +
+    "players with a minutes trend or a change between starting and the bench are listed, a " +
+    "finding left out was a measured no, no injury means no tag, and trendTeammateOut and " +
+    "roleTeammateOut (evidence, not proof) name a regular " +
+    "at their position who was out; read tradedPlayers before naming one. If coverage.complete is false, say which teams weren't read. " +
     "actions is as of now, not reportDate: score, categoriesInPlay (a pace), addsLeft, " +
     "openLineupSlots by date, and pool, the free agents and waiver players read; if " +
     "pool.complete is false, say the rankings may miss players. streamingPickups rank this " +
