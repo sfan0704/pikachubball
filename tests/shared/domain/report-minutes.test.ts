@@ -3,7 +3,6 @@ import {
   blowoutCheck,
   findCause,
   foulTroubleCheck,
-  lineOf,
   measured,
   minutesTrendCheck,
   missing,
