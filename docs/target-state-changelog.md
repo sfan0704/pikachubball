@@ -2,7 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
-- 2026-12-31 · Trade maths: a trade compared for both teams category by category, with streamers filling the free spots of an uneven trade; no tool uses it yet · FAN-237 (PR pending)
+- 2026-12-31 · Trade maths: a trade compared for both teams category by category, with streamers filling the free spots of an uneven trade; no tool uses it yet · FAN-237 (PR #314)
 - 2026-12-31 · A game with minutes but no other stats counts as played, with zeros, in game logs and wherever a roster day is read with them; it used to read as did not play · FAN-234 (PR #311)
 - 2026-12-31 · The `rotations` section warns that Yahoo lists a traded player's earlier games under the new team, so a regular named as out may be a new arrival · FAN-227 (PR pending)
 - 2026-12-31 · `get_daily_report` gains the `rotations` section: minutes trends and role changes on every NBA team, with a teammate-out check; report rules version 3, writing rules version 5 · FAN-227 (PR #308)
