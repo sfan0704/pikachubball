@@ -207,7 +207,7 @@ function SideBySide({
 }
 
 /**
- * Matchup over one scoring week: the sticky score card and period control, the score and grid from counted totals only (starting-slot days on
+ * Matchup over one scoring week: the sticky period control and score card, the score and grid from counted totals only (starting-slot days on
  * the roster), then each team's players' weeks side by side. Each team's days
  * load and fail on their own (its earlier days together, today alone), and a
  * failed request shows its error above the days that loaded.
@@ -217,15 +217,15 @@ export function MatchupWeekBoard(props: MatchupWeekBoardProps) {
   const board = useMatchupWeek(props);
   const names = new Map(board.table.data?.teams.map((team) => [team.teamKey, team.teamName]));
   return (
-    <div className="space-y-5">
+    <div>
       <FreshnessLine
         sources={[board.table, board.myDays, board.theirDays]}
         now={now}
         games={isCurrentWeek ? CURRENT_WEEK_GAMES : PAST_WEEK_GAMES}
       />
       <MatchupTop>
-        <ScoreSlot board={board} teamKey={teamKey} onPickLeague={onPickLeague} />
         {dayBar}
+        <ScoreSlot board={board} teamKey={teamKey} onPickLeague={onPickLeague} />
       </MatchupTop>
       <MatchupColumns
         players={<SideBySide board={board} category={board.category} names={names} props={props} />}

@@ -268,8 +268,7 @@ export type {
   TeammateOutNumbers,
 } from "./report-rotations";
 export { latestGameDate, rotationFindings, rotationOn, teammateOutCheck } from "./report-rotations";
-export type { PlayerForm, SellHighNumbers } from "./report-signals";
-export { sellHighSignal } from "./report-signals";
+export { shootingEfficiency } from "./shooting-efficiency";
 export type { ComparedStat, Shade, UnusualGame } from "./unusual-game";
 export { attemptsShownWith, recentBaseline, unusualGame } from "./unusual-game";
 export type { ShootingForm } from "./hot-shooting";
@@ -307,7 +306,5 @@ export type {
 } from "./trade-evaluation";
 export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
 export { mayPlay, openSlots, startersInOrder } from "./open-slots";
-export type { DropCandidate, DropOrder, DropReason, RankedDrop } from "./report-drop-order";
-export { rankDrops } from "./report-drop-order";
 export type { LineupGamesPlayer, LineupWeek, WeekLock } from "./lineup-games";
 export { gamesThatFit } from "./lineup-games";

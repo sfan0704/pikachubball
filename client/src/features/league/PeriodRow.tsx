@@ -1,4 +1,6 @@
 import { LeagueExplanation, type ExplainedLeague } from "@/features/daily-stats/LeagueExplanation";
+import { CONTROL_BOX_CLASS } from "@/features/daily-stats/control-style";
+import { cn } from "@/lib/utils";
 import type { Selection } from "./selection";
 import { optionText, type ScopeOption } from "./scope-options";
 
@@ -26,7 +28,10 @@ export function PeriodRow({ options, period, onSelect, explained }: PeriodRowPro
       </label>
       <select
         id="scope-select"
-        className="min-h-9 min-w-0 flex-1 rounded-[10px] border border-[#D1D5DB] bg-white px-2 text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:border-input dark:bg-background"
+        className={cn(
+          CONTROL_BOX_CLASS,
+          "min-w-0 flex-1 px-2 text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        )}
         value={period.value}
         onChange={(event) => choose(event.target.value)}
       >

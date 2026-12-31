@@ -126,10 +126,10 @@ test("is one column under the top bar on a tablet", async ({ page }) => {
 /** Opens the view's ⓘ, checks it and closes it. */
 async function checkInfo(page: Page): Promise<void> {
   await page.getByRole("button", { name: "How to read this" }).click();
-  await expect(page.getByTestId("report-info")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /^How to read/ })).toBeVisible();
   expect(await accessibilityViolations(page)).toEqual([]);
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("report-info")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /^How to read/ })).toHaveCount(0);
 }
 
 test("scrolls the stats sideways under fixed names on a phone, with an arrow to what is off screen", async ({

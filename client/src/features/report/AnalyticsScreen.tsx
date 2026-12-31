@@ -178,7 +178,7 @@ export function AnalyticsScreen({ selection, onPickLeague }: AnalyticsScreenProp
   return (
     <div className="flex flex-col gap-3">
       <h1 className="sr-only">Analytics</h1>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <LinkBar
             label="Analytics view"

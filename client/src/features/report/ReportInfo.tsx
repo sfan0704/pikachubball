@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { REPORT_CUTOFFS, type Shade } from "@shared/domain";
+import { InfoDialog } from "@/features/daily-stats/InfoDialog";
 import type { AnalyticsView } from "@/features/league/screens";
 import { ShadeCell, type Tone } from "./ShadeCell";
 
@@ -225,25 +219,11 @@ const INFO = {
 export function ReportInfo({ view }: { view: AnalyticsView }) {
   const { title, text, Keys } = INFO[view];
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          aria-label="How to read this"
-          className="size-8 shrink-0 rounded-full border border-[#9CA3AF] text-[11px] font-bold text-[#374151] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:text-foreground"
-        >
-          i
-        </button>
-      </DialogTrigger>
-      <DialogContent data-testid="report-info">
-        <DialogTitle className="pr-10 text-base font-bold">{title}</DialogTitle>
-        <DialogDescription className="text-[0.8125rem] leading-normal text-muted-foreground">
-          {text}
-        </DialogDescription>
-        <div className="space-y-3 text-[0.8125rem] leading-snug">
-          <Keys />
-        </div>
-      </DialogContent>
-    </Dialog>
+    <InfoDialog title={title} description="What the numbers, colors and marks mean.">
+      <p className="text-[0.8125rem] leading-normal text-muted-foreground">{text}</p>
+      <div className="space-y-3 text-[0.8125rem] leading-snug">
+        <Keys />
+      </div>
+    </InfoDialog>
   );
 }

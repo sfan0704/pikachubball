@@ -11,6 +11,7 @@ import {
   previousGame,
   recentBaseline,
   reportLast14,
+  shootingEfficiency,
   totalsFromGames,
   unusualGame,
   type CauseFinding,
@@ -82,11 +83,12 @@ function valueOut<T>(value: StatValue<T>) {
     : { value: null, reason: missingReason(value.kind) };
 }
 
-/** A period's games, minutes and averages, the numbers behind the sell-high signal. */
+/** A period's games, minutes, shooting and averages. */
 function periodOut(totals: PeriodTotals, categories: readonly LeagueCategory[]) {
   return {
     gamesPlayed: totals.gamesPlayed,
     minutesPerGame: minutesPerGameValue(totals),
+    shootingEfficiency: shootingEfficiency(totals),
     averages: categoryValues(perGameAverages(totals, categories), categories),
   };
 }
@@ -105,7 +107,6 @@ function findingsOut(playerKey: string, findings: PlayerFindings) {
     roleChange: findingFact(`${playerKey}.roleChange`, findings.roleChange),
     cause: causeOut(`${playerKey}.cause`, findings.cause),
     minutesTrend: findingFact(`${playerKey}.minutesTrend`, findings.minutesTrend),
-    sellHigh: findingFact(`${playerKey}.sellHigh`, findings.sellHigh),
   };
 }
 
@@ -168,10 +169,7 @@ function playedOut(row: RosterRow, played: Played, reads: PlayedReads) {
       season: periodOut(season, categories),
       last14: { ...last14Dates, ...periodOut(totalsFromGames(log, last14Dates), categories) },
     }),
-    findings: findingsOut(
-      playerKey,
-      playerFindings({ log, game, facts, startedPrevious, season }, categories)
-    ),
+    findings: findingsOut(playerKey, playerFindings({ log, game, facts, startedPrevious })),
     ...(reads.forScreen ? nightOut(played, categories) : {}),
   };
 }

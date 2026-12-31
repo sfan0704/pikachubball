@@ -2,9 +2,8 @@
  * Everything the daily report's rules say about one player's game (FAN-221),
  * worked out from one read of their game log.
  */
-import type { PeriodTotals } from "./daily-stats";
 import { addDays } from "./nba-date";
-import { lastDays, totalsFromGames } from "./recent-form";
+import { lastDays } from "./recent-form";
 import type { Check } from "./report-check";
 import {
   blowoutCheck,
@@ -22,9 +21,7 @@ import {
   type ReportGame,
   type RoleChangeNumbers,
 } from "./report-minutes";
-import { sellHighSignal, type SellHighNumbers } from "./report-signals";
 import type { StatValue } from "./stat-value";
-import type { LeagueCategory } from "./team-table";
 
 /** What the rules need to know about one player who played on the report date. */
 export interface ReportedPlayer {
@@ -34,7 +31,6 @@ export interface ReportedPlayer {
   readonly facts: FoulsAndStart;
   /** Whether they started their previous game; null when there is none. */
   readonly startedPrevious: StatValue<boolean> | null;
-  readonly season: PeriodTotals;
 }
 
 /** Each rule's answer for one player's game, and the causes that matched. */
@@ -43,7 +39,6 @@ export interface PlayerFindings {
   readonly foulTrouble: Check<FoulTroubleNumbers>;
   readonly roleChange: Check<RoleChangeNumbers>;
   readonly minutesTrend: Check<MinutesTrendNumbers>;
-  readonly sellHigh: Check<SellHighNumbers>;
   readonly cause: CauseFinding;
 }
 
@@ -52,11 +47,13 @@ export function reportLast14(date: string): { from: string; to: string } {
   return lastDays(addDays(date, 1), 14);
 }
 
-/** Every rule on one player's game, with the last 14 days summed from the same log. */
-export function playerFindings(
-  { log, game, facts, startedPrevious, season }: ReportedPlayer,
-  categories: readonly LeagueCategory[]
-): PlayerFindings {
+/** Every rule on one player's game. */
+export function playerFindings({
+  log,
+  game,
+  facts,
+  startedPrevious,
+}: ReportedPlayer): PlayerFindings {
   const normal = normalMinutes(log, game.date);
   const blowout = blowoutCheck(game, normal);
   const foulTrouble = foulTroubleCheck(game, normal, facts);
@@ -66,10 +63,6 @@ export function playerFindings(
     foulTrouble,
     roleChange,
     minutesTrend: minutesTrendCheck(log, game.date),
-    sellHigh: sellHighSignal(
-      { season, last14: totalsFromGames(log, reportLast14(game.date)) },
-      categories
-    ),
     cause: findCause({
       blowout,
       "foul-trouble": foulTrouble,

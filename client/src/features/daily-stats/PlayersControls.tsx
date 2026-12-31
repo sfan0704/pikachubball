@@ -128,8 +128,8 @@ function filterFields(
 /**
  * Every Players choice, one state at every width. On a phone: search and the
  * Filters button, then the list, schedule and stats-period bars, with position,
- * NBA team and games left in the Filters sheet. From md the same controls form
- * a toolbar card, with those filters and Clear in it instead of the sheet.
+ * NBA team and games left in the Filters sheet. From md the same controls fill
+ * rows across the page, with those filters and Clear in them instead of the sheet.
  */
 export function PlayersControls({
   list,
@@ -146,7 +146,7 @@ export function PlayersControls({
   const fields = filterFields(list, filters, onFilters, schedules, page);
   const shown = page?.rows.length ?? 0;
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:rounded-2xl md:border md:bg-card md:p-5">
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
       <PlayersToolbar
         searchText={list.searchText}
         onSearch={list.setSearchText}
@@ -158,15 +158,17 @@ export function PlayersControls({
         choices={choices(POOLS, POOL_LABELS)}
         value={list.pool}
         onChange={list.setPool}
+        className="md:flex-[1_1_190px]"
       />
       <SegmentBar
         label="Schedule"
         choices={choices(SCHEDULES, SCHEDULE_LABELS)}
         value={filters.schedule}
         onChange={(schedule) => onFilters({ ...filters, schedule })}
+        className="md:flex-[1.6_1_300px]"
       />
       {inToolbar && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-[1_1_640px] flex-wrap items-center gap-3">
           <FilterFields {...fields} />
           <ClearFiltersButton onClear={fields.onClear} />
         </div>
@@ -176,7 +178,7 @@ export function PlayersControls({
         choices={choices(PERIODS, PERIOD_LABELS)}
         value={period}
         onChange={onPeriod}
-        className="md:ml-auto"
+        className="md:flex-[1_1_230px]"
       />
       <PlayersFilters
         open={filtersOpen && !inToolbar}

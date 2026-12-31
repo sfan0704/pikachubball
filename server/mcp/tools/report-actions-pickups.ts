@@ -21,7 +21,7 @@ import {
 import type { PoolPlayer } from "../player-pool";
 import { workedOutFact, type FactStatus } from "../report-section";
 import { categoryValues } from "../tool-values";
-import { openSlotDates, type OpenDay, type RosterEntry } from "./report-actions-lineup";
+import { openSlotDates, type OpenDay } from "./report-actions-lineup";
 import type { ActionsRead, PlayerPeriods } from "./report-actions-reads";
 
 /** The most rows each ranking returns; the whole pool would pass what an agent can read. */
@@ -70,24 +70,6 @@ export function formOf(
     last14Score: last14 ? playerScore(scales.last14, last14, punts) : null,
     last14Games: last14?.gamesPlayed ?? null,
   };
-}
-
-/** A team's players with their names and form, by player key. */
-export function comparedRoster(
-  {
-    read,
-    ...rules
-  }: Pick<PickupInputs, "punts" | "scales"> & {
-    readonly read: { readonly rostered: Pick<PlayerPeriods, "season" | "last14"> };
-  },
-  roster: readonly RosterEntry[]
-) {
-  return new Map(
-    roster.map(({ player: { playerKey, name } }) => [
-      playerKey,
-      { playerKey, name, ...formOf(playerKey, read.rostered, rules) },
-    ])
-  );
 }
 
 /** Who the player is and what they average, as both rankings show them. */

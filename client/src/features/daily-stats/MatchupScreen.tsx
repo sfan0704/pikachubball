@@ -39,7 +39,7 @@ interface ViewProps {
 function PeriodLoading() {
   return (
     <div
-      className="h-[86px] animate-pulse rounded-[10px] bg-[#E5E7EB] lg:h-9 dark:bg-muted"
+      className="h-22 animate-pulse rounded-[10px] bg-[#E5E7EB] md:h-9.5 dark:bg-muted"
       role="status"
       aria-label="Loading"
     />
@@ -49,7 +49,7 @@ function PeriodLoading() {
 /** The sticky block and a message where a board would be, for a day or week that has none. */
 function NoBoard({ periodControl, message }: { periodControl: ReactNode; message: string }) {
   return (
-    <div className="space-y-5">
+    <div>
       <MatchupTop>{periodControl}</MatchupTop>
       <p className="text-sm text-muted-foreground" role="status" data-testid="matchup-week">
         {message}

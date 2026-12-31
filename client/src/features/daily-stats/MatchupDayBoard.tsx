@@ -211,7 +211,7 @@ function panelPlayer(
 }
 
 /**
- * Matchup on one day: the sticky score card and period control, the week's totals
+ * Matchup on one day: the sticky period control and score card, the week's totals
  * grid against the chosen opponent, then both rosters' cards for the date in
  * the selected category. Each dataset loads and fails on its own.
  */
@@ -221,15 +221,15 @@ export function MatchupDayBoard(props: MatchupDayBoardProps) {
   const { me, opponent, comparison } = board;
   const picked = showPanel ? panelPlayer(board, props.openPlayer, board.category) : null;
   return (
-    <div className="space-y-5">
+    <div>
       <FreshnessLine
         sources={board.queries}
         now={now}
         games={[...board.myCards, ...board.theirCards].map((card) => card.game)}
       />
       <MatchupTop>
-        <ScoreSlot board={board} teamKey={teamKey} onPickLeague={onPickLeague} />
         {dayBar}
+        <ScoreSlot board={board} teamKey={teamKey} onPickLeague={onPickLeague} />
       </MatchupTop>
       <MatchupColumns
         players={
