@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2026-12-31 · A game with minutes but no other stats counts as played, with zeros, in game logs and wherever a roster day is read with them; it used to read as did not play · FAN-234 (PR pending)
 - 2026-12-31 · `get_daily_report` gains the `rotations` section: minutes trends and role changes on every NBA team, with a teammate-out check; report rules version 3, writing rules version 5 · FAN-227 (PR pending)
 - 2026-12-30 · Daily report writing rules: the instructions the report tool sends with its facts, as one versioned constant that comes with `my_players`; version 2 closes the gaps a trial report showed, version 3 makes reports shorter, conclusions first, and version 4 moves what a report was based on to one closing line · FAN-223 (PR #301, #304, #305, PR pending)
 - 2026-12-30 · `get_daily_report` gains the `actions` section: matchup score, categories in play, adds and lineup slots left, a scan of every available player with streaming and hold rankings, and drop signals; a tool call shares one daily-stats source; report rules version 2 (4 games before a pickup is ranked) · FAN-222 (PR pending)
