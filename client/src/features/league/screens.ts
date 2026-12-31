@@ -6,6 +6,12 @@ export type Screen = "matchup" | "players" | "league" | "analytics";
 /** The Matchup periods named by a word; any other day is named by its date. */
 export const MATCHUP_DAYS = ["today", "yesterday", "week"] as const;
 
+/** Analytics' two views, in the order its bar shows them. */
+export const ANALYTICS_VIEWS = ["daily", "weekly"] as const;
+
+/** Which view Analytics shows: the last finished day, or the rest of the week. */
+export type AnalyticsView = (typeof ANALYTICS_VIEWS)[number];
+
 /** A US Eastern calendar date, for example "2026-11-05". */
 export type IsoDate = `${number}-${number}-${number}`;
 

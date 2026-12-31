@@ -78,6 +78,9 @@ function Router() {
       <Route path="/leagues/:leagueKey/teams/:teamKey/:screen">
         <ProtectedRoute component={LeaguePage} />
       </Route>
+      <Route path="/leagues/:leagueKey/teams/:teamKey/analytics/:view">
+        <ProtectedRoute component={LeaguePage} />
+      </Route>
       <Route path="/leagues/:leagueKey/teams/:teamKey/matchup/:day">
         <ProtectedRoute component={LeaguePage} />
       </Route>

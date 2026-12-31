@@ -146,8 +146,7 @@ function ScreenBody(props: LeagueScreenProps) {
         {/* A new league or team starts afresh: its own punts, and no last report while it loads. */}
         <AnalyticsScreen
           key={`${selection.leagueKey}/${selection.teamKey}`}
-          leagueKey={selection.leagueKey}
-          teamKey={selection.teamKey}
+          selection={selection}
           onPickLeague={onPickLeague}
         />
       </Loading>
