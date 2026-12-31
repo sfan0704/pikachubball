@@ -118,7 +118,7 @@ export {
   weekValue,
 } from "./matchup-week";
 export type { ScheduleContext, ScheduledGame, TeamSchedule, WeekDay } from "./nba-schedule";
-export { localDateOf, scheduleByTeam, teamSchedule } from "./nba-schedule";
+export { localDateOf, NBA_TEAM_COUNT, scheduleByTeam, teamSchedule } from "./nba-schedule";
 export type { ScheduleDay, TeamFilter } from "./schedule-filter";
 export { needsSchedule, noTeamFits, teamFits } from "./schedule-filter";
 export type { SeasonWeeks } from "./season-weeks";
@@ -251,12 +251,20 @@ export {
   blowoutCheck,
   findCause,
   foulTroubleCheck,
+  minutesOf,
   minutesTrendCheck,
   normalMinutes,
   previousGame,
   roleChangeCheck,
   TEAMMATE_CHECK,
 } from "./report-minutes";
+export type {
+  RotationFindings,
+  RotationPlayer,
+  StartedOn,
+  TeammateOutNumbers,
+} from "./report-rotations";
+export { latestGameDate, rotationFindings, rotationOn, teammateOutCheck } from "./report-rotations";
 export type {
   ComparedPlayer,
   DropNumbers,

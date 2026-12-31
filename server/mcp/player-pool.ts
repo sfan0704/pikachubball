@@ -29,6 +29,9 @@ export interface PoolRead {
   readonly fetchedAt: readonly string[];
 }
 
+/** The most pages of the pool one ranking or section reads: 1,000 players, against about 540 available in a 14-team league. */
+export const MAX_POOL_PAGES = 40;
+
 /** Yahoo pages asked for at once when reading the whole pool; past its end, at most this many less one are wasted. */
 const PAGES_AT_ONCE = 4;
 
