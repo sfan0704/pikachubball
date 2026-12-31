@@ -1,6 +1,6 @@
 # Issue to review
 
-How any worker, person or agent, takes a Linear issue from its ID to a reviewable change, and leaves a record another worker can resume from. It fills in steps 2, 5 and 6 of the [remote development contract](remote-development.md).
+How any worker, person or agent, takes a Linear issue from its ID to a reviewable change, and leaves a record another worker can resume from. It fills in steps 2, 4, 5 and 6 of the [remote development contract](remote-development.md).
 
 ## How far along a change is
 
@@ -21,15 +21,16 @@ A status is a claim; the evidence makes it true. Use these words, in issues and 
 1. **Read the issue.** The description, every comment, its relations (blocked by, blocks, duplicates) and the pull requests attached to it. Don't trust its state: compare it with the latest evidence in the comments. List the acceptance criteria and anything undecided. An unclear criterion is a question for the issue's owner, not something to guess.
 2. **Check for existing work.** Open branches and pull requests for the issue, and recent commits on `main` that mention it. Continue them rather than starting over; if another worker may still be active on them, ask before taking over.
 3. **Claim it.** Assign yourself, set In Progress, and comment a start record (below). Work on the branch Linear names for the issue, in your own checkout (`npm run workspace` shows its own stack and ports).
-4. **Build and validate.** Keep the change to the issue's scope. Run `npm run validate`; a check that fails or is `unavailable` means the change isn't ready.
-5. **Open the pull request.** Use the template: what changed, why, the validation table, review evidence when the user interface changed (below), decisions, and remaining risks. Then comment the review record on the issue and set In Review.
-6. **After merge,** check acceptance as above, and record the outcome on the issue.
+4. **Get the look approved, if users will see the change.** Show the owner mockups or screenshots, at phone and desktop sizes, and revise until they approve. Trying it out in your own checkout is fine, but don't push, open a pull request or run `npm run validate` yet: each new look would run every check again on something that may change. Record the approval on the issue. An issue whose result isn't code, such as a mockup or research, ends when its result is approved, with no pull request.
+5. **Build and validate.** Keep the change to the issue's scope. Run `npm run validate`; a check that fails or is `unavailable` means the change isn't ready.
+6. **Open the pull request.** Use the template: what changed, why, the validation table, review evidence when the user interface changed (below), decisions, and remaining risks. Then comment the review record on the issue and set In Review.
+7. **After merge,** check acceptance as above, and record the outcome on the issue.
 
 If you stop before finishing, at any step, leave a handoff record. Never leave an issue In Progress with nothing on it saying where things stand.
 
 ## Evidence for user interface changes
 
-A green build, passing tests or an anonymous health check don't show that a screen works for a signed-in user. When a change touches what users see:
+A green build, passing tests or an anonymous health check don't show that a screen works for a signed-in user. When a change touches what users see, and its look is approved (step 4):
 
 1. Run `npm run review:start`, then `npm run review:evidence`. Or use the *Review environment* job on the pull request, which does the same. The evidence run refuses a review that isn't this checkout's or isn't at the expected commit.
 2. Open `.workspace/evidence/report/index.html` (or the job's `review-<commit>` artifact, kept 14 days) and look at the screenshots of the flows the change affects, at both phone and desktop sizes. Note anything wrong, and any browser errors the summary lists.

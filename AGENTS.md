@@ -37,7 +37,7 @@ npm run load       # 14 simultaneous users against the stand-in, before a releas
 npm run test:browser # browser tests of the main flows with accessibility checks (needs Docker and a build)
 ```
 
-Run `npm run validate` before opening a pull request or asking for review: it runs exactly what CI requires and fails if any check fails or can't run. Don't call a change done until it passes. A check reported `unavailable` (no Docker or Chromium) is a failure, not a pass; say so in the pull request.
+Run `npm run validate` before opening a pull request or asking for a code review (approving a look comes earlier and needs no checks; see [Pull requests](#pull-requests)): it runs exactly what CI requires and fails if any check fails or can't run. Don't call a change done until it passes. A check reported `unavailable` (no Docker or Chromium) is a failure, not a pass; say so in the pull request.
 
 Hosted configuration evidence uses `npm run config:baseline`, `npm run config:capture` and `npm run config:check`; follow the [configuration-check runbook](docs/runbooks/configuration-checks.md). They compare non-secret metadata and never repair hosted settings. Missing metadata is a failed/unavailable check, not a pass.
 
@@ -79,6 +79,7 @@ The target state has the detail; these are the rules most often broken.
 
 ## Pull requests
 
+- **Approve first, then build.** Mockups, designs, research and anything else that isn't going into the codebase get no pull request: share them directly. Settle a change to what users see with mockups or screenshots first. Until the owner approves the look, don't push, open a pull request or run the full checks. After approval, build, validate and open the pull request.
 - Small and single-purpose, on a branch named from the Linear issue.
 - Title: `type: summary (ISSUE-ID)`, where type is `feat`, `fix`, `refactor`, `test`, `docs` or `chore`.
 - The description says what changed, why, and how it was verified.
