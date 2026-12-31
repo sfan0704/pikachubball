@@ -79,22 +79,12 @@ function unexplainedNote({ line, findings }: ReportedPlayer): Note | null {
       };
 }
 
-/** One sentence for each finding about the player's game and form; none when nothing stands out. */
-export function playerNotes(player: ReportedPlayer): Note[] {
-  const trend = trendNote(player.findings);
-  const causes = [...(trend ? [trend] : []), ...causeNotes(player.findings)];
-  const unexplained = causes.length === 0 ? unexplainedNote(player) : null;
-  const sellHigh = sellHighNote(player.findings);
-  return [...causes, ...(unexplained ? [unexplained] : []), ...(sellHigh ? [sellHigh] : [])];
-}
-
-/** The players with a finding first, each group in roster order. */
-export function byFinding(players: readonly ReportedPlayer[]) {
-  const noted = players.map((player) => ({ player, notes: playerNotes(player) }));
-  return [
-    ...noted.filter(({ notes }) => notes.length > 0),
-    ...noted.filter(({ notes }) => notes.length === 0),
-  ];
+/** What explains a player's game: each cause found, or that none was, when the minutes were far from normal. */
+export function gameNotes(player: ReportedPlayer): Note[] {
+  const causes = causeNotes(player.findings);
+  const unexplained =
+    causes.length === 0 && trendNote(player.findings) === null ? unexplainedNote(player) : null;
+  return unexplained === null ? causes : [unexplained];
 }
 
 /** One line of "What was checked". */

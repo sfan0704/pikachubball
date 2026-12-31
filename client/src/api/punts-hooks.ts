@@ -4,15 +4,14 @@ import { getPunts, savePunts } from "./endpoints";
 import { queryKeys } from "./query-keys";
 
 /**
- * The punts the user saved for a team; idle unless `enabled`. Read again when
+ * The punts the user saved for a team. Read again when
  * the screen is shown or the tab regains focus, since another device may have
  * changed them.
  */
-export function usePunts(leagueKey: string, teamKey: string, enabled: boolean) {
+export function usePunts(leagueKey: string, teamKey: string) {
   return useQuery({
     queryKey: queryKeys.punts(leagueKey, teamKey),
     queryFn: ({ signal }) => getPunts(leagueKey, teamKey, signal),
-    enabled,
     staleTime: 0,
     refetchOnWindowFocus: true,
   });

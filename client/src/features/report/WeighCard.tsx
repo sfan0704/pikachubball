@@ -25,13 +25,13 @@ function dropLine(drops: WeighCardProps["drops"]): Note | null {
   return drops === "loading" ? DROPS_LOADING : dropNote(drops);
 }
 
-/** "Your players to weigh": who has a minutes trend, a sell-high signal or a drop signal, in one sentence each. */
+/** "Players to weigh": who has a minutes trend, a sell-high signal or a drop signal, in one sentence each. */
 export function WeighCard({ players, drops, onOpenPlayer }: WeighCardProps) {
   const weighed = playersToWeigh(players, Array.isArray(drops) ? drops : []);
   const last = dropLine(drops);
   return (
-    <ReportCard label="Your players to weigh">
-      <ReportHeading>Your players to weigh</ReportHeading>
+    <ReportCard label="Players to weigh">
+      <ReportHeading>Players to weigh</ReportHeading>
       <ul className="divide-y" data-testid="report-weigh">
         {weighed.map(({ playerKey, name, notes, hasDetails }) => (
           <li key={playerKey} className="flex flex-col items-start gap-0.5 py-2.5">

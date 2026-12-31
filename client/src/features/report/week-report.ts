@@ -8,14 +8,8 @@ import type {
   ReadyReport,
   ReportedPlayer,
 } from "@shared/api/daily-report";
-import {
-  compareCategories,
-  isPercentage,
-  REPORT_CUTOFFS,
-  type CategoryResult,
-  type LeagueCategory,
-} from "@shared/domain";
-import { boxScorePercent, categoryLabel, UNAVAILABLE } from "@/features/league/categories";
+import { REPORT_CUTOFFS, type LeagueCategory } from "@shared/domain";
+import { categoryLabel } from "@/features/league/categories";
 import { sellHighNote, trendNote } from "./player-findings";
 import { countText, isUnchecked, listText, type Note } from "./report-text";
 
@@ -23,47 +17,6 @@ import { countText, isUnchecked, listText, type Note } from "./report-text";
 export type WeekReport = ReadyReport<ActionsReport>;
 
 type InPlay = NonNullable<WeekReport["categoriesInPlay"]>;
-
-/** One category's place at the end of the week if both teams keep their pace. */
-export interface PaceCell {
-  readonly category: LeagueCategory;
-  /** Who leads at that pace, from the user's side. */
-  readonly result: CategoryResult;
-  readonly mine: string;
-  readonly theirs: string;
-}
-
-/** A total at pace: a percentage as ".482", another ratio to two places, a count as a whole number. */
-function paceText(category: LeagueCategory, value: number | null): string {
-  if (value === null) {
-    return UNAVAILABLE;
-  }
-  if (isPercentage(category)) {
-    return boxScorePercent(value);
-  }
-  return category.makeup.kind === "ratio" ? value.toFixed(2) : String(Math.round(value));
-}
-
-/** Every category at pace. One that wasn't checked has no leader and no numbers, rather than half of them. */
-export function paceCells(inPlay: InPlay, categories: readonly LeagueCategory[]): PaceCell[] {
-  const atPace = (side: "mine" | "theirs") =>
-    Object.fromEntries(
-      categories.map(({ statId }) => {
-        const check = inPlay[statId];
-        return [
-          statId,
-          check === undefined || isUnchecked(check) ? null : check.numbers[side].atPace,
-        ];
-      })
-    );
-  const [mine, theirs] = [atPace("mine"), atPace("theirs")];
-  return compareCategories(categories, mine, theirs).categories.map((entry) => ({
-    category: entry.category,
-    result: entry.result,
-    mine: paceText(entry.category, entry.mine),
-    theirs: paceText(entry.category, entry.theirs),
-  }));
-}
 
 /** Which categories can still change this week, in one or two sentences. */
 export function inPlayText(inPlay: InPlay, categories: readonly LeagueCategory[]): string {

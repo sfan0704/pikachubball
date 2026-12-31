@@ -9,7 +9,7 @@ const ICON_PATHS: Readonly<Record<Screen, readonly string[]>> = {
   matchup: ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
   players: ["M2 21c0-4 3-7 7-7s7 3 7 7M17 11h6M20 8v6"],
   league: ["M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 6h3v2a3 3 0 01-3 3M7 6H4v2a3 3 0 003 3"],
-  report: ["M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"],
+  analytics: ["M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"],
 };
 
 function TabIcon({ screen }: { screen: Screen }) {
@@ -33,7 +33,7 @@ function TabIcon({ screen }: { screen: Screen }) {
 }
 
 /**
- * The screen tabs: Matchup, Players, League and Report, for the screens the server has
+ * The screen tabs: Matchup, Players, League and Analytics, for the screens the server has
  * wired. One list placed by CSS: a bar fixed to the bottom on a phone, tabs in
  * the header's bar from the md breakpoint. Links, not tabs, because each
  * screen is a URL: refresh, back and shared links keep it.

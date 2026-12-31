@@ -31,23 +31,16 @@ export function useActionsReport(
   });
 }
 
-/** The report on the team's own players, or on this week's opponent's; idle unless `enabled`. */
+/** The report on the team's own players, or on this week's opponent's. */
 export function usePlayersReport(
   leagueKey: string,
   teamKey: string,
-  section: Exclude<ReportSectionName, "actions">,
-  enabled: boolean
+  section: Exclude<ReportSectionName, "actions">
 ) {
   return useQuery(
-    freshQuery(
-      useFreshness(),
-      queryKeys.dailyReport(leagueKey, teamKey, section, []),
-      enabled
-        ? {
-            dataset: { kind: "dailyReport" },
-            fetch: (signal) => getPlayersReport(leagueKey, teamKey, section, signal),
-          }
-        : null
-    )
+    freshQuery(useFreshness(), queryKeys.dailyReport(leagueKey, teamKey, section, []), {
+      dataset: { kind: "dailyReport" },
+      fetch: (signal) => getPlayersReport(leagueKey, teamKey, section, signal),
+    })
   );
 }
