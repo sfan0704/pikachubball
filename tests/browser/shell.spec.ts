@@ -75,3 +75,16 @@ for (const theme of ["light", "dark"] as const) {
     expect(await accessibilityViolations(page)).toEqual([]);
   });
 }
+
+test("a missing page links to Matchup, or to sign-in for a signed-out visitor", async ({
+  page,
+}) => {
+  await page.goto("/nope");
+  await page.getByRole("link", { name: "Go to Matchup" }).click();
+  await expect(page).toHaveURL(/\/auth$/);
+
+  await signIn(page, "a", "Matchup");
+  await page.goto("/nope");
+  await page.getByRole("link", { name: "Go to Matchup" }).click();
+  await expect(page).toHaveURL(/\/matchup\/today$/);
+});
