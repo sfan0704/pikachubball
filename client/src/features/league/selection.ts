@@ -2,7 +2,15 @@ import { leagueScopeSchema, type LeagueScope } from "@shared/api/league-scope";
 import type { Preferences } from "@shared/api/account";
 import type { UserLeague } from "@shared/api/leagues";
 import { dateSchema } from "@shared/api/daily-stats-values";
-import { MATCHUP_DAYS, openingScreen, type IsoDate, type MatchupDay, type Screen } from "./screens";
+import {
+  MATCHUP_DAYS,
+  openingScreen,
+  REPORT_VIEWS,
+  type IsoDate,
+  type MatchupDay,
+  type ReportView,
+  type Screen,
+} from "./screens";
 import { boardQuery, DEFAULT_BOARD, parseBoard, type LeagueBoardState } from "./league-board-state";
 
 /** What the user is looking at: a league, a team in it, a screen, and that screen's scope or day. */
@@ -18,6 +26,8 @@ export interface Selection {
   readonly opponent: string | null;
   /** League's view, sort and picked category; other screens keep the default. */
   readonly board: LeagueBoardState;
+  /** The part of the daily report shown; other screens keep "week". */
+  readonly report: ReportView;
 }
 
 /** What a URL says, before it is checked against the user's leagues and wired screens. */
@@ -28,7 +38,8 @@ const PATH = /^\/leagues\/([^/]+)\/teams\/([^/]+)\/(.+?)\/?$/;
 /**
  * The URL that holds a selection, so refresh, back and shared links all work:
  * `…/matchup/<day>` (`…/matchup/week/<n>` for a past week, `…/matchup/day/<date>`
- * for a past date, `?vs=<team>` for a picked opponent), `…/players`, or
+ * for a past date, `?vs=<team>` for a picked opponent), `…/players`,
+ * `…/report` (`…/report/players`, `…/report/opponent`), or
  * `…/<scope>` for League, as before daily stats, with League's view, sort and
  * category in the query string when they differ from the default.
  */
@@ -40,11 +51,15 @@ export function selectionPath({
   day,
   opponent,
   board,
+  report,
 }: Selection): string {
   const base = `/leagues/${encodeURIComponent(leagueKey)}/teams/${encodeURIComponent(teamKey)}`;
   if (screen === "matchup") {
     const vs = opponent === null ? "" : `?vs=${encodeURIComponent(opponent)}`;
     return `${base}/matchup/${matchupPart(day, scope)}${vs}`;
+  }
+  if (screen === "report") {
+    return report === "week" ? `${base}/report` : `${base}/report/${report}`;
   }
   return screen === "players" ? `${base}/players` : `${base}/${scope}${boardQuery(board)}`;
 }
@@ -66,7 +81,16 @@ export function isIsoDate(value: string): value is IsoDate {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 }
 
-type ScreenPart = Pick<Selection, "screen" | "scope" | "day" | "opponent" | "board">;
+type ScreenPart = Pick<Selection, "screen" | "scope" | "day" | "opponent" | "board" | "report">;
+
+/** What every screen but the one a path names keeps: today, no picked opponent, and each view's default. */
+const DEFAULTS = {
+  scope: "current",
+  day: "today",
+  opponent: null,
+  board: DEFAULT_BOARD,
+  report: "week",
+} as const satisfies Omit<ScreenPart, "screen">;
 
 /** `<day>`, `week/<n>` for one scoring week, or `day/<date>` for one date; `?vs=` names a picked opponent. */
 function parseMatchup(
@@ -76,11 +100,11 @@ function parseMatchup(
 ): ScreenPart | null {
   const opponent = new URLSearchParams(search).get("vs") || null;
   const matchup = (found: MatchupDay, scope: LeagueScope): ScreenPart => ({
+    ...DEFAULTS,
     screen: "matchup",
     scope,
     day: found,
     opponent,
-    board: DEFAULT_BOARD,
   });
   if (day === "day") {
     return detail !== undefined && isIsoDate(detail) ? matchup(detail, "current") : null;
@@ -102,33 +126,32 @@ function parseNamedDay(
   return typeof scope === "number" || scope === "current" ? matchup(found, scope) : null;
 }
 
+/** `…/report`, or `…/report/<view>` for a view other than the week. */
+function parseReport(view: string | undefined, extra: string | undefined): ScreenPart | null {
+  const found = view === undefined ? "week" : REPORT_VIEWS.find((name) => name === view);
+  return found === undefined || extra !== undefined
+    ? null
+    : { ...DEFAULTS, screen: "report", report: found };
+}
+
 /** The screen, scope and day that the rest of the path names, or null; League's board comes from the query. */
 function parseScreen(rest: string, search: string): ScreenPart | null {
   const [first, second, third, ...extra] = rest.split("/");
   if (first === "matchup") {
     return extra.length > 0 ? null : parseMatchup(second, third, search);
   }
+  if (first === "report") {
+    return parseReport(second, third);
+  }
   if (second !== undefined || third !== undefined) {
     return null;
   }
   if (first === "players") {
-    return {
-      screen: "players",
-      scope: "current",
-      day: "today",
-      opponent: null,
-      board: DEFAULT_BOARD,
-    };
+    return { ...DEFAULTS, screen: "players" };
   }
   const scope = leagueScopeSchema.safeParse(first);
   return scope.success
-    ? {
-        screen: "league",
-        scope: scope.data,
-        day: "today",
-        opponent: null,
-        board: parseBoard(search),
-      }
+    ? { ...DEFAULTS, screen: "league", scope: scope.data, board: parseBoard(search) }
     : null;
 }
 
@@ -179,19 +202,16 @@ function openingScope(screen: Screen): LeagueScope {
 /** Where a visit to a league starts: the opening screen and its period, today. */
 function opening(screens: readonly Screen[]): ScreenPart {
   const screen = openingScreen(screens);
-  return {
-    screen,
-    scope: openingScope(screen),
-    day: "today",
-    opponent: null,
-    board: DEFAULT_BOARD,
-  };
+  return { ...DEFAULTS, screen, scope: openingScope(screen) };
 }
 
-/** The selection after opening another screen from the tab bar; League starts on the season standings. */
+/** The selection after opening another screen from the tab bar; League starts on the season standings, Report on this week. */
 export function openScreen(selection: Selection, screen: Screen): Selection {
-  return screen === "league"
-    ? { ...selection, screen, scope: openingScope(screen), board: DEFAULT_BOARD }
+  if (screen === "league") {
+    return { ...selection, screen, scope: openingScope(screen), board: DEFAULT_BOARD };
+  }
+  return screen === "report"
+    ? { ...selection, screen, report: DEFAULTS.report }
     : { ...selection, screen };
 }
 
@@ -209,11 +229,11 @@ export function resolveSelection(
 ): Selection | null {
   const fromUrl = leagues.find((league) => league.leagueKey === requested?.leagueKey);
   if (fromUrl && requested) {
-    const { screen, scope, day, opponent, board } = requested;
+    const { leagueKey: _league, teamKey, ...part } = requested;
     return {
       leagueKey: fromUrl.leagueKey,
-      teamKey: teamIn(fromUrl, requested.teamKey),
-      ...(screens.includes(screen) ? { screen, scope, day, opponent, board } : opening(screens)),
+      teamKey: teamIn(fromUrl, teamKey),
+      ...(screens.includes(part.screen) ? part : opening(screens)),
     };
   }
   const saved = leagues.find((league) => league.leagueKey === preferences.selectedLeagueKey);

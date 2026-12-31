@@ -1,3 +1,4 @@
+import type { ReportSectionName } from "@shared/api/daily-report";
 import type { PlayerListQuery, StatPeriod } from "@shared/api/daily-stats";
 import type { LeagueScope } from "@shared/api/league-scope";
 
@@ -41,6 +42,12 @@ export const queryKeys = {
   schedule: (leagueKey: string) => [...league(leagueKey), "schedule"] as const,
   transactions: (leagueKey: string, teamKey: string) =>
     [...team(leagueKey, teamKey), "transactions"] as const,
+  dailyReport: (
+    leagueKey: string,
+    teamKey: string,
+    section: ReportSectionName,
+    punts: readonly string[]
+  ) => [...team(leagueKey, teamKey), "report", section, [...punts].sort().join(",")] as const,
   draft: (leagueKey: string) => [...league(leagueKey), "draft"] as const,
   weeks: (leagueKey: string) => [...league(leagueKey), "weeks"] as const,
 };

@@ -1,4 +1,9 @@
 import {
+  actionsReportSchema,
+  playersReportSchema,
+  type ReportSectionName,
+} from "@shared/api/daily-report";
+import {
   draftResponseSchema,
   gameLogsResponseSchema,
   playerListResponseSchema,
@@ -95,3 +100,24 @@ export const getDraft = (leagueKey: string, signal?: AbortSignal) =>
 /** `GET /api/leagues/:key/weeks` */
 export const getWeeks = (leagueKey: string, signal?: AbortSignal) =>
   apiRequest(`${league(leagueKey)}/weeks`, weeksResponseSchema, { signal });
+
+/** `GET /api/leagues/:key/teams/:team/report/actions?punts=`; the rankings leave the punted categories out. */
+export const getActionsReport = (
+  leagueKey: string,
+  teamKey: string,
+  punts: readonly string[],
+  signal?: AbortSignal
+) => {
+  const query = punts.length === 0 ? "" : `?${new URLSearchParams({ punts: punts.join(",") })}`;
+  return apiRequest(`${team(leagueKey, teamKey)}/report/actions${query}`, actionsReportSchema, {
+    signal,
+  });
+};
+
+/** `GET /api/leagues/:key/teams/:team/report/:section` for a team's players. */
+export const getPlayersReport = (
+  leagueKey: string,
+  teamKey: string,
+  section: Exclude<ReportSectionName, "actions">,
+  signal?: AbortSignal
+) => apiRequest(`${team(leagueKey, teamKey)}/report/${section}`, playersReportSchema, { signal });

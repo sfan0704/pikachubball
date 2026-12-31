@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
 import { boardValueText } from "./matchup-board";
 
 /** The tint of a category's heading: green win, red loss, grey tie, none when unknown. */
-const RESULT_TINT: Readonly<Record<CategoryResult, string>> = {
+export const RESULT_TINT: Readonly<Record<CategoryResult, string>> = {
   win: "bg-[#DCFCE7] text-[#15181D] dark:bg-green-900/40 dark:text-green-100",
   loss: "bg-[#FEE2E2] text-[#15181D] dark:bg-red-900/40 dark:text-red-100",
   tie: "bg-[#F3F4F6] text-[#15181D] dark:bg-muted dark:text-foreground",
   unavailable: "text-[#15181D] dark:text-foreground",
 };
 
-const RESULT_NAME: Readonly<Record<CategoryResult, string>> = {
+export const RESULT_NAME: Readonly<Record<CategoryResult, string>> = {
   win: "winning",
   loss: "losing",
   tie: "tied",

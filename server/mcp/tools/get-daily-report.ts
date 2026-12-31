@@ -1,51 +1,28 @@
 import { z } from "zod";
 import { leagueKeySchema } from "../../../shared/api/daily-stats-values";
 import { ValidationError } from "../../../shared/api/errors";
-import {
-  addDays,
-  lastFinishedDay,
-  REPORT_RULES_VERSION,
-  type LeagueCategory,
-  type TeamTable,
-} from "../../../shared/domain";
-import { getSchedule, getWeeks } from "../../services/daily-stats-service";
-import { getLeagueScope } from "../../services/league-scope-service";
-import { findOwnLeague } from "../../services/leagues-service";
+import { REPORT_RULES_VERSION, type LeagueCategory } from "../../../shared/domain";
 import { requireAgentLeague } from "../agent-access";
-import { AGENT_RULES, defineTool, type ToolContext } from "../agent-tool";
-import { dataFingerprint, rounded, type ReportSection } from "../report-section";
+import { AGENT_RULES, defineTool } from "../agent-tool";
+import {
+  readDailyReport,
+  SECTION_NAMES,
+  type NoReportStatus,
+  type SectionName,
+} from "../daily-report";
+import { dataFingerprint, rounded } from "../report-section";
 import { REPORT_WRITING_RULES, WRITING_RULES_POINTER } from "../report-writing-rules";
 import { categoriesOut, withSource } from "../tool-values";
-import { actionsSection } from "./report-actions";
-import { myPlayersSection, opponentPlayersSection } from "./report-players";
-import { rotationsSection } from "./report-rotations";
-
-/** Every section of the report, by the name agents ask for: the one place a new section plugs in. */
-const SECTIONS = {
-  my_players: myPlayersSection,
-  opponent_players: opponentPlayersSection,
-  rotations: rotationsSection,
-  actions: actionsSection,
-} as const satisfies Record<string, ReportSection>;
-
-type SectionName = keyof typeof SECTIONS;
-
-const SECTION_NAMES = Object.keys(SECTIONS) as [SectionName, ...SectionName[]];
-
-/** How far back to look for a finished NBA day: longer than the All-Star break. */
-const LOOK_BACK_DAYS = 14;
 
 /** Why there is no report, in place of an empty one. */
-const NO_REPORT = {
+const NO_REPORT: Readonly<Record<NoReportStatus, string>> = {
   "season-not-started":
     "This league's season hasn't started, so there are no games to report yet. Tell the user; don't write a report.",
   "season-finished":
     "This league's season is over, so there is no daily report. Tell the user; don't write a report.",
   "no-finished-games":
     "Yahoo shows no finished NBA day in the last two weeks, so there is nothing to report. Tell the user; don't write a report.",
-} as const;
-
-type NoReportStatus = keyof typeof NO_REPORT;
+};
 
 const input = {
   leagueKey: leagueKeySchema.describe("Exactly one league, from list_leagues: 466.l.12345"),
@@ -77,27 +54,6 @@ function puntedCategories(
     );
   }
   return categories.filter((category) => punts.some((punt) => matches(category, punt)));
-}
-
-/** The report's day and the scoring weeks around it; no day before the league's own first week. */
-async function readReportDay(context: ToolContext, { settings }: TeamTable) {
-  const access = context.dailyStats();
-  const { leagueKey, startWeek, currentWeek } = settings;
-  const [schedule, { weeks, fetchedAt }] = await Promise.all([
-    getSchedule(access, leagueKey, addDays(context.today(), -LOOK_BACK_DAYS)),
-    getWeeks(access, leagueKey),
-  ]);
-  const games = schedule.teams.flatMap((team) => team.games);
-  const date = lastFinishedDay(games, context.clock.now());
-  const seasonStart = weeks.find(({ week }) => week === startWeek)?.start;
-  const weekStart = weeks.find(({ week }) => week === currentWeek)?.start;
-  return {
-    fetchedAt: [schedule.fetchedAt, fetchedAt],
-    date,
-    beforeSeason: date !== null && seasonStart !== undefined && date < seasonStart,
-    /** Whether that day counts in the current matchup; null when Yahoo doesn't date the week. */
-    inCurrentWeek: date === null || weekStart === undefined ? null : date >= weekStart,
-  };
 }
 
 /** The answer when there is nothing to report: why, in words for the user. */
@@ -148,45 +104,25 @@ export const getDailyReportTool = defineTool({
   input,
   async run({ leagueKey: asked, punts, section }, context) {
     const { leagueKey } = await requireAgentLeague(context, asked);
-    const league = await findOwnLeague(context.leagues, leagueKey);
     const about = { leagueKey, section };
-    if (league.status !== "active") {
-      const now = new Date(context.clock.now()).toISOString();
-      const status = league.status === "preseason" ? "season-not-started" : "season-finished";
-      return noReport(status, about, [now]);
+    const report = await readDailyReport(context, {
+      ...about,
+      teamKey: null,
+      punts: (categories) => puntedCategories(punts, categories),
+    });
+    if (report.status !== "ready") {
+      return noReport(report.status, about, report.fetchedAt);
     }
-    const table = await getLeagueScope(context.storage, context.leagues, leagueKey, "current");
-    const { categories, currentWeek } = table.settings;
-    const punted = puntedCategories(punts, categories);
-    const day = await readReportDay(context, table);
-    const fetchedAt = [table.fetchedAt, ...day.fetchedAt];
-    if (day.date === null || day.beforeSeason) {
-      return noReport(
-        day.date === null ? "no-finished-games" : "season-not-started",
-        about,
-        fetchedAt
-      );
-    }
-    const reportDate = day.date;
-    const result = await SECTIONS[section](
-      {
-        leagueKey,
-        teamKey: league.teamKey,
-        punts: new Set(punted.map(({ statId }) => statId)),
-        table,
-        reportDate,
-      },
-      context
-    );
-    return withSource([...fetchedAt, ...result.fetchedAt], {
+    const { reportDate, categories, result } = report;
+    return withSource(report.fetchedAt, {
       ...about,
       status: "ready",
       reportDate,
-      week: currentWeek,
-      inCurrentWeek: day.inCurrentWeek,
+      week: report.week,
+      inCurrentWeek: report.inCurrentWeek,
       rulesVersion: REPORT_RULES_VERSION,
       dataFingerprint: dataFingerprint({ reportDate, categories, data: result.data }),
-      punts: punted.map(({ statId, displayName }) => ({ statId, name: displayName })),
+      punts: report.punted.map(({ statId, displayName }) => ({ statId, name: displayName })),
       categories: categoriesOut(categories),
       writingRules: section === "my_players" ? REPORT_WRITING_RULES : WRITING_RULES_POINTER,
       ...(rounded(result.body) as object),

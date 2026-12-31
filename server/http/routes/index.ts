@@ -5,6 +5,7 @@ import { createRateLimiters } from "../middleware/rate-limiter";
 import { createSupabaseAuthController } from "../controllers/supabase-auth-controller";
 import { createAccountController } from "../controllers/account-controller";
 import { createLeagueController } from "../controllers/league-controller";
+import { createDailyReportController } from "../controllers/daily-report-controller";
 import { createDailyStatsController } from "../controllers/daily-stats-controller";
 import { createAgentsController } from "../controllers/agents-controller";
 import { createAdminController } from "../controllers/admin-controller";
@@ -100,6 +101,7 @@ export function registerRoutes(app: Express, dependencies: ServerDependencies): 
     requireAuth,
     dataLimiter,
     controller: createDailyStatsController(dependencies),
+    reportController: createDailyReportController(dependencies),
   });
   registerLeagueRoutes(app, {
     requireAuth,

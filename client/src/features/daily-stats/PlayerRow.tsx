@@ -123,7 +123,7 @@ function CardFacts({ row, schedule, today }: Pick<PlayerRowProps, "row" | "sched
           </span>
         )}
         <span data-testid="rostered">
-          <b className="font-semibold">{rosteredText(row.rostered)}</b>
+          <b className="font-semibold">{rosteredText(row.rostered.percent)}</b>
           {/* From md the column header says "Rostered". */}
           <span className="md:sr-only"> rostered</span>{" "}
           <span
@@ -141,9 +141,10 @@ function CardFacts({ row, schedule, today }: Pick<PlayerRowProps, "row" | "sched
   );
 }
 
-const TONE_CLASS: Readonly<Record<NonNullable<AverageTone>, string>> = {
-  better: "font-bold text-green-700 dark:text-green-400",
-  worse: "font-bold text-red-600 dark:text-red-400",
+/** The colour of a value well above or below the season average. */
+export const TONE_CLASS: Readonly<Record<NonNullable<AverageTone>, string>> = {
+  better: "font-bold text-green-800 dark:text-green-400",
+  worse: "font-bold text-red-700 dark:text-red-400",
 };
 
 /** One player card: who they are and who has them, their week, and the period's average in each category. */

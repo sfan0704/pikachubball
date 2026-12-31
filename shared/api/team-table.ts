@@ -3,7 +3,8 @@ import type { TeamTable } from "../domain/team-table";
 
 const nullableNumber = z.number().nullable();
 
-const leagueCategorySchema = z.object({
+/** One of the league's scoring categories. */
+export const leagueCategorySchema = z.object({
   statId: z.string(),
   displayName: z.string(),
   direction: z.enum(["higher", "lower"]),

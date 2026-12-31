@@ -75,9 +75,9 @@ describe("the Players list", () => {
   });
 
   it('shows "<1%" when Yahoo leaves rostered % out, never 0', () => {
-    expect(rosteredText({ week: 5, percent: null, change: 0 })).toBe("<1%");
-    expect(rosteredText({ week: 5, percent: 0, change: 0 })).toBe("0%");
-    expect(rosteredText({ week: 5, percent: 42, change: 3 })).toBe("42%");
+    expect(rosteredText(null)).toBe("<1%");
+    expect(rosteredText(0)).toBe("0%");
+    expect(rosteredText(42)).toBe("42%");
   });
 
   it("shows the weekly change in points as an arrow", () => {

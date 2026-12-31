@@ -8,7 +8,13 @@ import { yahooPlayerUrl } from "./player-detail-model";
  * it only on today's views, never against a past date. Positioned, so it stays
  * clickable above a card whose whole area opens the player.
  */
-export function InjuryTag({ player, compact = false }: { player: DailyPlayer; compact?: boolean }) {
+export function InjuryTag({
+  player,
+  compact = false,
+}: {
+  player: Pick<DailyPlayer, "playerKey" | "injuryToday">;
+  compact?: boolean;
+}) {
   const injury = player.injuryToday;
   if (injury === null) {
     return null;

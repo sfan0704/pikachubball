@@ -37,7 +37,7 @@ const OLD = league({
 });
 const NO_PREFERENCE = { selectedLeagueKey: null, selectedTeamKey: null, display: {} };
 
-const ALL: readonly Screen[] = ["matchup", "players", "league"];
+const ALL: readonly Screen[] = ["matchup", "players", "league", "report"];
 const LEAGUE_ONLY: readonly Screen[] = ["league"];
 
 function selection(overrides: Partial<Selection>): Selection {
@@ -49,12 +49,22 @@ function selection(overrides: Partial<Selection>): Selection {
     day: "today",
     opponent: null,
     board: DEFAULT_BOARD,
+    report: "week",
     ...overrides,
   };
 }
 
 describe("selection paths", () => {
   it.each([
+    [selection({ screen: "report" }), "/leagues/466.l.1/teams/466.l.1.t.3/report"],
+    [
+      selection({ screen: "report", report: "players" }),
+      "/leagues/466.l.1/teams/466.l.1.t.3/report/players",
+    ],
+    [
+      selection({ screen: "report", report: "opponent" }),
+      "/leagues/466.l.1/teams/466.l.1.t.3/report/opponent",
+    ],
     [selection({ scope: 4 }), "/leagues/466.l.1/teams/466.l.1.t.3/4"],
     [selection({ scope: "season" }), "/leagues/466.l.1/teams/466.l.1.t.3/season"],
     [
