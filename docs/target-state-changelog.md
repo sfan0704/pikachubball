@@ -3,6 +3,7 @@
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
 - 2026-12-31 · The Report screen: a fourth tab with the daily report's player and actions sections, from one endpoint that runs the agent tool's own section code; punts are remembered on the device, per league · FAN-229 (PR #313)
+- 2026-12-31 · Trade maths: a trade compared for both teams category by category, with streamers filling the free spots of an uneven trade; no tool uses it yet · FAN-237 (PR #314)
 - 2026-12-31 · The `actions` section ranks the user's players weakest first, compares the best swaps with keeping the add, and says when an add starts to count; pickup lists go from 25 to 20 rows; report rules version 4, writing rules version 7 · FAN-235 (PR #312)
 - 2026-12-31 · A game with minutes but no other stats counts as played, with zeros, in game logs and wherever a roster day is read with them; it used to read as did not play · FAN-234 (PR #311)
 - 2026-12-31 · The `rotations` section warns that Yahoo lists a traded player's earlier games under the new team, so a regular named as out may be a new arrival · FAN-227 (PR pending)

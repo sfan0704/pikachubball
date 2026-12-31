@@ -286,6 +286,22 @@ export type {
 } from "./report-category";
 export { categoryInPlayCheck, finishAtPace, teamPerGame } from "./report-category";
 export type { LineupPlayer, OpenSlots } from "./open-slots";
+export type {
+  BeforeAfter,
+  TeamStatTotals,
+  Trade,
+  TradeCategory,
+  TradeComparison,
+  TradedPlayerScore,
+  TradeEvaluation,
+  TradeLeague,
+  TradeOutcome,
+  TradePeriod,
+  TradeSide,
+  TradeTeam,
+  TradeUnknownReason,
+} from "./trade-evaluation";
+export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
 export { mayPlay, openSlots, startersInOrder } from "./open-slots";
 export type { DropCandidate, DropOrder, DropReason, RankedDrop } from "./report-drop-order";
 export { rankDrops } from "./report-drop-order";
