@@ -72,6 +72,8 @@ export interface TestLeague {
   readonly tradeDeadline?: string | null;
   /** The first scoring week's first day; null leaves it out of Yahoo's weeks. */
   readonly seasonStart?: string | null;
+  /** The league's status on Yahoo; active when left out. */
+  readonly status?: "active" | "preseason" | "finished";
 }
 
 export const playerKey = (id: number) => `466.p.${id}`;
@@ -198,7 +200,6 @@ export function requestOf(league: TestLeague, punts: readonly string[] = []): Re
     table: tableOf(league),
     reportDate: "2026-11-10",
     seasonStart: "2026-10-20",
-    trade: null,
   };
 }
 
@@ -289,7 +290,13 @@ export function contextOf(league: TestLeague): ToolContext {
     clock,
     leagues: {
       listLeagues: async () => [
-        { leagueKey: LEAGUE, teamKey: MINE, name: "Test league", season: 2026, status: "active" },
+        {
+          leagueKey: LEAGUE,
+          teamKey: MINE,
+          name: "Test league",
+          season: 2026,
+          status: league.status ?? "active",
+        },
       ],
       getSeason: async () => tableOf(league),
       getWeek: async () => tableOf(league),

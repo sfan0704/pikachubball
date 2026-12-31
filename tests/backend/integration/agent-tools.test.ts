@@ -24,7 +24,7 @@ type Json = Record<string, unknown>;
 const list = (value: unknown) => value as Json[];
 
 describe("tools/list", () => {
-  it("lists the thirteen read-only tools, each telling the agent the rules", async () => {
+  it("lists the fourteen read-only tools, each telling the agent the rules", async () => {
     const { app } = buildAgentApp(standIn);
     const response = await request(app)
       .post("/mcp")
@@ -51,6 +51,7 @@ describe("tools/list", () => {
       "get_transactions",
       "get_pending_moves",
       "get_daily_report",
+      "evaluate_trade",
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
@@ -878,6 +879,20 @@ describe("get_daily_report", () => {
     expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
   });
 
+  it("refuses a call without punts, and a league that isn't the user's", async () => {
+    const { app } = buildAgentApp(standIn);
+    const section = "my_players";
+    const missing = await callTool(app, "get_daily_report", { leagueKey: AGENT_LEAGUE, section });
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.body)).toContain("punts");
+
+    const other = { leagueKey: "466.l.999", punts: "none", section };
+    expect((await callTool(app, "get_daily_report", other)).body.code).toBe("FORBIDDEN");
+    expect(await standIn.requests()).toEqual([]);
+  });
+});
+
+describe("evaluate_trade", () => {
   it("answers a trade on recorded data, and never logs, stores or sends on a keeper price", async () => {
     const lines: string[] = [];
     const write = (...parts: unknown[]) => void lines.push(JSON.stringify(parts));
@@ -903,13 +918,12 @@ describe("get_daily_report", () => {
     const args = {
       leagueKey: AGENT_LEAGUE,
       punts: "none",
-      section: "trade",
       otherTeamKey,
       give: [mine.playerKey],
       get: [theirs.playerKey],
       keeperPrices: [{ playerKey: mine.playerKey, price }],
     };
-    const { isError, body } = await callTool(app, "get_daily_report", args);
+    const { isError, body } = await callTool(app, "evaluate_trade", args);
 
     expect(isError).toBe(false);
     expect(list(body.players)[0]).toMatchObject({ playerKey: mine.playerKey, keeperPrice: price });
@@ -928,26 +942,19 @@ describe("get_daily_report", () => {
       },
     });
     expect(JSON.stringify(body).length).toBeLessThan(60_000);
-    expect((await callTool(app, "get_daily_report", args)).body).toEqual(body);
-    const refused = await callTool(app, "get_daily_report", { ...args, give: [theirs.playerKey] });
+    expect((await callTool(app, "evaluate_trade", args)).body).toEqual(body);
+    const refused = await callTool(app, "evaluate_trade", { ...args, give: [theirs.playerKey] });
     expect(refused.body.code).toBe("VALIDATION_ERROR");
     expect(JSON.stringify(refused.body)).not.toContain(price);
+
+    const { give: _give, ...incomplete } = args;
+    const missing = await callTool(app, "evaluate_trade", incomplete);
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.body)).toContain("give");
 
     expect(lines.length).toBeGreaterThan(0);
     for (const seen of [...lines, ...(await standIn.requests()), JSON.stringify(rpcCalls)]) {
       expect(seen).not.toContain(price);
     }
-  });
-
-  it("refuses a call without punts, and a league that isn't the user's", async () => {
-    const { app } = buildAgentApp(standIn);
-    const section = "my_players";
-    const missing = await callTool(app, "get_daily_report", { leagueKey: AGENT_LEAGUE, section });
-    expect(missing.isError).toBe(true);
-    expect(JSON.stringify(missing.body)).toContain("punts");
-
-    const other = { leagueKey: "466.l.999", punts: "none", section };
-    expect((await callTool(app, "get_daily_report", other)).body.code).toBe("FORBIDDEN");
-    expect(await standIn.requests()).toEqual([]);
   });
 });

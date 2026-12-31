@@ -1,5 +1,5 @@
 /**
- * The trade section's writing rules (FAN-238): how the user's own agent turns
+ * The writing rules of `evaluate_trade` (FAN-238): how the user's own agent turns
  * the trade numbers into a call. The tool never gives a verdict, so these say
  * who makes it and what it must rest on. They come with every trade result.
  *
@@ -9,14 +9,14 @@
 /** Raise it with any change to the wording, so answers written under different rules can be told apart. */
 export const TRADE_WRITING_RULES_VERSION = 1;
 
-/** The rules as the trade section returns them. */
+/** The rules as the tool returns them. */
 export interface TradeWritingRules {
   readonly version: number;
   readonly task: string;
   readonly rules: readonly string[];
 }
 
-/** The trade section's writing rules, whole. */
+/** The trade writing rules, whole. */
 export const TRADE_WRITING_RULES: TradeWritingRules = {
   version: TRADE_WRITING_RULES_VERSION,
   task: "Tell the user whether to make this trade. The tool gives numbers and no verdict; the call is yours, and every reason for it must rest on these numbers, what the user told you, or a source you link.",
