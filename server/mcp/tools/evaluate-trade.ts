@@ -1,5 +1,5 @@
 import { AGENT_RULES, defineTool } from "../agent-tool";
-import { answerReport, reportInput } from "../report-answer";
+import { answerReport, PUNTS_RULES, reportInput } from "../report-answer";
 import { checkedTrade, tradeInput } from "../trade-inputs";
 import { TRADE_WRITING_RULES } from "../trade-writing-rules";
 import { tradeSection } from "./trade-section";
@@ -35,6 +35,7 @@ export const evaluateTradeTool = defineTool({
     "id, a source and a status (verified, estimate, not-checked); not-checked means unknown, " +
     "never no. rulesVersion and dataFingerprint show whether two results differ by rules or " +
     "by data. " +
+    PUNTS_RULES +
     AGENT_RULES,
   input: { ...reportInput, ...tradeInput },
   async run({ leagueKey, punts, ...asked }, context) {

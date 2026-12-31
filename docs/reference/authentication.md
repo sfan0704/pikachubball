@@ -21,7 +21,7 @@ Agents sign in as their user through Supabase Auth's OAuth 2.1 server (FAN-173; 
 
 - `POST /mcp` accepts only a bearer token in `Authorization` (cookies are ignored) that has a `client_id` and whose `session_id` is still a live `auth.sessions` row, checked with the same `getClaims` and `load_request_access` call as browser requests. Anything else answers `401` with `WWW-Authenticate: Bearer …resource_metadata="<APP_ORIGIN>/.well-known/oauth-protected-resource/mcp"`, so the agent signs in again.
 - Browser routes refuse any token with a `client_id`, even inside the session cookie.
-- In the database, every policy and callable function except `load_request_access` and `rotate_yahoo_tokens` requires `client_id` to be absent (`20261227000000_agent_tokens_read_nothing.sql`); `supabase/tests/agent_tokens_test.sql` and `tests/database/agent-sign-in.test.ts` (a real local OAuth sign-in) prove it.
+- In the database, every policy requires `client_id` to be absent (`20261227000000_agent_tokens_read_nothing.sql`), so an agent token reads no table. The functions it may call are `load_request_access`, `rotate_yahoo_tokens`, `read_saved_punts` (its user's saved punts, FAN-241) and the owner's projection history reads, each for its own user's rows only; `supabase/tests/agent_tokens_test.sql` and `tests/database/agent-sign-in.test.ts` (a real local OAuth sign-in) prove it.
 - Disconnect (`revokeGrant`) deletes the agent's sessions and refresh tokens, so its next call is `401`; deleting the user removes every grant.
 
 ## Verification checkpoint

@@ -6,26 +6,46 @@
 import type { z } from "zod";
 import { leagueKeySchema } from "../../shared/api/daily-stats-values";
 import { REPORT_RULES_VERSION } from "../../shared/domain";
+import { getPunts } from "../services/punts-service";
 import { requireAgentLeague } from "./agent-access";
 import type { ToolContext } from "./agent-tool";
 import { readDailyReport, type NoReportStatus } from "./daily-report";
-import { puntedCategories, puntsOut, puntsSchema } from "./punted-categories";
+import { puntsOut, puntsSchema, userPunts } from "./punted-categories";
 import { dataFingerprint, rounded, type ReportSection } from "./report-section";
 import { categoriesOut, withSource } from "./tool-values";
 
 /** The inputs both tools take. */
 export const reportInput = {
   leagueKey: leagueKeySchema.describe("Exactly one league, from list_leagues: 466.l.12345"),
-  punts: puntsSchema.describe(
-    'The categories the user punts in this league, by name or stat id (["FT%", "TO"]), or ' +
-      "\"none\". Ask the user if you don't know; don't guess"
-  ),
+  punts: puntsSchema
+    .optional()
+    .describe(
+      "Leave this out: the punts the user saved in Pikachu for this league are used. Send it only " +
+        'when the user gives you different ones: the categories by name or stat id (["FT%", "TO"]), ' +
+        'or "none". It counts for this call only and saves nothing'
+    ),
 };
+
+/** How both tools' descriptions explain the punts in a result. */
+export const PUNTS_RULES =
+  "Leave punts out to use the ones the user saved in Pikachu; send them only when the user " +
+  "gives different ones. puntsSource says where the punts used came from (saved or request) " +
+  "and savedPunts what is saved: empty is a choice to punt nothing, null means they never " +
+  "chose. If savedPunts differs from punts, tell the user both. status punts-not-chosen " +
+  "means nothing is saved and none were sent: ask the user, never guess or send none. ";
+
+/** What to do when nobody has said what the user punts. */
+const PUNTS_NOT_CHOSEN =
+  "The user hasn't saved any punts choice for this league in Pikachu, which isn't the same as " +
+  "punting nothing, so there are no numbers yet. Ask them which categories they punt, or whether " +
+  "they punt none, and call again with punts. If they save their punts in Pikachu, on the " +
+  "Analytics tab under Weekly outlook, no agent has to ask again.";
 
 /** One question to answer: the inputs as asked, and the tool's own part of the result. */
 interface ReportQuestion {
   readonly leagueKey: string;
-  readonly punts: z.infer<typeof puntsSchema>;
+  /** Undefined when the agent sent none: the saved ones count. */
+  readonly punts: z.infer<typeof puntsSchema> | undefined;
   readonly read: ReportSection;
   /** Fields that say which part of the tool answered; they come with every status. */
   readonly about: object;
@@ -43,7 +63,10 @@ export async function answerReport(
   const report = await readDailyReport(context, {
     leagueKey,
     teamKey: null,
-    punts: (categories) => puntedCategories(punts, categories),
+    punts: async (categories, teamKey) => {
+      const { statIds } = await getPunts(context.storage, { leagueKey, teamKey });
+      return userPunts(punts, statIds, categories);
+    },
     read,
     forScreen: false,
   });
@@ -53,10 +76,11 @@ export async function answerReport(
       leagueKey,
       ...about,
       status,
-      message: noReport[status],
+      message: status === "punts-not-chosen" ? PUNTS_NOT_CHOSEN : noReport[status],
     });
   }
   const { reportDate, categories, result } = report;
+  const { punted, source, saved } = report.punts;
   return withSource(report.fetchedAt, {
     leagueKey,
     ...about,
@@ -66,7 +90,9 @@ export async function answerReport(
     inCurrentWeek: report.inCurrentWeek,
     rulesVersion: REPORT_RULES_VERSION,
     dataFingerprint: dataFingerprint({ reportDate, categories, data: result.data }),
-    punts: puntsOut(report.punted),
+    punts: puntsOut(punted),
+    puntsSource: source,
+    savedPunts: saved && puntsOut(saved),
     categories: categoriesOut(categories),
     writingRules,
     ...(rounded(result.body) as object),

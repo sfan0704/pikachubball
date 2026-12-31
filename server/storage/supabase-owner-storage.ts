@@ -228,17 +228,15 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
   }
 
   async getPunts(leagueKey: string, teamKey: string): Promise<readonly string[] | null> {
-    const { data, error } = await this.client
-      .from("user_punts")
-      .select("stat_ids")
-      .eq("owner_id", this.ownerId)
-      .eq("league_key", leagueKey)
-      .eq("team_key", teamKey)
-      .maybeSingle();
+    // A function, not the table: agents read through here too, and their tokens can read no table.
+    const { data, error } = await this.client.rpc("read_saved_punts", {
+      p_league_key: leagueKey,
+      p_team_key: teamKey,
+    });
     if (error) {
       throw storageFailure("punts read", error);
     }
-    return data === null ? null : z.array(z.string()).parse(data.stat_ids);
+    return z.array(z.string()).nullable().parse(data);
   }
 
   async savePunts(leagueKey: string, teamKey: string, statIds: readonly string[]): Promise<void> {
