@@ -60,7 +60,7 @@ async function expectPanelShows(page: Page, name: string): Promise<void> {
 }
 
 test(
-  "lays out the score and days on top, totals and details on the left, players on the right",
+  "lays out the days and score on top, totals and details on the left, players on the right",
   DESKTOP,
   async ({ page }) => {
     await signIn(page, "a", "Matchup");
@@ -76,8 +76,8 @@ test(
       boxOf(panel(page)),
       boxOf(players),
     ]);
-    expect(days.y).toBeGreaterThan(score.y + score.height - 1);
-    expect(grid.y).toBeGreaterThan(days.y + days.height - 1);
+    expect(score.y).toBeGreaterThan(days.y + days.height - 1);
+    expect(grid.y).toBeGreaterThan(score.y + score.height - 1);
     expect(details.y).toBeGreaterThan(grid.y + grid.height - 1);
     expect(details.x).toBe(grid.x);
     expect(columns.x).toBeGreaterThan(grid.x + grid.width);

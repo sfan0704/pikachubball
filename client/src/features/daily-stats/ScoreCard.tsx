@@ -141,45 +141,22 @@ function OpponentPicker({
   );
 }
 
-/** Each team's games played this week, as Yahoo shows them, with an ⓘ that explains the numbers. */
+/** Each team's games played this week, as Yahoo shows them; Matchup's ⓘ explains the numbers. */
 function GamesPlayedLine({ me, opponent }: { me: TeamRow; opponent: TeamRow }) {
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <div
-        className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#374151] pt-1.5 text-[11px] text-[#E5E7EB]"
-        data-testid="games-played"
-      >
-        <span>Games played</span>
-        <span>
-          You <GamesPlayedValue team={me} />
-        </span>
-        <span className="flex min-w-0 max-w-[45%] gap-1">
-          <span className="truncate">{opponent.teamName}</span>
-          <GamesPlayedValue team={opponent} />
-        </span>
-        <button
-          type="button"
-          aria-label="What games played means"
-          aria-expanded={open}
-          aria-controls="games-played-info"
-          onClick={() => setOpen((value) => !value)}
-          className="ml-auto size-6 shrink-0 rounded-full border border-[#6B7280] text-[11px] font-bold text-[#E5E7EB] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
-        >
-          i
-        </button>
-      </div>
-      {open && (
-        <p
-          id="games-played-info"
-          className="rounded-[10px] bg-[#262A31] p-2 text-[11px] leading-[1.45] text-[#E5E7EB]"
-          data-testid="games-played-info"
-        >
-          <b className="text-white">Games played</b> shows games already played (or under way) / all
-          games this week for each team, as Yahoo shows it. Only players in a starting slot count.
-        </p>
-      )}
-    </>
+    <div
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#374151] pt-1.5 text-[11px] text-[#E5E7EB]"
+      data-testid="games-played"
+    >
+      <span>Games played</span>
+      <span>
+        You <GamesPlayedValue team={me} />
+      </span>
+      <span className="flex min-w-0 max-w-[45%] gap-1">
+        <span className="truncate">{opponent.teamName}</span>
+        <GamesPlayedValue team={opponent} />
+      </span>
+    </div>
   );
 }
 
