@@ -112,6 +112,7 @@ export const getDailyReportTool = defineTool({
       teamKey: null,
       punts: (categories) => puntedCategories(punts, categories),
       trade,
+      forScreen: false,
     });
     if (report.status !== "ready") {
       return noReport(report.status, about, report.fetchedAt);

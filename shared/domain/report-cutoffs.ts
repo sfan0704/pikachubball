@@ -5,7 +5,7 @@
  * rules or the data changed. The numbers were tested on this season's games
  * (FAN-219, and FAN-227 for a teammate out).
  */
-export const REPORT_RULES_VERSION = 8;
+export const REPORT_RULES_VERSION = 7;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */
@@ -45,17 +45,6 @@ export const REPORT_CUTOFFS = {
    * so one big night can't top the list. FAN-219 didn't test it.
    */
   pickupMinGames: 4,
-  /**
-   * Stat night: a stat this many usual spreads from the season average stands
-   * out. This and the three below are reasoned, not yet tested on real games.
-   */
-  standoutSpreads: 2,
-  /** Stat night: how much more points swing from game to game than single counts. */
-  standoutPointsSwing: 2.5,
-  /** Stat night: a count must be at least this far from average, so one block never stands out. */
-  standoutMinCount: 2,
-  /** Stat night: a percentage needs at least this many attempts. */
-  standoutMinAttempts: 4,
   /** Category in play: a percentage stays open while the gap at pace is at most this. */
   inPlayPercentageGap: 0.05,
 } as const;

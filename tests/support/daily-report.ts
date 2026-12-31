@@ -4,6 +4,8 @@ import {
   actionsReportSchema,
   playersReportSchema,
   type ActionsReport,
+  type CategoryDiffView,
+  type Last30View,
   type PlayersReport,
   type ReadyReport,
   type ReportedPlayer,
@@ -34,7 +36,7 @@ export function buildFindings(overrides: Partial<Findings> = {}): Findings {
     blowout: { result: "no", numbers: { margin: 6, normalMinutes: 31 } },
     foulTrouble: { result: "no", numbers: { fouls: 2, normalMinutes: 31 } },
     roleChange: { result: "no", numbers: { started: true, startedPrevious: true } },
-    cause: { result: "no-verified-cause" },
+    cause: { result: "no-verified-cause", causes: [] },
     minutesTrend: {
       result: "no",
       numbers: {
@@ -44,8 +46,33 @@ export function buildFindings(overrides: Partial<Findings> = {}): Findings {
         earlierGames: 8,
       },
     },
-    sellHigh: { result: "no", numbers: { last14Games: 6, wellAbove: ["12"], wellBelow: ["15"] } },
     ...overrides,
+  };
+}
+
+/** What is unusual about a game, by stat id: the difference from the average and its shade. */
+type Unusual = Readonly<Record<string, readonly [difference: number, shade: 1 | 2]>>;
+
+/** The game against the player's average: normal but for what is given. */
+function buildNight(
+  unusual: Unusual,
+  categories: readonly LeagueCategory[]
+): NonNullable<ReportedPlayer["night"]> {
+  const statIds = ["2", "3", "6", "9", ...categories.map(({ statId }) => statId)];
+  return {
+    stats: Object.fromEntries(
+      statIds.map((statId) => {
+        const [difference, shade] = unusual[statId] ?? [0, 0];
+        return [statId, { difference, shade }];
+      })
+    ),
+    unusualness: Object.values(unusual).reduce((sum, [, shade]) => sum + shade, 0),
+    last30: {
+      gamesPlayed: 9,
+      minutesPerGame: { value: 31.4 },
+      averages: values([0.48, 0.79, 2, 18.1, 6.4, 4.2, 1.1, 0.5, 2.3], categories),
+      shootingEfficiency: 1.13,
+    },
   };
 }
 
@@ -56,13 +83,25 @@ interface PlayerOptions {
   readonly game?: readonly number[];
   readonly injury?: ReportedPlayer["injury"]["tag"];
   readonly categories?: readonly LeagueCategory[];
+  /** Null for a player with too few games to compare. */
+  readonly unusual?: Unusual | null;
+  /** Points per shooting attempt over the last 14 days; 1.12 this season. */
+  readonly shooting14?: number;
 }
 
 /** A player who played, by number: 32 minutes against a normal 31 and nothing found, unless told otherwise. */
 export function buildReportedPlayer(
   id: number,
   name: string,
-  { minutes = 32, findings, game, injury = null, categories }: PlayerOptions = {}
+  {
+    minutes = 32,
+    findings,
+    game,
+    injury = null,
+    categories,
+    unusual = {},
+    shooting14 = 1.13,
+  }: PlayerOptions = {}
 ): ReportedPlayer {
   const shown = categories ?? STANDARD_CATEGORIES;
   const line = values(game ?? [0.5, 0.75, 2, 21, 7, 3, 1, 1, 2], shown);
@@ -90,14 +129,17 @@ export function buildReportedPlayer(
         gamesPlayed: 11,
         minutesPerGame: { value: 30.8 },
         averages: values(SEASON, shown),
+        shootingEfficiency: 1.12,
       },
       last14: {
         gamesPlayed: 6,
         minutesPerGame: { value: 32.1 },
         averages: values([0.49, 0.8, 2.1, 19.2, 6.5, 4, 1.2, 0.5, 2.4], shown),
+        shootingEfficiency: shooting14,
       },
     },
     findings: buildFindings(findings),
+    night: unusual === null ? null : buildNight(unusual, shown),
   };
 }
 
@@ -110,18 +152,10 @@ export const TREND_UP: Partial<Findings> = {
   blowout: { result: "no", numbers: { margin: 6, normalMinutes: 18 } },
 };
 
-/** A sell-high signal. */
-export const SELL_HIGH: Partial<Findings> = {
-  sellHigh: {
-    result: "yes",
-    numbers: { last14Games: 6, wellAbove: ["5", "10", "12", "17"], wellBelow: [] },
-  },
-};
-
 /** Short minutes in a lopsided game. */
 export const BLOWOUT: Partial<Findings> = {
   blowout: { result: "yes", numbers: { margin: 27, normalMinutes: 32 } },
-  cause: { result: "verified" },
+  cause: { result: "verified", causes: ["blowout"] },
 };
 
 const ready = {
@@ -143,15 +177,25 @@ export function buildPlayersReport(overrides: Partial<PlayersReady> = {}): Playe
     team: { teamKey: "466.l.100000.t.11", teamName: "Team 11" },
     players: [
       of(11101, "Avery Knoll"),
-      of(11102, "Blake Knoll", { minutes: 29, findings: TREND_UP, injury: DAY_TO_DAY }),
+      of(11102, "Blake Knoll", {
+        minutes: 29,
+        findings: TREND_UP,
+        injury: DAY_TO_DAY,
+        unusual: { "16": [5.2, 2] },
+      }),
       of(11103, "Casey Knoll", {
         minutes: 21,
         findings: BLOWOUT,
         game: [0.3, 1, 0, 8, 4, 2, 0, 0, 3],
+        unusual: { "2": [-11.6, 2], "3": [-8.2, 1], "12": [-10.7, 1], "19": [2.6, 1] },
       }),
-      of(11104, "Devon Knoll", { findings: SELL_HIGH, game: [0.6, 0.9, 4, 31, 6, 5, 3, 1, 1] }),
+      of(11104, "Devon Knoll", {
+        game: [0.6, 0.9, 4, 31, 6, 5, 3, 1, 1],
+        shooting14: 1.21,
+        unusual: { "5": [0.184, 1], "12": [12.9, 1] },
+      }),
       of(11105, "Emery Knoll", { minutes: 24 }),
-      of(11106, "Finley Knoll", { game: [0.15, 0.75, 1, 9, 6, 4, 1, 4, 2] }),
+      of(11106, "Finley Knoll", { unusual: null }),
       of(11109, "Indigo Knoll"),
     ],
     notPlayed: [
@@ -179,11 +223,7 @@ const DAY_TO_DAY = { designation: "DTD", reason: "Ankle" };
 const WEEK_LEFT = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
 
 /** A ranking of `count` made-up free agents; the third is on waivers and the fourth is hurt. */
-export function buildRanking(
-  count: number,
-  categories: readonly LeagueCategory[],
-  streaming: boolean
-): ActionsReady["availableThisWeek"] {
+export function buildRanking(count: number, streaming: boolean): ActionsReady["availableThisWeek"] {
   return {
     leftOut: { tooFewGames: 41, ...(streaming ? { out: 23 } : {}) },
     playersUnranked: streaming ? { "no-open-slot-game": 58 } : {},
@@ -197,11 +237,6 @@ export function buildRanking(
         index === 2
           ? { kind: "waivers" as const, clearsOn: "2026-11-12" }
           : { kind: "freeAgent" as const },
-      rosteredPercent: Math.max(4, 48 - index * 2),
-      averages: values(
-        SEASON.map((value, at) => value * (at < 2 ? 1 : 0.7)),
-        categories
-      ),
       ...(streaming
         ? { openSlotGames: { dates: WEEK_LEFT.filter((_day, day) => (day + index) % 2 === 0) } }
         : {}),
@@ -209,24 +244,91 @@ export function buildRanking(
   };
 }
 
+/** One category's rows, which add up as the page prints them. */
+function diffOf(
+  [total, fromGames, final]: readonly [number, number, number],
+  { direction }: LeagueCategory,
+  decided: boolean
+): CategoryDiffView {
+  const resultOf = (value: number) =>
+    value === 0 ? "tie" : value > 0 === (direction === "higher") ? "win" : "loss";
+  return {
+    total,
+    fromGames,
+    fromPlay: total - fromGames,
+    toCome: final - total,
+    final,
+    result: resultOf(total),
+    finalResult: resultOf(final),
+    decided,
+  };
+}
+
+/** The standard categories' total, games played and final diffs; another league reuses them by position. */
+const DIFFS = [
+  [0.031, 0.01, 0.018],
+  [-0.012, -0.004, -0.002],
+  [-2, -6, 3],
+  [-38, -62, 7],
+  [-33, -24, -16],
+  [11, -13, 21],
+  [-3, -4, 0],
+  [1, -3, 3],
+  [-6, -9, 0],
+] as const;
+
+const ATTEMPTS: readonly [string, number][] = [
+  ["3", 9.8],
+  ["6", 2.4],
+  ["9", 6.6],
+];
+
+function buildOutlook(categories: readonly LeagueCategory[]): ActionsReady["outlook"] {
+  const averages = (player: number): Last30View => ({
+    ...Object.fromEntries(
+      ATTEMPTS.map(([statId, value]) => [statId, { value, shade: 0 as const }])
+    ),
+    ...Object.fromEntries(
+      categories.map(({ statId }, at) => [
+        statId,
+        { value: SEASON[at % SEASON.length], shade: (at + player) % 5 === 0 ? 1 : 0 },
+      ])
+    ),
+  });
+  return {
+    diff: {
+      gamesPlayed: { mine: 14, theirs: 19 },
+      gamesLeft: { mine: 19, theirs: 16 },
+      categories: Object.fromEntries(
+        categories.map((category, at) => [
+          category.statId,
+          diffOf(DIFFS[at % DIFFS.length], category, at % DIFFS.length === 5),
+        ])
+      ),
+    },
+    last30: Object.fromEntries(
+      [20001, 20101].flatMap((first) =>
+        Array.from({ length: 20 }, (_, index) => [`466.p.${first + index}`, averages(index)])
+      )
+    ),
+  };
+}
+
 /** This week: a close matchup, both rankings; checked against the contract. */
 export function buildActionsReport(overrides: Partial<ActionsReady> = {}): ActionsReady {
   const categories = overrides.categories ?? STANDARD_CATEGORIES;
-  const team = (n: number, left: number) => ({
+  const team = (n: number) => ({
     teamKey: `466.l.100000.t.${n}`,
     teamName: `Team ${n}`,
-    games: { left },
   });
   const report = actionsReportSchema.parse({
     ...ready,
     categories,
     score: {
-      team: team(11, 19),
-      opponent: team(8, 16),
+      team: team(11),
+      opponent: team(8),
     },
-    categoriesInPlay: Object.fromEntries(
-      categories.map(({ statId }) => [statId, { result: statId === "15" ? "no" : "yes" }])
-    ),
+    outlook: buildOutlook(categories),
     addsLeft: {
       mine: { thisWeek: { value: { left: 2 } } },
       theirs: { thisWeek: { value: { left: 4 } } },
@@ -235,8 +337,8 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
       days: WEEK_LEFT.map((date, index) => ({ date, open: [1, 4, 0, 3, 2][index] })),
     },
     pool: { playersRead: 312, complete: true },
-    availableThisWeek: buildRanking(20, categories, true),
-    availableThisSeason: buildRanking(20, categories, false),
+    availableThisWeek: buildRanking(20, true),
+    availableThisSeason: buildRanking(20, false),
     ...overrides,
   });
   return report as ActionsReady;

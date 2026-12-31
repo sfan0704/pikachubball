@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkLines,
-  playerFacts,
+  gameCauses,
   reportGameText,
 } from "../../../../client/src/features/report/player-findings";
 import { puntedCategories } from "../../../../client/src/features/report/punts";
@@ -15,27 +15,30 @@ import {
   minutesText,
   usualMinutesText,
 } from "../../../../client/src/features/report/report-text";
+import { scoreText } from "../../../../client/src/features/report/WeekDiffCard";
+import {
+  categoryColumns,
+  differenceText,
+  gameColumns,
+} from "../../../../client/src/features/report/report-columns";
 import { teamNight } from "../../../../client/src/features/report/last-night";
-import { inPlayText, poolText } from "../../../../client/src/features/report/week-report";
+import { playerDays, playerDaysText } from "../../../../client/src/features/report/week-report";
 import { STANDARD_CATEGORIES } from "../../../support/builders";
 import {
   BLOWOUT,
-  buildActionsReport,
   buildFindings,
   buildPlayersReport,
+  buildRanking,
   buildReportedPlayer,
-  SELL_HIGH,
   TREND_UP,
 } from "../../../support/daily-report";
 
-const facts = (options: Parameters<typeof buildReportedPlayer>[2]) =>
-  playerFacts(buildReportedPlayer(1, "A", options), STANDARD_CATEGORIES);
-const tags = (options: Parameters<typeof buildReportedPlayer>[2]) =>
-  facts(options).map(({ label }) => label);
-const detail = (label: string, findings: Parameters<typeof buildFindings>[0]) =>
-  checkLines(buildReportedPlayer(1, "A", { findings }), STANDARD_CATEGORIES).find(
-    (line) => line.label === label
+const causes = (options: Parameters<typeof buildReportedPlayer>[2]) =>
+  gameCauses(buildReportedPlayer(1, "A", options)).map(({ text, direction }) =>
+    direction === null ? text : `${text} ${direction}`
   );
+const detail = (label: string, findings: Parameters<typeof buildFindings>[0]) =>
+  checkLines(buildReportedPlayer(1, "A", { findings })).find((line) => line.label === label);
 
 describe("report text", () => {
   it("lists, counts and rounds", () => {
@@ -55,57 +58,32 @@ describe("report text", () => {
 });
 
 describe("a player's findings in words", () => {
-  it("names each cause, then the trends", () => {
-    expect(tags({ minutes: 29, findings: { ...TREND_UP, ...SELL_HIGH } })).toEqual([
-      "Minutes up",
-      "Hot shooting",
+  it("gives the reason for the minutes first, then the trends", () => {
+    expect(causes({ minutes: 29, findings: TREND_UP, shooting14: 1.2 })).toEqual([
+      "min up",
+      "hot 14 days",
     ]);
-    expect(tags({ minutes: 21, findings: { ...TREND_UP, ...BLOWOUT } })).toEqual([
-      "Blowout · Minutes up",
+    expect(causes({ minutes: 21, findings: { ...TREND_UP, ...BLOWOUT } })).toEqual([
+      "blowout",
+      "min up",
     ]);
-    const role = (started: boolean) => ({
-      result: "yes" as const,
-      numbers: { started, startedPrevious: !started },
-    });
-    expect(
-      tags({
+    const role = (started: boolean) =>
+      causes({
         findings: {
           foulTrouble: { result: "yes", numbers: { fouls: 5, normalMinutes: 31 } },
-          roleChange: role(false),
-          cause: { result: "verified" },
+          roleChange: { result: "yes", numbers: { started, startedPrevious: !started } },
+          cause: { result: "verified", causes: ["foul-trouble", "role-change"] },
         },
-      })
-    ).toEqual(["Now off the bench · 5 fouls"]);
-    expect(tags({ findings: { roleChange: role(true) } })).toEqual(["Now starting"]);
+      });
+    expect(role(false)).toEqual(["5 fouls", "benched"]);
+    expect(role(true)).toEqual(["5 fouls", "starting"]);
   });
 
-  it("puts the game's furthest stats first, two at most, with what is normal", () => {
-    expect(facts({ game: [0.15, 0.75, 7, 41, 6, 4, 1, 4, 2], findings: SELL_HIGH })).toEqual([
-      { label: "4 BLK", detail: "normally 0.6", tone: "better" },
-      { label: "7 3PM", detail: "normally 1.8", tone: "better" },
-      { label: "Hot shooting", detail: "FG%, 3PM and PTS up over 14 days", tone: null },
-    ]);
-    expect(facts({ game: [0.15, 0.75, 2, 18, 6, 4, 1, 1, 2] })).toEqual([
-      { label: "3/20 FG", detail: "normally .472", tone: "worse" },
-    ]);
-  });
-
-  it("gives playing time its minutes, without a normal the player doesn't have", () => {
-    expect(facts({ minutes: 21, findings: BLOWOUT })).toEqual([
-      { label: "Blowout", detail: "21 min, normally 32", tone: null },
-    ]);
-    const blowout = { result: "yes" as const, numbers: { margin: 27, normalMinutes: null } };
-    expect(facts({ minutes: null, findings: { blowout } })).toEqual([
-      { label: "Blowout", detail: "— min", tone: null },
-    ]);
-  });
-
-  it("says no cause was found only from 4 minutes off normal", () => {
-    expect(tags({ minutes: 28 })).toEqual([]);
-    expect(tags({ minutes: 27 })).toEqual(["No cause found"]);
-    expect(tags({ minutes: 35, findings: SELL_HIGH })).toEqual(["No cause found", "Hot shooting"]);
-    expect(tags({ minutes: null })).toEqual([]);
-    expect(tags({ minutes: 20, findings: { cause: { result: "verified" } } })).toEqual([]);
+  it("says unexplained only from 4 minutes off normal, when nothing else was found", () => {
+    expect(causes({ minutes: 28 })).toEqual([]);
+    expect(causes({ minutes: 27 })).toEqual(["unexplained"]);
+    expect(causes({ minutes: 35, shooting14: 1.2 })).toEqual(["hot 14 days"]);
+    expect(causes({ minutes: null })).toEqual([]);
   });
 
   it("names the game, with the score once it is known", () => {
@@ -118,13 +96,16 @@ describe("a player's findings in words", () => {
 
 describe("what was checked", () => {
   it("lists every check, and never calls the teammate check a no", () => {
-    expect(checkLines(buildReportedPlayer(1, "A"), STANDARD_CATEGORIES)).toEqual([
-      { label: "Stat night", result: "no", detail: "No stat far from the season average" },
+    expect(checkLines(buildReportedPlayer(1, "A"))).toEqual([
       { label: "Blowout", result: "no", detail: "6-point game" },
       { label: "Foul trouble", result: "no", detail: "2 fouls" },
       { label: "Role change", result: "no", detail: "Started both this game and the last" },
       { label: "Minutes trend", result: "no", detail: "31, 30, 33 min; 31.5 before" },
-      { label: "Hot shooting", result: "no", detail: "1 category up, 1 down in 14 days" },
+      {
+        label: "Hot 14 days",
+        result: "no",
+        detail: "1.13 points per shot in 6 games, 1.12 this season",
+      },
       { label: "Teammates", result: "not-checked", detail: "Who was out or back isn't read" },
     ]);
   });
@@ -184,14 +165,13 @@ describe("what was checked", () => {
       "Needs 3 earlier close games",
       "Some games' minutes are missing",
     ]);
-    const sell = (last14Games: number) =>
-      detail("Hot shooting", {
-        sellHigh: { result: "not-checked", numbers: { last14Games, wellAbove: [], wellBelow: [] } },
-      })?.detail;
-    expect([sell(2), sell(5)]).toEqual([
-      "Needs 4 games in 14 days",
-      "Some of the numbers are missing",
-    ]);
+    const player = buildReportedPlayer(1, "A");
+    const last14 = { ...player.form.last14, shootingEfficiency: null };
+    const hot = checkLines({ ...player, form: { ...player.form, last14 } });
+    expect(hot.find(({ label }) => label === "Hot 14 days")).toMatchObject({
+      result: "not-checked",
+      detail: "unknown points per shot in 6 games, 1.12 this season",
+    });
   });
 });
 
@@ -209,92 +189,77 @@ describe("the day's notes", () => {
 });
 
 describe("a team's last day", () => {
-  it("lists who stands out in roster order, who missed a game, and counts the rest", () => {
-    const { noted, missed, rest } = teamNight(buildPlayersReport());
+  it("lists the most unusual game first, and names everyone else by what is known", () => {
+    const { noted, rest } = teamNight(buildPlayersReport());
     expect(noted.map(({ player }) => player.name)).toEqual([
-      "Blake Knoll",
       "Casey Knoll",
+      "Blake Knoll",
       "Devon Knoll",
       "Emery Knoll",
-      "Finley Knoll",
     ]);
     // A player without a game isn't listed.
-    expect(missed.map(({ name }) => name)).toEqual(["Gray Knoll"]);
-    expect(rest).toBe("2 others played, with nothing unusual.");
+    expect(rest).toEqual([
+      "Normal night: A. Knoll, I. Knoll",
+      "Too few games to compare: F. Knoll",
+      "Did not play: G. Knoll",
+    ]);
   });
 
-  it("never counts an unchecked player as nothing unusual, or an unknown one as idle", () => {
+  it("never says a player whom Yahoo leaves out didn't play", () => {
     const [idle] = buildPlayersReport().notPlayed.slice(1);
-    const unchecked = buildReportedPlayer(1, "A", {
-      findings: {
-        blowout: { result: "not-checked", numbers: { margin: 25, normalMinutes: null } },
-      },
-    });
-    const report = buildPlayersReport({
-      players: [unchecked, buildReportedPlayer(2, "B")],
-      notPlayed: [{ ...idle, reason: "unavailable" }],
-    });
-    expect(teamNight(report).rest).toBe(
-      "1 player played, with nothing unusual. 1 player played but couldn't be fully checked. Yahoo doesn't say whether 1 player played."
-    );
-    expect(teamNight(buildPlayersReport({ players: [], notPlayed: [idle] })).rest).toBeNull();
+    const report = (reason: "unavailable" | "no-game") =>
+      teamNight(buildPlayersReport({ players: [], notPlayed: [{ ...idle, reason }] })).rest;
+    expect(report("unavailable")).toEqual(["Not known whether they played: H. Knoll"]);
+    expect(report("no-game")).toEqual([]);
+  });
+});
+
+describe("the columns", () => {
+  const attempts = {
+    statId: "3",
+    displayName: "FGA",
+    direction: "higher",
+    makeup: { kind: "counting" },
+  } as const;
+
+  it("puts attempts under a percentage unless the league counts them", () => {
+    const [fieldGoals, freeThrows] = categoryColumns([...STANDARD_CATEGORIES, attempts]);
+    expect([fieldGoals.attempts, freeThrows.attempts?.label]).toEqual([null, "FTA"]);
+    expect(categoryColumns(STANDARD_CATEGORIES)[0].attempts?.label).toBe("FGA");
   });
 
-  it("counts a player whose stats can't be compared as not fully checked", () => {
-    const player = buildReportedPlayer(1, "A");
-    const noSeason = {
-      ...player,
-      form: { ...player.form, season: { ...player.form.season, averages: {} } },
-    };
-    expect(teamNight(buildPlayersReport({ players: [noSeason], notPlayed: [] })).rest).toBe(
-      "1 player played but couldn't be fully checked."
-    );
-    expect(checkLines(noSeason, STANDARD_CATEGORIES)[0]).toEqual({
-      label: "Stat night",
-      result: "not-checked",
-      detail: "Some of the numbers are missing",
-    });
+  it("starts a game with minutes, once", () => {
+    const minutes = { ...attempts, statId: "2", displayName: "MIN" };
+    expect(gameColumns(STANDARD_CATEGORIES)[0].label).toBe("MIN");
+    expect(
+      gameColumns([...STANDARD_CATEGORIES, minutes]).filter(({ label }) => label === "MIN")
+    ).toHaveLength(1);
+  });
+
+  it("prints differences with their sign, and an unknown one as a dash", () => {
+    expect([
+      differenceText(8.6, { kind: "count" }),
+      differenceText(-0.312, { kind: "percentage" }),
+      differenceText(-0.0124, { kind: "percentage" }, 1),
+      differenceText(0.256, { kind: "ratio" }),
+      differenceText(-0.2, { kind: "count" }),
+      differenceText(null, { kind: "count" }),
+    ]).toEqual(["+9", "−31", "−1.2", "+0.26", "0", "—"]);
   });
 });
 
 describe("the week", () => {
-  const { categoriesInPlay } = buildActionsReport();
-  const inPlay = categoriesInPlay ?? {};
-
-  it("says which categories can still change", () => {
-    const with_ = (result: "yes" | "no") =>
-      Object.fromEntries(Object.keys(inPlay).map((id) => [id, { result }]));
-    expect(inPlayText(inPlay, STANDARD_CATEGORIES)).toBe(
-      "8 categories are still in play. REB looks settled."
-    );
-    expect(inPlayText(with_("yes"), STANDARD_CATEGORIES)).toBe(
-      "All 9 categories are still in play."
-    );
-    expect(inPlayText({ "5": inPlay["5"] }, STANDARD_CATEGORIES)).toMatch(
-      /^1 category is still in play\. FT%, .* and TO weren't checked\.$/
-    );
-    expect(inPlayText(with_("no"), STANDARD_CATEGORIES)).toMatch(
-      /^No category is known to be in play\. .* look settled\.$/
-    );
+  it("counts categories won, lost and tied, without unknown ones", () => {
+    expect(scoreText(["win", "loss", "win", "tie", "unavailable"])).toBe("2–1–1");
   });
-});
 
-describe("the pool", () => {
-  it("says how many were read and left out, by reason", () => {
-    const { availableThisWeek, availableThisSeason } = buildActionsReport();
-    expect(poolText(312, availableThisWeek)).toBe(
-      "312 available players read. Left out: 41 with under 4 games, 23 who are out and 58 without a game that fits an open slot."
-    );
-    expect(
-      poolText(312, {
-        ...availableThisSeason,
-        leftOut: { tooFewGames: 0 },
-        playersUnranked: { "stats-missing": 2 },
-      })
-    ).toBe("312 available players read. Left out: 2 who couldn't be rated.");
-    expect(poolText(1, { ...availableThisSeason, leftOut: { tooFewGames: 0 } })).toBe(
-      "1 available player read."
-    );
+  it("marks the days that fit and the day waivers clear", () => {
+    const [free, , waivers] = buildRanking(3, true).players;
+    const days = ["2026-11-11", "2026-11-12"];
+    expect(playerDays(free, days).map(({ kind }) => kind)).toEqual(["fits", "none"]);
+    expect(playerDays(waivers, days).map(({ kind }) => kind)).toEqual(["fits", "clears"]);
+    expect(playerDaysText(waivers)).toBe("Fits an open slot Wed, Fri, Sun. Clears waivers Thu.");
+    expect(playerDaysText({ ...free, openSlotGames: undefined })).toBe("");
   });
 });
 

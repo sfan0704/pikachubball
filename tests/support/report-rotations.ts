@@ -133,6 +133,7 @@ export function rotationsOver(
     reportDate: REPORT_DATE,
     seasonStart: null,
     trade: null,
+    forScreen: false,
   };
   return { context, request, source };
 }

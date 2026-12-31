@@ -23,7 +23,7 @@ function Heading({ title, detail }: { title: string; detail: string }) {
   );
 }
 
-/** One row of the table: that game, the last 14 days and the season. */
+/** One row of the table: that game, the average it is compared with and the season. */
 function StatRow({
   label,
   game,
@@ -67,28 +67,35 @@ function FormTable({
   reportDate: string;
   categories: readonly LeagueCategory[];
 }) {
-  const { line, form } = player;
-  const average = ({ averages }: typeof form.season, category: LeagueCategory) => {
-    const value = averages[category.statId]?.value ?? null;
+  const {
+    line,
+    form: { season },
+  } = player;
+  const before = player.night?.last30 ?? null;
+  const average = (period: typeof season | null, category: LeagueCategory) => {
+    const value = period?.averages[category.statId]?.value ?? null;
     return value === null ? UNAVAILABLE : averageValueText(category, value);
   };
-  const perGame = ({ minutesPerGame }: typeof form.season) =>
-    minutesPerGame.value === null ? UNAVAILABLE : minutesPerGame.value.toFixed(1);
+  const perGame = (period: typeof season | null) =>
+    period?.minutesPerGame.value?.toFixed(1) ?? UNAVAILABLE;
   return (
     <table className="w-full text-[0.8125rem]" data-testid="report-form">
       <thead>
         <tr>
           <td className="w-12" />
           <Heading title={monthDayText(reportDate)} detail={reportGameText(line.game)} />
-          <Heading title="Last 14 days" detail={`${form.last14.gamesPlayed} GP`} />
-          <Heading title="Season" detail={`${form.season.gamesPlayed} GP`} />
+          <Heading
+            title="Avg before"
+            detail={before === null ? "Too few games" : `${before.gamesPlayed} GP`}
+          />
+          <Heading title="Season" detail={`${season.gamesPlayed} GP`} />
         </tr>
       </thead>
       <tbody>
         <StatRow
           label="MIN"
           game={minutesText(line.minutes.value)}
-          averages={[perGame(form.last14), perGame(form.season)]}
+          averages={[perGame(before), perGame(season)]}
         />
         {categories.map((category) => {
           const stat = line.stats[category.statId];
@@ -99,7 +106,7 @@ function FormTable({
               label={categoryLabel(category)}
               game={value === null ? UNAVAILABLE : cardValueText(category, value)}
               parts={partsText(stat)}
-              averages={[average(form.last14, category), average(form.season, category)]}
+              averages={[average(before, category), average(season, category)]}
             />
           );
         })}
@@ -115,18 +122,12 @@ const RESULT_TEXT: Readonly<Record<CheckLine["result"], string>> = {
 };
 
 /** Every check with its answer and the numbers behind it. */
-function Checks({
-  player,
-  categories,
-}: {
-  player: ReportedPlayer;
-  categories: readonly LeagueCategory[];
-}) {
+function Checks({ player }: { player: ReportedPlayer }) {
   return (
     <section className="space-y-1">
       <ReportHeading>What was checked</ReportHeading>
       <ul className="text-xs leading-snug" data-testid="report-checks">
-        {checkLines(player, categories).map(({ label, result, detail }) => (
+        {checkLines(player).map(({ label, result, detail }) => (
           <li key={label} className="grid grid-cols-[6rem_5rem_minmax(0,1fr)] gap-2 border-t py-2">
             <span className="font-semibold">{label}</span>
             <span
@@ -172,7 +173,7 @@ export function ReportPlayerDetails({
         )}
       </header>
       <FormTable player={player} reportDate={reportDate} categories={categories} />
-      <Checks player={player} categories={categories} />
+      <Checks player={player} />
     </div>
   );
 }

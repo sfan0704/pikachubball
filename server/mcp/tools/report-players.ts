@@ -9,8 +9,10 @@ import {
   perGameAverages,
   playerFindings,
   previousGame,
+  recentBaseline,
   reportLast14,
   totalsFromGames,
+  unusualGame,
   type CauseFinding,
   type FoulsAndStart,
   type LeagueCategory,
@@ -112,6 +114,7 @@ interface PlayedReads {
   readonly facts: FactsByDate;
   readonly season: ReadonlyMap<string, PeriodTotals>;
   readonly categories: readonly LeagueCategory[];
+  readonly forScreen: boolean;
 }
 
 /** An entry every read answers for; the reads fail on a player Yahoo leaves out, so none is a bug. */
@@ -123,8 +126,23 @@ function entryOf<T>(entries: ReadonlyMap<string, T> | undefined, playerKey: stri
   return entry;
 }
 
+/** What only the Analytics screen shows: the game against the last 30 days, which end the day before it. */
+function nightOut({ log, game }: Played, categories: readonly LeagueCategory[]) {
+  const baseline = recentBaseline(log, game.date);
+  return {
+    night:
+      baseline === null
+        ? null
+        : {
+            ...unusualGame(game.line, baseline, categories),
+            last30: periodOut(baseline, categories),
+          },
+  };
+}
+
 /** One player who played: their line, their form and every finding. */
-function playedOut(row: RosterRow, { log, game }: Played, reads: PlayedReads) {
+function playedOut(row: RosterRow, played: Played, reads: PlayedReads) {
+  const { log, game } = played;
   // The stats come from the game log, like the findings, so the two can't disagree.
   const { playerKey, stats: _dayStats, injury, game: gameOut, ...identity } = row;
   const { categories } = reads;
@@ -154,6 +172,7 @@ function playedOut(row: RosterRow, { log, game }: Played, reads: PlayedReads) {
       playerKey,
       playerFindings({ log, game, facts, startedPrevious, season }, categories)
     ),
+    ...(reads.forScreen ? nightOut(played, categories) : {}),
   };
 }
 
@@ -181,7 +200,7 @@ function finishedLogs(logs: GameLogsRead, date: string) {
 /** A team's players on the report date: who played, with findings, and who didn't. */
 async function teamSection(
   teamKey: string,
-  { leagueKey, reportDate, table }: ReportRequest,
+  { leagueKey, reportDate, table, forScreen }: ReportRequest,
   context: ToolContext
 ): Promise<SectionResult> {
   const access = context.dailyStats();
@@ -197,7 +216,12 @@ async function teamSection(
       ? null
       : readPeriodTotals(access, leagueKey, { period: "season", today: context.today() }, keys),
   ]);
-  const reads = { facts: facts.byDate, season: season?.byPlayer ?? new Map(), categories };
+  const reads = {
+    facts: facts.byDate,
+    season: season?.byPlayer ?? new Map(),
+    categories,
+    forScreen,
+  };
   const playedByKey = new Map(played.map((player) => [player.playerKey, player]));
   // The injury tag is today's whatever the date, and the report says so.
   const rows = rosterOn(day, games, categories, true);

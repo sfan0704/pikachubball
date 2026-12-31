@@ -16,12 +16,13 @@ import { selectionPath, type Selection } from "@/features/league/selection";
 import { useNow } from "@/features/league/useNow";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { AvailablePlayersCard } from "./AvailablePlayersCard";
-import { TeamNightCard } from "./LastNight";
 import { DayNotice, ReportMessage } from "./ReportCard";
 import { dayNotes, NO_REPORT } from "./report-day-text";
 import { ReportPlayerDetails } from "./ReportPlayerDetails";
+import { ReportInfo } from "./ReportInfo";
+import { TeamNightCard } from "./TeamNightCard";
 import { useWeekReport } from "./useWeekReport";
-import { WeekLine } from "./WeekLine";
+import { WeekDiffCard } from "./WeekDiffCard";
 
 /** The player whose details are open, with the report they came from. */
 interface Picked {
@@ -40,7 +41,7 @@ function NoReport({ status }: { status: NoReportStatus }) {
   return <ReportMessage title={NO_REPORT[status].title}>{NO_REPORT[status].text}</ReportMessage>;
 }
 
-/** The two teams' cards for the last finished day, under its date. */
+/** The two teams' cards for the last finished day. */
 function LastNight({
   mine,
   theirs,
@@ -52,37 +53,31 @@ function LastNight({
   onPick: (picked: Picked) => void;
   onPickLeague: () => void;
 }) {
-  const title = mine.yesterday === "reported" ? "Last night" : "Last games";
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-2 px-0.5">
-        <h1 className="text-base font-bold">{title}</h1>
-        <span className="text-xs text-muted-foreground">{formatGameDate(mine.reportDate)}</span>
-      </div>
+    <>
       {dayNotes(mine).map((note) => (
         <DayNotice key={note.tag} note={note} />
       ))}
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start">
-        <TeamNightCard
-          title="Your players"
-          report={mine}
-          testId="last-night-mine"
-          onOpenPlayer={(player) => onPick({ player, report: mine })}
-        />
-        <DatasetState query={theirs} onPickLeague={onPickLeague}>
-          {(report) =>
-            report.status !== "ready" || report.team === null ? null : (
-              <TeamNightCard
-                title={`${report.team.teamName}, your opponent`}
-                report={report}
-                testId="last-night-theirs"
-                onOpenPlayer={(player) => onPick({ player, report })}
-              />
-            )
-          }
-        </DatasetState>
-      </div>
-    </section>
+      <TeamNightCard
+        title="You"
+        detail={`${formatGameDate(mine.reportDate)} · vs last 30 days`}
+        report={mine}
+        testId="last-night-mine"
+        onOpenPlayer={(player) => onPick({ player, report: mine })}
+      />
+      <DatasetState query={theirs} onPickLeague={onPickLeague}>
+        {(report) =>
+          report.status !== "ready" || report.team === null ? null : (
+            <TeamNightCard
+              title={report.team.teamName ?? "Your opponent"}
+              report={report}
+              testId="last-night-theirs"
+              onOpenPlayer={(player) => onPick({ player, report })}
+            />
+          )
+        }
+      </DatasetState>
+    </>
   );
 }
 
@@ -139,10 +134,19 @@ function WeeklyOutlook({ leagueKey, teamKey, onPickLeague }: ViewProps) {
         {(report) =>
           report.status === "ready" ? (
             <>
-              <WeekLine report={report} />
+              {report.outlook.diff === null || report.score.opponent === null ? (
+                <DayNotice
+                  note={{ tag: "No diff to show", text: "Your team has no matchup this week." }}
+                />
+              ) : (
+                <WeekDiffCard
+                  opponent={report.score.opponent.teamName}
+                  diff={report.outlook.diff}
+                  categories={report.categories}
+                />
+              )}
               <AvailablePlayersCard
                 report={report}
-                categories={report.categories}
                 punts={week.punts}
                 isRanking={week.actions.isPlaceholderData}
                 savePunts={week.savePunts}
@@ -172,18 +176,22 @@ export function AnalyticsScreen({ selection, onPickLeague }: AnalyticsScreenProp
   const { leagueKey, teamKey, analytics } = selection;
   const View = analytics === "daily" ? DailyRecap : WeeklyOutlook;
   return (
-    <div className="flex flex-col gap-4">
-      <div className="lg:w-[25rem]">
-        <LinkBar
-          label="Analytics view"
-          testId="analytics-views"
-          items={ANALYTICS_VIEWS.map((view) => ({
-            key: view,
-            label: VIEW_LABELS[view],
-            href: selectionPath({ ...selection, analytics: view }),
-            current: view === analytics,
-          }))}
-        />
+    <div className="flex flex-col gap-3">
+      <h1 className="sr-only">Analytics</h1>
+      <div className="flex items-center gap-2.5">
+        <div className="min-w-0 flex-1">
+          <LinkBar
+            label="Analytics view"
+            testId="analytics-views"
+            items={ANALYTICS_VIEWS.map((view) => ({
+              key: view,
+              label: VIEW_LABELS[view],
+              href: selectionPath({ ...selection, analytics: view }),
+              current: view === analytics,
+            }))}
+          />
+        </div>
+        <ReportInfo view={analytics} />
       </div>
       <View leagueKey={leagueKey} teamKey={teamKey} onPickLeague={onPickLeague} />
     </div>

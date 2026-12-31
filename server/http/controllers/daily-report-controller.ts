@@ -50,6 +50,7 @@ export function createDailyReportController(
         // The saved punts may name a category the league has since dropped; there is nothing left to punt.
         punts: (categories) => categories.filter(({ statId }) => punts.includes(statId)),
         trade: null,
+        forScreen: true,
       });
       const schema = section === "actions" ? actionsReportSchema : playersReportSchema;
       res.json(schema.parse(bodyOf(report)));

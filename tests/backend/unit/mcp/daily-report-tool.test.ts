@@ -402,6 +402,7 @@ describe("the day a report covers, as the Analytics screen says it", () => {
       punts: () => [],
       section: "my_players",
       trade: null,
+      forScreen: false,
     });
     return read.status === "ready" ? [read.reportDate, read.yesterday] : [read.status];
   };

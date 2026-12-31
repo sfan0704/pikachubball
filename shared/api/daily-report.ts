@@ -56,17 +56,15 @@ const findingsSchema = z.object({
     started: z.boolean().nullable(),
     startedPrevious: z.boolean().nullable(),
   }),
-  cause: z.object({ result: z.enum(["verified", "no-verified-cause"]) }),
+  cause: z.object({
+    result: z.enum(["verified", "no-verified-cause"]),
+    causes: z.array(z.enum(["blowout", "foul-trouble", "role-change"])),
+  }),
   minutesTrend: checkSchema({
     direction: z.enum(["up", "down"]).nullable(),
     recentMinutes: z.array(nullableNumber),
     earlierMedian: nullableNumber,
     earlierGames: z.number(),
-  }),
-  sellHigh: checkSchema({
-    last14Games: z.number(),
-    wellAbove: z.array(z.string()),
-    wellBelow: z.array(z.string()),
   }),
 });
 
@@ -76,6 +74,20 @@ const formPeriodSchema = z.object({
   gamesPlayed: z.number(),
   minutesPerGame: reportValueSchema,
   averages: valuesSchema,
+  /** Points per shooting attempt. */
+  shootingEfficiency: nullableNumber,
+});
+
+/** How strongly a cell is colored: 0 not at all, 1 light, 2 dark. */
+const shadeSchema = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+
+/** The game against the player's average before it. */
+const nightSchema = z.object({
+  /** By stat id: minutes, every category and the attempts behind a percentage. */
+  stats: z.record(z.string(), z.object({ difference: nullableNumber, shade: shadeSchema })),
+  /** 0 for a normal night. */
+  unusualness: z.number(),
+  last30: formPeriodSchema,
 });
 
 /** A player who played on the report date: that game, their form and every finding. */
@@ -101,6 +113,8 @@ const reportedPlayerSchema = z.object({
   }),
   form: z.object({ season: formPeriodSchema, last14: formPeriodSchema }),
   findings: findingsSchema,
+  /** Null for a player with too few games to have an average. */
+  night: nightSchema.nullable(),
 });
 
 export type ReportedPlayer = z.infer<typeof reportedPlayerSchema>;
@@ -123,11 +137,7 @@ const playersBodySchema = z.object({
   notPlayed: z.array(notPlayedSchema),
 });
 
-const matchupTeamSchema = z.object({
-  teamKey: z.string(),
-  teamName: z.string(),
-  games: z.object({ left: z.number() }).nullable(),
-});
+const matchupTeamSchema = z.object({ teamKey: z.string(), teamName: z.string() });
 
 const addsLeftSchema = z.object({
   thisWeek: z.object({
@@ -147,8 +157,6 @@ const pickupSchema = z.object({
     z.object({ kind: z.literal("freeAgent") }),
     z.object({ kind: z.literal("waivers"), clearsOn: dateSchema }),
   ]),
-  rosteredPercent: nullableNumber,
-  averages: valuesSchema,
   /** The dates a game fills an open slot; this week's ranking only. */
   openSlotGames: z.object({ dates: z.array(dateSchema) }).optional(),
 });
@@ -166,15 +174,51 @@ export type PickupRankingView = z.infer<typeof rankingSchema>;
 
 const openDaySchema = z.object({ date: dateSchema, open: z.number() });
 
+const resultSchema = z.enum(["win", "loss", "tie", "unavailable"]);
+
+/** One category's differences, the team's value minus the opponent's. */
+const categoryDiffSchema = z.object({
+  total: nullableNumber,
+  fromGames: nullableNumber,
+  fromPlay: nullableNumber,
+  toCome: nullableNumber,
+  final: nullableNumber,
+  result: resultSchema,
+  finalResult: resultSchema,
+  decided: z.boolean(),
+});
+
+export type CategoryDiffView = z.infer<typeof categoryDiffSchema>;
+
+const sidesSchema = z.object({ mine: nullableNumber, theirs: nullableNumber });
+
+const weekDiffSchema = z.object({
+  gamesPlayed: sidesSchema,
+  gamesLeft: sidesSchema,
+  /** By category stat id. */
+  categories: z.record(z.string(), categoryDiffSchema),
+});
+
+export type WeekDiffView = z.infer<typeof weekDiffSchema>;
+
+const outlookSchema = z.object({
+  /** Null in a week without an opponent. */
+  diff: weekDiffSchema.nullable(),
+  /** The ranked players' last 30 days by player key, then stat id; a player without enough games isn't there. */
+  last30: z.record(
+    z.string(),
+    z.record(z.string(), z.object({ value: nullableNumber, shade: shadeSchema }))
+  ),
+});
+
+export type Last30View = z.infer<typeof outlookSchema>["last30"][string];
+
 const actionsBodySchema = z.object({
+  outlook: outlookSchema,
   score: z.object({
     team: matchupTeamSchema,
     opponent: matchupTeamSchema.nullable(),
   }),
-  /** By stat id; null in a week without an opponent. */
-  categoriesInPlay: z
-    .record(z.string(), z.object({ result: z.enum(["yes", "no", "not-checked"]) }))
-    .nullable(),
   addsLeft: z.object({ mine: addsLeftSchema, theirs: addsLeftSchema.nullable() }),
   openLineupSlots: z.object({ days: z.array(openDaySchema).nullable() }),
   pool: z.object({ playersRead: z.number(), complete: z.boolean() }),

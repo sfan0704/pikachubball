@@ -269,9 +269,15 @@ export type {
 } from "./report-rotations";
 export { latestGameDate, rotationFindings, rotationOn, teammateOutCheck } from "./report-rotations";
 export type { PlayerForm, SellHighNumbers } from "./report-signals";
-export { SCORING_STAT_IDS, sellHighSignal } from "./report-signals";
-export type { GameStat, StandoutStat, StatNight } from "./report-stat-night";
-export { statNight } from "./report-stat-night";
+export { sellHighSignal } from "./report-signals";
+export type { ComparedStat, Shade, UnusualGame } from "./unusual-game";
+export { attemptsShownWith, recentBaseline, unusualGame } from "./unusual-game";
+export type { ShootingForm } from "./hot-shooting";
+export { isShootingHot } from "./hot-shooting";
+export type { TopStat } from "./top-shares";
+export { topShares } from "./top-shares";
+export type { AheadGames, CategoryDiff, CountedGame, WeekDiff, WeekSide } from "./week-diff";
+export { weekDiff } from "./week-diff";
 export type { DatedGame } from "./report-day";
 export { lastFinishedDay } from "./report-day";
 export type { PlayerFindings, ReportedPlayer } from "./report-player";

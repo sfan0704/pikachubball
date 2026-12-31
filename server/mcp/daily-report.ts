@@ -107,6 +107,8 @@ export interface DailyReportRequest {
   readonly section: SectionName;
   /** The trade to evaluate; null for every section but trade. */
   readonly trade: AskedTrade | null;
+  /** Whether the Analytics screen asks, which shows more than agents are given. */
+  readonly forScreen: boolean;
 }
 
 /** A section with what every section shares, or why there is no report. */
@@ -127,7 +129,7 @@ export type DailyReport =
 /** Reads one section of a league's report for the last finished NBA day. */
 export async function readDailyReport(
   context: ToolContext,
-  { leagueKey, teamKey, punts, section, trade }: DailyReportRequest
+  { leagueKey, teamKey, punts, section, trade, forScreen }: DailyReportRequest
 ): Promise<DailyReport> {
   const league = await findOwnLeague(context.leagues, leagueKey);
   if (league.status !== "active") {
@@ -156,6 +158,7 @@ export async function readDailyReport(
       reportDate: day.date,
       seasonStart: day.seasonStart,
       trade,
+      forScreen,
     },
     context
   );

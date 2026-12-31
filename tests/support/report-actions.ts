@@ -199,6 +199,7 @@ export function requestOf(league: TestLeague, punts: readonly string[] = []): Re
     reportDate: "2026-11-10",
     seasonStart: "2026-10-20",
     trade: null,
+    forScreen: false,
   };
 }
 

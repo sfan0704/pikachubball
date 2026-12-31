@@ -1,33 +1,33 @@
 /**
- * What the report says about one player: a sentence for each finding, and the
- * list of everything checked. The rules themselves are in shared/domain; this
- * only puts their answers and numbers into words.
+ * What the report says about one player: why the game was unlike their usual
+ * ones, and the list of everything checked. The rules themselves are in
+ * shared/domain; this only puts their answers and numbers into words.
  */
 import type { ReportedPlayer } from "@shared/api/daily-report";
-import {
-  REPORT_CUTOFFS,
-  SCORING_STAT_IDS,
-  statNight,
-  type LeagueCategory,
-  type StandoutStat,
-  type StatNight,
-} from "@shared/domain";
-import { averageValueText, cardValueText, categoryLabel } from "@/features/league/categories";
-import { countText, isUnchecked, listText, minutesText, usualMinutesText } from "./report-text";
+import { isShootingHot, REPORT_CUTOFFS } from "@shared/domain";
+import { countText, isUnchecked, minutesText, usualMinutesText } from "./report-text";
 
 type Findings = ReportedPlayer["findings"];
 
-/** What was different about the game. A role change is a fact here, not the reason for the minutes: it can come with normal ones. */
-function gameTags({ blowout, foulTrouble, roleChange }: Findings): string[] {
-  return [
-    roleChange.result === "yes"
-      ? roleChange.numbers.started
-        ? "Now starting"
-        : "Now off the bench"
-      : null,
-    blowout.result === "yes" ? "Blowout" : null,
-    foulTrouble.result === "yes" ? countText(foulTrouble.numbers.fouls ?? 0, "foul") : null,
-  ].filter((tag) => tag !== null);
+/** One reason beside a player's name: "blowout", "5 fouls", "min" with an arrow. */
+export interface GameCause {
+  readonly text: string;
+  /** Which way the arrow after it points. */
+  readonly direction: "up" | "down" | null;
+}
+
+function minutesCause(
+  cause: Findings["cause"]["causes"][number],
+  { foulTrouble, roleChange }: Findings
+): string {
+  switch (cause) {
+    case "blowout":
+      return "blowout";
+    case "foul-trouble":
+      return countText(foulTrouble.numbers.fouls ?? 0, "foul");
+    case "role-change":
+      return roleChange.numbers.started ? "starting" : "benched";
+  }
 }
 
 /** Whether the minutes were far from normal and no check explains them. */
@@ -35,94 +35,28 @@ function isUnexplained({ line, findings }: ReportedPlayer): boolean {
   const minutes = line.minutes.value;
   const normal = findings.blowout.numbers.normalMinutes;
   return (
-    minutes !== null &&
-    normal !== null &&
-    findings.cause.result !== "verified" &&
-    Math.abs(minutes - normal) >= REPORT_CUTOFFS.shortMinutes
+    minutes !== null && normal !== null && Math.abs(minutes - normal) >= REPORT_CUTOFFS.shortMinutes
   );
 }
 
-/** One thing that stands out about a player, with the numbers behind it. */
-export interface Fact {
-  /** What it is: "Blowout", or the stat itself, "31 PTS". */
-  readonly label: string;
-  readonly detail: string;
-  /** Whether a stat was good or bad for the player; null for everything else. */
-  readonly tone: StandoutStat["tone"] | null;
+/** Whether the player shoots well above their season over the last 14 days; null when it can't be told. */
+function hotShooting({ form }: ReportedPlayer) {
+  return isShootingHot(form.season, form.last14);
 }
 
-/** The most stats one line shows, so a wild night stays short. */
-const MOST_STATS = 2;
-
-/** "31 PTS", "3/20 FG". */
-function gameStatText({ category, game }: StandoutStat): string {
-  const label = categoryLabel(category);
-  return game.numerator === undefined || game.denominator === undefined
-    ? `${cardValueText(category, game.value)} ${label}`
-    : `${game.numerator}/${game.denominator} ${label.replace("%", "")}`;
-}
-
-/** The game's stats against the player's season. */
-export function playerStatNight(
-  player: ReportedPlayer,
-  categories: readonly LeagueCategory[]
-): StatNight {
-  return statNight(categories, player.line.stats, player.form.season.averages);
-}
-
-function statFacts(player: ReportedPlayer, categories: readonly LeagueCategory[]): Fact[] {
-  return playerStatNight(player, categories)
-    .standouts.slice(0, MOST_STATS)
-    .map((stat) => ({
-      label: gameStatText(stat),
-      detail: `normally ${averageValueText(stat.category, stat.average)}`,
-      tone: stat.tone,
-    }));
-}
-
-/** The labels about playing time, on one line with the minutes they are about. */
-function minutesFact(player: ReportedPlayer): Fact | null {
-  const { minutesTrend, blowout } = player.findings;
-  const { direction } = minutesTrend.numbers;
-  const trend = minutesTrend.result === "yes" && direction !== null ? [`Minutes ${direction}`] : [];
-  const found = [...gameTags(player.findings), ...trend];
-  const labels = found.length === 0 && isUnexplained(player) ? ["No cause found"] : found;
-  if (labels.length === 0) {
-    return null;
+/** Every reason found, the one about this game first. Empty for a game with nothing to explain. */
+export function gameCauses(player: ReportedPlayer): GameCause[] {
+  const { findings } = player;
+  const { cause, minutesTrend } = findings;
+  const plain = (text: string): GameCause => ({ text, direction: null });
+  const causes = cause.causes.map((name) => plain(minutesCause(name, findings)));
+  if (minutesTrend.result === "yes" && minutesTrend.numbers.direction !== null) {
+    causes.push({ text: "min", direction: minutesTrend.numbers.direction });
   }
-  const normal = blowout.numbers.normalMinutes;
-  const usual = normal === null ? "" : `, normally ${usualMinutesText(normal)}`;
-  return {
-    label: labels.join(" · "),
-    detail: `${minutesText(player.line.minutes.value)} min${usual}`,
-    tone: null,
-  };
-}
-
-function shootingFact(
-  { findings: { sellHigh } }: ReportedPlayer,
-  categories: readonly LeagueCategory[]
-): Fact | null {
-  // A gain in steals or blocks says nothing about shooting.
-  const up = categories.filter(
-    ({ statId }) => SCORING_STAT_IDS.has(statId) && sellHigh.numbers.wellAbove.includes(statId)
-  );
-  return sellHigh.result === "yes"
-    ? {
-        label: "Hot shooting",
-        detail: `${listText(up.map(categoryLabel))} up over 14 days`,
-        tone: null,
-      }
-    : null;
-}
-
-/** What stands out about a player: the game's stats, then playing time, then form. Empty when nothing does. */
-export function playerFacts(player: ReportedPlayer, categories: readonly LeagueCategory[]): Fact[] {
-  return [
-    ...statFacts(player, categories),
-    minutesFact(player),
-    shootingFact(player, categories),
-  ].filter((fact) => fact !== null);
+  if (hotShooting(player) === true) {
+    causes.push(plain("hot 14 days"));
+  }
+  return causes.length === 0 && isUnexplained(player) ? [plain("unexplained")] : causes;
 }
 
 /** One line of "What was checked". */
@@ -183,41 +117,26 @@ function trendDetail(check: Findings["minutesTrend"]): string {
   return `${recentMinutes.map(minutesText).join(", ")} min; ${usualMinutesText(earlierMedian)} before`;
 }
 
-function sellHighDetail(check: Findings["sellHigh"]): string {
-  const { numbers } = check;
-  if (isUnchecked(check)) {
-    return numbers.last14Games < REPORT_CUTOFFS.recentMinGames
-      ? `Needs ${REPORT_CUTOFFS.recentMinGames} games in 14 days`
-      : "Some of the numbers are missing";
-  }
-  const { wellAbove, wellBelow } = numbers;
-  return `${countText(wellAbove.length, "category", "categories")} up, ${wellBelow.length} down in 14 days`;
-}
-
-function statNightLine(player: ReportedPlayer, categories: readonly LeagueCategory[]): CheckLine {
-  const label = "Stat night";
-  const { standouts, complete } = playerStatNight(player, categories);
-  if (standouts.length > 0) {
-    return { label, result: "yes", detail: standouts.map(gameStatText).join(", ") };
-  }
-  return complete
-    ? { label, result: "no", detail: "No stat far from the season average" }
-    : { label, result: "not-checked", detail: "Some of the numbers are missing" };
+function hotLine(player: ReportedPlayer): CheckLine {
+  const { season, last14 } = player.form;
+  const hot = hotShooting(player);
+  const efficiency = (value: number | null) => value?.toFixed(2) ?? "unknown";
+  return {
+    label: "Hot 14 days",
+    result: hot === null ? "not-checked" : hot ? "yes" : "no",
+    detail: `${efficiency(last14.shootingEfficiency)} points per shot in ${countText(last14.gamesPlayed, "game")}, ${efficiency(season.shootingEfficiency)} this season`,
+  };
 }
 
 /** Everything the report checks about a player, each with its answer and the numbers behind it. */
-export function checkLines(
-  player: ReportedPlayer,
-  categories: readonly LeagueCategory[]
-): CheckLine[] {
-  const { blowout, foulTrouble, roleChange, minutesTrend, sellHigh } = player.findings;
+export function checkLines(player: ReportedPlayer): CheckLine[] {
+  const { blowout, foulTrouble, roleChange, minutesTrend } = player.findings;
   return [
-    statNightLine(player, categories),
     { label: "Blowout", result: blowout.result, detail: blowoutDetail(blowout) },
     { label: "Foul trouble", result: foulTrouble.result, detail: foulDetail(foulTrouble) },
     { label: "Role change", result: roleChange.result, detail: roleDetail(roleChange) },
     { label: "Minutes trend", result: minutesTrend.result, detail: trendDetail(minutesTrend) },
-    { label: "Hot shooting", result: sellHigh.result, detail: sellHighDetail(sellHigh) },
+    hotLine(player),
     { label: "Teammates", result: "not-checked", detail: "Who was out or back isn't read" },
   ];
 }

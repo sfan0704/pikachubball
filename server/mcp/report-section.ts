@@ -23,6 +23,8 @@ export interface ReportRequest {
   readonly seasonStart: string | null;
   /** The trade to evaluate; null in every section but `trade`. */
   readonly trade: AskedTrade | null;
+  /** Whether the Analytics screen asks: a section then adds what only the screen shows. */
+  readonly forScreen: boolean;
 }
 
 /** What a section gives back; the tool adds everything the sections share. */

@@ -177,7 +177,7 @@ function streamsOf(
   return { ranking, dates, out: candidates.length - playing.length };
 }
 
-/** The available players ranked for this week and for the season. */
+/** The available players ranked for this week and for the season, and who is in either list. */
 export function pickupsOut(inputs: PickupInputs) {
   const { read, categories, punts, scales } = inputs;
   const { candidates, tooFewGames } = candidatesOf(read);
@@ -191,7 +191,9 @@ export function pickupsOut(inputs: PickupInputs) {
     return playerOut(candidate.row, { season: candidate.period, form }, categories);
   };
   const streams = streamsOf(inputs, candidates, scales.season);
-  return {
+  const holds = rankHolds(scales.season, candidates, punts);
+  const listed = [streams.ranking, holds].flatMap(({ ranked }) => ranked.slice(0, RANKED_ROWS));
+  const body = {
     availableThisWeek: {
       leftOut: { tooFewGames, out: streams.out },
       // Which categories are in play is a pace, so this order is an estimate too.
@@ -202,11 +204,8 @@ export function pickupsOut(inputs: PickupInputs) {
     },
     availableThisSeason: {
       leftOut: { tooFewGames },
-      ...rankingOut(
-        rankHolds(scales.season, candidates, punts),
-        { name: "thisSeason", status: "verified" },
-        detail
-      ),
+      ...rankingOut(holds, { name: "thisSeason", status: "verified" }, detail),
     },
   };
+  return { body, playerKeys: new Set(listed.map(({ playerKey }) => playerKey)) };
 }

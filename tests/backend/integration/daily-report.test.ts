@@ -85,8 +85,12 @@ describe("the report endpoint and get_daily_report on the same recorded data", (
     expect(schema.parse(response.body)).toEqual(response.body);
     const { yesterday, categories, fetchedAt, ...shown } = response.body;
     expect(shown.status).toBe("ready");
-    // The tool says more, and never anything different.
-    expect(tool.body).toMatchObject(shown);
+    // The tool says more, and never anything different; only the screen's comparisons are its own.
+    const { outlook: _outlook, players, ...same } = shown;
+    const shared = (players as { night: unknown }[] | undefined)?.map(
+      ({ night: _night, ...player }) => player
+    );
+    expect(tool.body).toMatchObject(shared === undefined ? same : { ...same, players: shared });
     expect(yesterday).toMatch(/^(reported|no-games|not-finished)$/);
     expect(fetchedAt).toBe(tool.body.fetchedAt);
     expect(categories).toHaveLength((tool.body.categories as unknown[]).length);

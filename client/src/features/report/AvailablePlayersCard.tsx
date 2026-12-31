@@ -1,40 +1,29 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { LeagueCategory } from "@shared/domain";
 import { Skeleton } from "@/components/ui/skeleton";
 import { weekdayOf } from "@/features/daily-stats/players-model";
 import { SegmentBar } from "@/features/daily-stats/PlayersFilters";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { CategoryHeader } from "./CategoryCells";
-import { AvailablePlayerRow } from "./AvailablePlayerRow";
+import { UNAVAILABLE } from "@/features/league/categories";
+import { AvailablePlayersTable } from "./AvailablePlayersTable";
 import { puntNames, PuntsPicker, type PuntsSave } from "./PuntsPicker";
 import { NoteLine, ReportCard, ReportHeading } from "./ReportCard";
-import { poolText, slotsUnknown, type WeekReport } from "./week-report";
+import { slotsUnknown, type WeekReport } from "./week-report";
 
-type Ranking = "stream" | "hold";
-
-const RANKING_WHY: Readonly<Record<Ranking, string>> = {
-  stream: "Sorted by the categories still in play, times the games that fit your open slots.",
-  hold: "Sorted by season averages. Injured players are included.",
-};
-
-/** How many players show before "Show all": fewer on a phone. */
-const FIRST_ROWS = { phone: 5, wide: 8 } as const;
+type Ranking = "week" | "season";
 
 /** The user's open lineup slots on each date left this week. */
 function OpenSlots({ days }: { days: NonNullable<WeekReport["openLineupSlots"]["days"]> }) {
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="open-slots">
-      <span className="text-xs font-semibold">Your open slots</span>
+      <span className="text-xs font-semibold">Open slots</span>
       <ul className="flex flex-wrap gap-1">
         {days.map(({ date, open }) => (
           <li
             key={date}
-            className="flex min-w-[34px] flex-col items-center rounded-md bg-muted/60 py-[3px] dark:bg-muted/40"
+            className="flex w-[30px] flex-col items-center rounded-md bg-background py-[3px] leading-tight dark:bg-muted/40"
           >
-            <span className="text-[0.5625rem] font-bold text-muted-foreground">
-              {weekdayOf(date)}
-            </span>
+            <span className="text-[0.5625rem] text-muted-foreground">{weekdayOf(date)}</span>
             <span className="text-xs font-semibold">{open}</span>
           </li>
         ))}
@@ -43,72 +32,45 @@ function OpenSlots({ days }: { days: NonNullable<WeekReport["openLineupSlots"]["
   );
 }
 
+/** "2 adds left (Team 8: 4)"; "—" when Yahoo or the league's rules don't say. */
+function AddsLeft({ report: { addsLeft, score } }: { report: WeekReport }) {
+  const { mine, theirs } = addsLeft;
+  return (
+    <p className="text-xs md:ml-auto" data-testid="adds-left">
+      <b className="font-bold">{mine.thisWeek.value?.left ?? UNAVAILABLE}</b> adds left
+      {theirs !== null && score.opponent !== null && (
+        <span className="text-muted-foreground">
+          {" "}
+          ({score.opponent.teamName}: {theirs.thisWeek.value?.left ?? UNAVAILABLE})
+        </span>
+      )}
+    </p>
+  );
+}
+
 interface RankedProps {
   report: WeekReport;
-  categories: readonly LeagueCategory[];
   punts: readonly string[];
   ranking: Ranking;
 }
 
-/** The ranking's rows, the first few until the user asks for all of them. */
-function RankedRows({ report, categories, punts, ranking }: RankedProps) {
-  const [all, setAll] = useState(false);
-  const first = useBreakpoint() === "phone" ? FIRST_ROWS.phone : FIRST_ROWS.wide;
-  const { players } = ranking === "stream" ? report.availableThisWeek : report.availableThisSeason;
-  const days = (report.openLineupSlots.days ?? []).map(({ date }) => date);
-  if (players.length === 0) {
+/** The players of one ranking, with a line on what couldn't be read. */
+function RankedPlayers({ report, punts, ranking }: RankedProps) {
+  const { pool, openLineupSlots, categories, outlook } = report;
+  const isWeek = ranking === "week";
+  const { players } = isWeek ? report.availableThisWeek : report.availableThisSeason;
+  if (isWeek && slotsUnknown(report)) {
     return (
-      <p className="text-xs leading-normal">
-        {ranking === "stream"
-          ? "No available player has a game that fits your open slots."
-          : "No available player can be rated."}
-      </p>
+      <NoteLine
+        note={{
+          tag: "Open slots not checked",
+          text: "The NBA schedule or a lineup slot is missing for this week, so this list is empty. Rest of season still works.",
+        }}
+      />
     );
   }
   return (
-    <div className="flex flex-col gap-2">
-      <div>
-        <CategoryHeader
-          second={ranking === "stream" ? "Fits your open slots" : "Rostered"}
-          categories={categories}
-        />
-        <ol className="flex flex-col gap-2" data-testid="available-players">
-          {players.slice(0, all ? players.length : first).map((player) => (
-            <AvailablePlayerRow
-              key={player.playerKey}
-              player={player}
-              categories={categories}
-              punts={punts}
-              days={days}
-            />
-          ))}
-        </ol>
-      </div>
-      {!all && players.length > first && (
-        <button
-          type="button"
-          onClick={() => setAll(true)}
-          className="min-h-10 rounded-[10px] border border-input bg-background text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Show all {players.length}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** One ranking: how it ranks, the open slots a streamer fills, its players and who it left out. */
-function RankingView(props: RankedProps) {
-  const { report, ranking } = props;
-  const { pool, openLineupSlots } = report;
-  const isStream = ranking === "stream";
-  const unranked = isStream && slotsUnknown(report);
-  return (
     <>
-      <p className="text-[0.6875rem] leading-normal text-muted-foreground">
-        {RANKING_WHY[ranking]}
-      </p>
-      {isStream && openLineupSlots.days !== null && <OpenSlots days={openLineupSlots.days} />}
       {!pool.complete && (
         <NoteLine
           note={{
@@ -117,31 +79,57 @@ function RankingView(props: RankedProps) {
           }}
         />
       )}
-      {unranked ? (
-        <NoteLine
-          note={{
-            tag: "Open slots not checked",
-            text: "The NBA schedule or a lineup slot is missing for this week, so this list is empty. Rest of season still works.",
-          }}
-        />
+      {players.length === 0 ? (
+        <p className="text-xs leading-normal">
+          {isWeek
+            ? "No available player has a game that fits your open slots."
+            : "No available player can be rated."}
+        </p>
       ) : (
-        <>
-          <RankedRows key={ranking} {...props} />
-          <p className="text-xs leading-normal text-foreground/80" data-testid="report-pool">
-            {poolText(
-              pool.playersRead,
-              isStream ? report.availableThisWeek : report.availableThisSeason
-            )}
-          </p>
-        </>
+        <AvailablePlayersTable
+          key={ranking}
+          players={players}
+          last30={outlook.last30}
+          categories={categories}
+          punts={punts}
+          dates={isWeek ? (openLineupSlots.days ?? []).map(({ date }) => date) : null}
+        />
       )}
     </>
   );
 }
 
+/** The bar that picks the ranking, beside the week's open slots and adds. */
+function Controls({
+  report,
+  ranking,
+  onChange,
+}: {
+  report: WeekReport;
+  ranking: Ranking;
+  onChange: (ranking: Ranking) => void;
+}) {
+  const { days } = report.openLineupSlots;
+  return (
+    <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+      <SegmentBar
+        label="Sorted for"
+        choices={[
+          { value: "week", label: "This week" },
+          { value: "season", label: "Rest of season" },
+        ]}
+        value={ranking}
+        onChange={onChange}
+        className="md:w-[17.5rem]"
+      />
+      {ranking === "week" && days !== null && <OpenSlots days={days} />}
+      <AddsLeft report={report} />
+    </div>
+  );
+}
+
 interface AvailablePlayersCardProps {
   report: WeekReport;
-  categories: readonly LeagueCategory[];
   /** The user's punts; null until they choose. */
   punts: readonly string[] | null;
   /** True while the rankings for newly chosen punts load. */
@@ -176,53 +164,56 @@ function CardTop({ label, onPunts }: { label: string; onPunts: () => void }) {
   );
 }
 
-/** "Available players": available players sorted for this week or for the season, without the categories the user punts. */
+/** What the card says until the user has chosen their punts. */
+function ChoosePunts({ onChoose }: { onChoose: () => void }) {
+  return (
+    <>
+      <p className="text-[0.8125rem] leading-normal">
+        Players are sorted without the categories you punt.
+      </p>
+      <button
+        type="button"
+        onClick={onChoose}
+        className="min-h-11 rounded-[10px] border-2 border-foreground bg-background text-[0.8125rem] font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Choose your punts
+      </button>
+    </>
+  );
+}
+
+/** "Available players": sorted for this week or for the season, without the categories the user punts. */
 export function AvailablePlayersCard({
   report,
-  categories,
   punts,
   isRanking,
   savePunts,
 }: AvailablePlayersCardProps) {
-  const [ranking, setRanking] = useState<Ranking>("stream");
+  const [ranking, setRanking] = useState<Ranking>("week");
   const [picking, setPicking] = useState(false);
+  const { categories } = report;
+  const openPicker = () => setPicking(true);
+  let list: ReactNode;
+  if (punts === null) {
+    list = <ChoosePunts onChoose={openPicker} />;
+  } else {
+    list = (
+      <>
+        <Controls report={report} ranking={ranking} onChange={setRanking} />
+        {isRanking ? (
+          <div role="status" aria-label="Loading">
+            <Skeleton className="h-64 w-full" />
+          </div>
+        ) : (
+          <RankedPlayers report={report} punts={punts} ranking={ranking} />
+        )}
+      </>
+    );
+  }
   return (
-    <ReportCard label="Available players" className="flex flex-col gap-3">
-      <CardTop label={puntsLabel(punts, categories)} onPunts={() => setPicking(true)} />
-      {punts === null ? (
-        <>
-          <p className="text-[0.8125rem] leading-normal">
-            Players are sorted without the categories you punt.
-          </p>
-          <button
-            type="button"
-            onClick={() => setPicking(true)}
-            className="min-h-11 rounded-[10px] border-2 border-foreground bg-background text-[0.8125rem] font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Choose your punts
-          </button>
-        </>
-      ) : (
-        <>
-          <SegmentBar
-            label="Sorted for"
-            choices={[
-              { value: "stream", label: "This week" },
-              { value: "hold", label: "Rest of season" },
-            ]}
-            value={ranking}
-            onChange={setRanking}
-            className="md:w-60"
-          />
-          {isRanking ? (
-            <div role="status" aria-label="Loading">
-              <Skeleton className="h-64 w-full" />
-            </div>
-          ) : (
-            <RankingView report={report} categories={categories} punts={punts} ranking={ranking} />
-          )}
-        </>
-      )}
+    <ReportCard label="Available players" className="flex flex-col gap-2.5">
+      <CardTop label={puntsLabel(punts, categories)} onPunts={openPicker} />
+      {list}
       <PuntsPicker
         open={picking}
         onOpenChange={setPicking}

@@ -67,14 +67,14 @@ test("opens from the tabs, sorts the available players once punts are chosen, an
   await signIn(page, "a", "Matchup");
   await openScreen(page, "Analytics");
   await expect(page).toHaveURL(new RegExp(`${ANALYTICS_URL}$`));
-  await expect(card(page, "Last night")).toBeVisible();
+  await expect(card(page, "You")).toBeVisible();
   await openWeekly(page);
   await expect(card(page, "Available players").getByText("Choose your punts")).toBeVisible();
   await expect(page.getByTestId("available-players")).toHaveCount(0);
 
   await punt(page, "FG%", "TO");
   await expect(page.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
-  await expect(page.getByTestId("available-players").getByRole("listitem").first()).toBeVisible();
+  await expect(page.getByTestId("available-players").getByRole("row").first()).toBeVisible();
 
   await page.reload();
   await expect(page.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
@@ -97,10 +97,10 @@ test("opens a player with what was checked, and returns to the page", async ({ p
   await useMadeUpReport(page);
   await signIn(page, "a", "Matchup");
   await openScreen(page, "Analytics");
-  const name = page.getByTestId("last-night-mine").getByRole("button", { name: "Casey Knoll" });
+  const name = page.getByTestId("last-night-mine").getByRole("button", { name: /Casey Knoll/ });
   await name.click();
   const details = page.getByRole("dialog", { name: "Casey Knoll" });
-  await expect(details.getByTestId("report-checks").getByRole("listitem")).toHaveCount(7);
+  await expect(details.getByTestId("report-checks").getByRole("listitem")).toHaveCount(6);
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
   await expect(name).toBeFocused();
@@ -123,18 +123,50 @@ test("is one column under the top bar on a tablet", async ({ page }) => {
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 });
 
+/** Opens the view's ⓘ, checks it and closes it. */
+async function checkInfo(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "How to read this" }).click();
+  await expect(page.getByTestId("report-info")).toBeVisible();
+  expect(await accessibilityViolations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("report-info")).toHaveCount(0);
+}
+
+test("scrolls the stats sideways under fixed names on a phone, with an arrow to what is off screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await useMadeUpReport(page);
+  await signIn(page, "a", "Matchup");
+  await openScreen(page, "Analytics");
+  const table = page.getByTestId("last-night-mine");
+  const name = table.getByRole("button", { name: /Blake Knoll/ });
+  const before = await name.boundingBox();
+  await expect(table.getByRole("columnheader", { name: "TO" })).not.toBeInViewport();
+
+  await table.getByTestId("more-right").first().click();
+  await expect(table.getByRole("columnheader", { name: "TO" })).toBeInViewport();
+  expect((await name.boundingBox())?.x).toBe(before?.x);
+  await expect(table.getByTestId("more-right")).toHaveCount(0);
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`has no WCAG 2.1 AA violations (${theme})`, async ({ page }) => {
     await useTheme(page, theme);
     await useMadeUpReport(page);
     await signIn(page, "a", "Matchup");
     await openScreen(page, "Analytics");
-    await page.getByTestId("last-night-mine").getByRole("button", { name: "Blake Knoll" }).click();
+    await page
+      .getByTestId("last-night-mine")
+      .getByRole("button", { name: /Blake Knoll/ })
+      .click();
     await expect(page.getByRole("dialog", { name: "Blake Knoll" })).toBeVisible();
     expect(await accessibilityViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await accessibilityViolations(page)).toEqual([]);
+    await checkInfo(page);
 
     await openWeekly(page);
     await expect(card(page, "Available players").getByText("Choose your punts")).toBeVisible();
@@ -148,5 +180,6 @@ for (const theme of ["light", "dark"] as const) {
     await punt(page, "FG%", "TO");
     await expect(page.getByTestId("available-players")).toBeVisible();
     expect(await accessibilityViolations(page)).toEqual([]);
+    await checkInfo(page);
   });
 }
