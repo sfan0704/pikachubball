@@ -286,3 +286,19 @@ export type {
 export { categoryInPlayCheck, teamPerGame } from "./report-category";
 export type { LineupPlayer, OpenSlots } from "./open-slots";
 export { mayPlay, openSlots } from "./open-slots";
+export type {
+  BeforeAfter,
+  TeamStatTotals,
+  Trade,
+  TradeCategory,
+  TradeComparison,
+  TradedPlayerScore,
+  TradeEvaluation,
+  TradeLeague,
+  TradeOutcome,
+  TradePeriod,
+  TradeSide,
+  TradeTeam,
+  TradeUnknownReason,
+} from "./trade-evaluation";
+export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
