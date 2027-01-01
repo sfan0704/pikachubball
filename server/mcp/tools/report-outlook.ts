@@ -6,16 +6,13 @@
 import {
   appearance,
   gamesPlayed,
-  mayPlay,
   recentBaseline,
   weekDiff,
-  type AheadGames,
   type CountedGame,
-  type LeagueCategory,
   type PeriodTotals,
   type TeamRow,
+  type WeekForecast,
 } from "../../../shared/domain";
-import { datesLeft, rosterToday } from "./report-actions-lineup";
 import type { ActionsRead } from "./report-actions-reads";
 
 /** A player's average before a date; null for one without enough logged games. */
@@ -39,38 +36,20 @@ function countedOf(read: ActionsRead, teamIndex: number): CountedGame[] {
   );
 }
 
-/** The games left of the starters a team has now, without those who are out. */
-function aheadOf(read: ActionsRead, teamIndex: number): AheadGames[] {
-  return rosterToday(read, teamIndex)
-    .filter(
-      ({ player, isStartingSlot }) =>
-        isStartingSlot && mayPlay(player.injuryToday?.designation ?? null)
-    )
-    .map(({ player: { playerKey, nbaTeam } }) => ({
-      baseline: baselineOf(read, playerKey, read.today),
-      games: datesLeft(read, nbaTeam)?.length ?? 0,
-    }));
-}
-
 /** The week's differences and the games behind them; null in a week without an opponent. */
 function diffOut(
   read: ActionsRead,
   { mine, theirs }: { readonly mine?: TeamRow; readonly theirs?: TeamRow },
-  categories: readonly LeagueCategory[]
+  forecast: WeekForecast | null
 ) {
-  if (mine === undefined || theirs === undefined) {
+  if (mine === undefined || theirs === undefined || forecast === null) {
     return null;
   }
-  const [me, them] = [0, 1].map((index) => ({
-    counted: countedOf(read, index),
-    ahead: aheadOf(read, index),
-  }));
   const played = ({ games }: TeamRow) => (games === null ? null : gamesPlayed(games).played);
-  const left = (ahead: readonly AheadGames[]) => ahead.reduce((sum, { games }) => sum + games, 0);
   return {
     gamesPlayed: { mine: played(mine), theirs: played(theirs) },
-    gamesLeft: { mine: left(me.ahead), theirs: left(them.ahead) },
-    categories: weekDiff(me, them, categories),
+    gamesLeft: forecast.gamesLeft ?? { mine: null, theirs: null },
+    categories: weekDiff(countedOf(read, 0), countedOf(read, 1), forecast),
   };
 }
 
@@ -78,7 +57,7 @@ function diffOut(
 export function outlookOut(
   read: ActionsRead,
   teams: { readonly mine?: TeamRow; readonly theirs?: TeamRow },
-  categories: readonly LeagueCategory[]
+  forecast: WeekForecast | null
 ) {
-  return { outlook: { diff: diffOut(read, teams, categories) } };
+  return { outlook: { diff: diffOut(read, teams, forecast) } };
 }

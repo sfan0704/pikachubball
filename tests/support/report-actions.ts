@@ -56,6 +56,8 @@ export interface TestLeague {
   readonly schedule: Record<string, string[]>;
   /** NBA teams whose game today has begun. */
   readonly live?: string[];
+  /** Yahoo's text for the live games can't be read. */
+  readonly liveUnreadable?: boolean;
   /** The stat ids the user saved as punts; null, the default, when they never chose. */
   readonly savedPunts?: readonly string[] | null;
   /** Dates whose games are over. */
@@ -71,6 +73,10 @@ export interface TestLeague {
   readonly addsCountSameDay?: true | null;
   /** The user's adds this week, of a cap of 4. */
   readonly addsUsed?: number;
+  /** The league's weekly limit; 4 adds when not given. */
+  readonly weeklyAddLimit?: LeagueRules["weeklyAddLimit"];
+  /** The league's season limit, of which each team has used 10; none when not given. */
+  readonly seasonAddLimit?: LeagueRules["seasonAddLimit"];
   readonly tradeDeadline?: string | null;
   /** The first scoring week's first day; null leaves it out of Yahoo's weeks. */
   readonly seasonStart?: string | null;
@@ -149,6 +155,8 @@ function rulesOf({
   categories = STANDARD_CATEGORIES,
   addsCountSameDay = true,
   addsUsed = 1,
+  weeklyAddLimit = { kind: "limited", cap: 4 },
+  seasonAddLimit = { kind: "unlimited" },
   tradeDeadline = null,
 }: TestLeague): LeagueRules {
   const team = (teamKey: string, used: number) => ({
@@ -164,8 +172,8 @@ function rulesOf({
     leagueKey: LEAGUE,
     categories,
     rosterSlots: slots,
-    seasonAddLimit: { kind: "unlimited" },
-    weeklyAddLimit: { kind: "limited", cap: 4 },
+    seasonAddLimit,
+    weeklyAddLimit,
     waivers: { type: null, days: 2, usesFaab: false },
     addsCountSameDay,
     tradeDeadline,
@@ -240,6 +248,7 @@ function sourceOf(league: TestLeague): DailyStatsSource {
           state: {
             kind: stateOf(league, nbaTeam, date),
             tipOff: `${date}T23:30:00.000Z`,
+            progress: { kind: "text", text: league.liveUnreadable ? "Rain delay" : "Halftime" },
           },
         })),
       })),

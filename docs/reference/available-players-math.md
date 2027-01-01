@@ -2,7 +2,7 @@
 
 How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
 
-**State on 2027-01-01:** the list cleanup (FAN-248), add limits (FAN-249), forecast (FAN-250) and planner (FAN-251) are merged. FAN-252 still needs to connect the last three to the screen and agent report. [Where the code is](#where-the-code-is) says which parts have been checked against this page. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
+**State on 2027-01-01:** the design is settled and both lists use it, on the Analytics screen and in `get_daily_report`. [Where the code is](#where-the-code-is) says which parts have been checked against it. A week without an opponent has no chances to win, so its list goes by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
 
 Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
 
@@ -133,7 +133,7 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | Punted | Weight 0, and not in `S` |
 | All categories punted, or none of the unpunted categories has a forecast | No order (`all-punted` or `no-forecast`) |
 | No available player can change a chance | No order (`settled`) |
-| No opponent this week | Equal weights, and no chances to show. Decided, and to be built with the screen (FAN-252); the planner needs an opponent |
+| No opponent this week | Equal weights, and no chances or plan to show. The planner needs an opponent, so the report handles this week itself |
 
 ## Why weight = closeness × impact
 
@@ -484,7 +484,7 @@ The season price of the next add, its shadow price, is
 | Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
 | Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) | Yes |
-| Screen and agent report | FAN-252 | Being built | No |
+| Screen and agent report | FAN-252 | [`report-actions-streaming.ts`](../../server/mcp/tools/report-actions-streaming.ts), [`AvailablePlayersTable.tsx`](../../client/src/features/report/AvailablePlayersTable.tsx), [the section's tests](../../tests/backend/unit/mcp/report-actions.test.ts) | Yes: each player's changes in chance add up to the wins shown |
 
 The variance, three-category, free-throw, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
 

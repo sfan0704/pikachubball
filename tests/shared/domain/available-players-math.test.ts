@@ -34,7 +34,7 @@ function exampleWeek(): WeekForecast {
       forecastOf(rules, category, mine, { theirs: 100, swing }),
     ])
   );
-  return { ...rules, mine, categories, withoutAverage: [] };
+  return { ...rules, mine, categories, withoutAverage: [], gamesLeft: null };
 }
 
 describe("the worked examples in docs/reference/available-players-math.md", () => {
@@ -59,7 +59,8 @@ describe("the worked examples in docs/reference/available-players-math.md", () =
     const mine = totalsOf({ ftm: 80, fta: 100 });
     const rules = { pool: { ...POOL, categories: [CATEGORY.ftPct] }, punts: new Set<string>() };
     const before = forecastOf(rules, CATEGORY.ftPct, mine, { theirs: 0.78, swing: 0.03 });
-    const start = { ...rules, mine, categories: { [STAT.ftPct]: before }, withoutAverage: [] };
+    const week = { mine, withoutAverage: [], gamesLeft: null };
+    const start = { ...rules, ...week, categories: { [STAT.ftPct]: before } };
     const added = totalsOf({ ftm: 6, fta: 10 });
     const after = forecastWith(start, added).categories[STAT.ftPct];
     expect(after).toMatchObject({ kind: "forecast", mine: 86 / 110, swing: 0.03 });

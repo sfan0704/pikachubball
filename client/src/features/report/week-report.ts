@@ -1,14 +1,9 @@
 /** What the page reads from the week's report. */
-import type { ActionsReport, Pickup, ReadyReport } from "@shared/api/daily-report";
+import type { ActionsReport, ReadyReport, WeekPickup } from "@shared/api/daily-report";
 import { weekdayOf } from "@/features/daily-stats/players-model";
 
 /** The actions report once there is one. */
 export type WeekReport = ReadyReport<ActionsReport>;
-
-/** Whether nobody could be ranked for the week because the open slots aren't known. */
-export function slotsUnknown({ openLineupSlots }: WeekReport): boolean {
-  return openLineupSlots.days === null;
-}
 
 /** "Includes 3 live games": the games in progress already in the numbers; null when Yahoo doesn't say. */
 export function liveGamesText({
@@ -25,30 +20,37 @@ export function liveGamesText({
     : `Includes ${live} live ${live === 1 ? "game" : "games"}`;
 }
 
-/** One day of a player's week: a game that fits an open slot, the day they clear waivers, or neither. */
+/** One day of a player's week: a night that counts, one that fits an open slot but doesn't count, the day they clear waivers, or neither. */
 export interface PlayerDay {
   readonly date: string;
-  readonly kind: "fits" | "clears" | "none";
+  readonly kind: "counted" | "fits" | "clears" | "none";
 }
+
+/** The nights of a player that a list shows. */
+type ShownNights = Pick<WeekPickup, "owner" | "countedNights" | "unusedNights">;
 
 /** A player's days left this week. */
 export function playerDays(
-  { owner, openSlotGames }: Pickup,
+  { owner, countedNights, unusedNights }: ShownNights,
   dates: readonly string[]
 ): PlayerDay[] {
   return dates.map((date) => {
+    if (countedNights.includes(date)) {
+      return { date, kind: "counted" };
+    }
     if (owner.kind === "waivers" && owner.clearsOn === date) {
       return { date, kind: "clears" };
     }
-    return { date, kind: openSlotGames?.dates.includes(date) ? "fits" : "none" };
+    return { date, kind: unusedNights.includes(date) ? "fits" : "none" };
   });
 }
 
-/** The days in words: "Fits an open slot Wed, Fri. Clears waivers Thu." */
-export function playerDaysText({ owner, openSlotGames }: Pickup): string {
-  const fits = (openSlotGames?.dates ?? []).map(weekdayOf);
+/** The days in words: "Counts Wed, Fri. Fits, but not counted, Sun. Clears waivers Thu." */
+export function playerDaysText({ owner, countedNights, unusedNights }: ShownNights): string {
+  const named = (nights: readonly string[]) => nights.map(weekdayOf).join(", ");
   return [
-    fits.length > 0 ? `Fits an open slot ${fits.join(", ")}.` : null,
+    countedNights.length > 0 ? `Counts ${named(countedNights)}.` : null,
+    unusedNights.length > 0 ? `Fits, but not counted, ${named(unusedNights)}.` : null,
     owner.kind === "waivers" ? `Clears waivers ${weekdayOf(owner.clearsOn)}.` : null,
   ]
     .filter((sentence) => sentence !== null)

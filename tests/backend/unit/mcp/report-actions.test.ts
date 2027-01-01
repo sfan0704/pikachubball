@@ -42,7 +42,20 @@ interface Row {
   readonly score: number;
   readonly averages: object;
   readonly categoryScores: object;
-  readonly openSlotGames?: object;
+}
+
+/** A row of this week's list. */
+interface WeekRow extends Omit<Row, "score" | "categoryScores"> {
+  readonly countedNights: string[];
+  readonly unusedNights: string[];
+  readonly plan: {
+    readonly winsAdded: number;
+    readonly ownWinsAdded: number;
+    readonly plannedAdds: number;
+    readonly startOn: string;
+    readonly chancesAfterOwnNights: Record<string, number | null>;
+    readonly chancesAfterLaterAdds: Record<string, number | null>;
+  } | null;
 }
 
 interface Ranking {
@@ -54,11 +67,20 @@ interface Ranking {
 }
 
 interface Body {
-  readonly categoriesInPlay: Record<string, object> | null;
+  readonly categoryChances: Record<string, { chance: number | null }> | null;
   readonly addsLeft: { mine: object; theirs: object | null };
   readonly openLineupSlots: { status: string; days: { open: number }[] | null };
   readonly pool: object;
-  readonly availableThisWeek: Ranking;
+  readonly availableThisWeek: {
+    readonly order: {
+      readonly kind: string;
+      readonly addsAllowed?: number;
+      readonly winsByAdds?: { winsAdded: number; thisAddBrings: number }[];
+    };
+    readonly countedCategories?: string[];
+    readonly leftOut: object;
+    readonly players: WeekRow[];
+  };
   readonly availableThisSeason: Ranking;
 }
 
@@ -71,6 +93,8 @@ const run = async (league: TestLeague, punts: string[] = []) =>
 /** The keys a ranking lists, in order. */
 const keysOf = (ranking: { players: object[] }) =>
   ranking.players.map((player) => (player as { playerKey: string }).playerKey);
+
+const SHOTS = { fgm: 8, fga: 16, ftm: 3, fta: 4 };
 
 const COUNTED = [
   "fgm",
@@ -103,7 +127,7 @@ describe("add and drop advice", () => {
       "addsLeft",
       "availableThisSeason",
       "availableThisWeek",
-      "categoriesInPlay",
+      "categoryChances",
       "openLineupSlots",
       "openRosterSpots",
       "pool",
@@ -115,7 +139,7 @@ describe("add and drop advice", () => {
 });
 
 describe("the matchup part of the actions section", () => {
-  it("gives the score, games and adds left, and what is still in play", async () => {
+  it("gives the score, adds left, and each category's finals and chance", async () => {
     const body = await run(LEAGUE_BASE);
     expect(body).toMatchObject({
       today: WED,
@@ -128,32 +152,44 @@ describe("the matchup part of the actions section", () => {
         gamesLive: { mine: 0, theirs: 0 },
       },
       addsLeft: {
-        mine: { thisWeek: { value: { used: 1, cap: 4, left: 3 } } },
-        theirs: { thisWeek: { value: { left: 0 } } },
+        mine: {
+          thisWeek: { kind: "limited", used: 1, cap: 4, left: 3 },
+          thisSeason: { kind: "unlimited" },
+        },
+        theirs: { thisWeek: { left: 0 } },
       },
     });
-    // Two counted days: mine 40 points at 20 a game with 2 left, theirs 76 at 18 a game
-    // (24 from the centre's 2 games, 14 from the guard's 3).
-    expect(body.categoriesInPlay?.[STAT.pts]).toEqual({
-      id: `${STAT.pts}.inPlay`,
+    const points = body.categoryChances?.[STAT.pts];
+    expect(points).toMatchObject({
+      id: `${STAT.pts}.chance`,
       source: "Pikachu rules",
       status: "estimate",
-      result: "yes",
-      numbers: {
-        mine: { now: 40, atPace: 80, gamesLeft: 2 },
-        theirs: { now: 76, atPace: 112, gamesLeft: 2 },
-      },
+      settled: false,
     });
+    // 40 against 76 with fewer games left.
+    expect(points?.chance).toBeLessThan(0.1);
   });
 
-  it("has no checks without an opponent, and still ranks pickups on every category", async () => {
-    const body = await run({ ...LEAGUE_BASE, noOpponent: true, available: [guard(10)] });
+  it("has no chances or plan without an opponent, and still ranks pickups on every category", async () => {
+    const league = { ...LEAGUE_BASE, noOpponent: true };
+    const body = await run({
+      ...league,
+      available: [guard(10), guard(11, { injury: "O" }), guard(12, { nbaTeam: "UTA" })],
+    });
     expect(body).toMatchObject({
       score: { opponent: null, matchup: null },
-      categoriesInPlay: null,
+      categoryChances: null,
+      availableThisWeek: {
+        order: { kind: "equal-weights", reason: "no-opponent" },
+        leftOut: { out: 1 },
+        playersUnranked: { "open-slot-games-unknown": 1 },
+      },
     });
     expect(body.addsLeft.theirs).toBeNull();
     expect(body.availableThisWeek.countedCategories).toContain(STAT.pts);
+    expect(body.availableThisWeek.players).toMatchObject([
+      { playerKey: playerKey(10), countedNights: [WED, THU, SUN], unusedNights: [], plan: null },
+    ]);
   });
 });
 
@@ -196,13 +232,13 @@ describe("open lineup slots", () => {
       {},
       {},
     ]);
-    const games = Object.fromEntries(
-      body.availableThisWeek.players.map((row) => [row.playerKey, row.openSlotGames])
+    const fits = Object.fromEntries(
+      body.availableThisWeek.players.map((row) => [
+        row.playerKey,
+        [...row.countedNights, ...row.unusedNights].sort(),
+      ])
     );
-    expect(games).toEqual({
-      [playerKey(10)]: { count: 2, dates: [THU, SUN] },
-      [playerKey(11)]: { count: 1, dates: [SUN] },
-    });
+    expect(fits).toEqual({ [playerKey(10)]: [THU, SUN], [playerKey(11)]: [SUN] });
   });
 
   it("says it can't tell when the schedule lacks one of the user's players", async () => {
@@ -211,7 +247,12 @@ describe("open lineup slots", () => {
     expect(body.openLineupSlots).toMatchObject({ status: "not-checked", days: null });
     expect(body.availableThisWeek).toMatchObject({
       players: [],
-      playersUnranked: { "open-slot-games-unknown": 1 },
+      order: { kind: "none", reason: "no-forecast" },
+    });
+    expect(body.categoryChances?.[STAT.pts]).toMatchObject({
+      status: "not-checked",
+      chance: null,
+      reason: "schedule-not-read",
     });
     expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10)]);
   });
@@ -230,13 +271,14 @@ describe("pickup rankings", () => {
     guard(11),
   ];
 
-  it("ranks streams by games that fit, and holds without looking at this week", async () => {
+  it("orders this week by category wins added, and the season without looking at this week", async () => {
     const body = await run({ ...LEAGUE_BASE, available });
     expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10), playerKey(11)]);
-    expect(keysOf(body.availableThisWeek)).toEqual([playerKey(11), playerKey(10)]);
-    expect(body.availableThisWeek.players[1]).toMatchObject({
-      openSlotGames: { count: 1, dates: [SUN] },
-    });
+    const wins = body.availableThisWeek.players.map(({ plan }) => plan?.winsAdded ?? NaN);
+    expect(wins).toHaveLength(2);
+    expect(wins[0]).toBeGreaterThanOrEqual(wins[1]);
+    const centre = body.availableThisWeek.players.find((row) => row.playerKey === playerKey(10));
+    expect(centre).toMatchObject({ countedNights: [SUN], plan: { startOn: SUN } });
   });
 
   it("shows a punted category on every row and leaves it out of the score", async () => {
@@ -245,7 +287,6 @@ describe("pickup rankings", () => {
       run({ ...LEAGUE_BASE, available }, [STAT.pts, STAT.reb]),
     ]);
     expect(punting.availableThisSeason.countedCategories).not.toContain(STAT.pts);
-    expect(punting.availableThisWeek.countedCategories).not.toContain(STAT.reb);
     for (const row of punting.availableThisSeason.players) {
       const statIds = STANDARD_CATEGORIES.map(({ statId }) => statId).sort();
       expect(Object.keys(row.averages).sort()).toEqual(statIds);
@@ -262,7 +303,7 @@ describe("pickup rankings", () => {
     expect(body.pool).toMatchObject({ playersRead: 1, freeAgents: 0, onWaivers: 1 });
     expect(body.availableThisWeek.players[0]).toMatchObject({
       owner: ownership,
-      openSlotGames: { count: 1, dates: [SUN] },
+      countedNights: [SUN],
     });
   });
 
@@ -273,7 +314,7 @@ describe("pickup rankings", () => {
     });
     expect(body.availableThisWeek).toMatchObject({
       players: [],
-      leftOut: { outForSeason: 0, tooFewGames: 2, out: 1 },
+      order: { kind: "none", reason: "no-usable-night" },
     });
     expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10)]);
     expect(body.availableThisSeason.leftOut).toEqual({ outForSeason: 0, tooFewGames: 2 });
@@ -297,6 +338,7 @@ describe("pickup rankings", () => {
 
   it("lists nobody when everyone available is out for the season", async () => {
     const body = await run({ ...LEAGUE_BASE, available: [guard(10, { injury: "OFS" })] });
+    expect(body.availableThisWeek.order).toMatchObject({ reason: "no-usable-night" });
     for (const ranking of [body.availableThisWeek, body.availableThisSeason]) {
       expect(ranking).toMatchObject({
         players: [],
@@ -320,7 +362,10 @@ describe("pickup rankings", () => {
         return body as Body;
       })
     );
+    expect(screen.availableThisWeek.order.kind).toBe("streaming");
+    expect(screen.availableThisWeek.players.length).toBeGreaterThan(0);
     expect(screen.availableThisWeek).toEqual(agent.availableThisWeek);
+    expect(screen.categoryChances).toEqual(agent.categoryChances);
     expect(screen.availableThisSeason).toEqual(agent.availableThisSeason);
   });
 
@@ -335,6 +380,91 @@ describe("pickup rankings", () => {
     expect(availableThisSeason.players.map(({ rank }) => rank)).toEqual([1, 1, 1]);
     expect(JSON.stringify(first.body)).toBe(JSON.stringify(second.body));
     expect(dataFingerprint(first.data)).toBe(dataFingerprint(second.data));
+  });
+});
+
+describe("this week's streaming order", () => {
+  /** A close week: both teams alike, and two guards to add. */
+  const alike = { pts: 20, reb: 8, ast: 4, stl: 1, blk: 1, tpm: 2, to: 2, ...SHOTS };
+  const close: TestLeague = {
+    ...LEAGUE_BASE,
+    mine: [{ id: 1, slot: "C", nbaTeam: "BOS", line: alike }],
+    theirs: [
+      { id: 3, slot: "C", nbaTeam: "BOS", line: alike },
+      { id: 4, slot: "BN", nbaTeam: "NYK", line: { ...alike, pts: 12 } },
+    ],
+    available: [
+      guard(10, { line: { ...alike, pts: 12 } }),
+      guard(11, { nbaTeam: "LAL", line: { ...alike, pts: 14, blk: 0 } }),
+    ],
+  };
+  const sumOf = (chances: Record<string, number | null>) =>
+    Object.values(chances).reduce<number>((sum, chance) => sum + (chance ?? 0), 0);
+
+  it("gives each player's nights, adds and chances, which add up to the wins shown", async () => {
+    const { availableThisWeek, categoryChances } = await run(close);
+    expect(availableThisWeek.order).toMatchObject({
+      kind: "streaming",
+      addsAllowed: 3,
+      limitedBy: ["weekly"],
+      hypothetical: false,
+    });
+    expect(availableThisWeek.players).toHaveLength(2);
+    const now = sumOf(
+      Object.fromEntries(
+        Object.entries(categoryChances ?? {}).map(([statId, { chance }]) => [statId, chance])
+      )
+    );
+    for (const { plan, countedNights } of availableThisWeek.players) {
+      expect(plan?.startOn).toBe(countedNights[0]);
+      expect(sumOf(plan?.chancesAfterOwnNights ?? {}) - now).toBeCloseTo(
+        plan?.ownWinsAdded ?? 0,
+        6
+      );
+      expect(sumOf(plan?.chancesAfterLaterAdds ?? {}) - now).toBeCloseTo(plan?.winsAdded ?? 0, 6);
+    }
+    const gains = availableThisWeek.order.winsByAdds ?? [];
+    expect(gains).toHaveLength(3);
+    expect(gains[2].winsAdded).toBeCloseTo(availableThisWeek.players[0].plan?.winsAdded ?? 0, 9);
+    // Later adds are counted, never named.
+    expect(JSON.stringify(availableThisWeek.players[0].plan)).not.toContain("466.p.");
+  });
+
+  it("shows what one add would do when none are left", async () => {
+    const { availableThisWeek } = await run({ ...close, addsUsed: 4 });
+    expect(availableThisWeek.order).toMatchObject({
+      kind: "streaming",
+      addsAllowed: 0,
+      hypothetical: true,
+      winsByAdds: [{ adds: 1 }],
+    });
+    expect(availableThisWeek.players[0].plan?.plannedAdds).toBe(1);
+  });
+
+  it("is held to the season's limit when that runs out first", async () => {
+    const { availableThisWeek, addsLeft } = await run({
+      ...close,
+      seasonAddLimit: { kind: "limited", cap: 11 },
+    });
+    expect(addsLeft.mine).toMatchObject({ thisSeason: { left: 1 } });
+    expect(availableThisWeek.order).toMatchObject({ addsAllowed: 1, limitedBy: ["season"] });
+  });
+
+  it.each([
+    [
+      "limit-unreadable",
+      { weeklyAddLimit: { kind: "unreadable", reason: "missing" } },
+      [] as string[],
+    ],
+    ["no-forecast", { live: ["BOS"] as string[], liveUnreadable: true }, []],
+    ["all-punted", {}, STANDARD_CATEGORIES.map(({ statId }) => statId)],
+    ["no-usable-night", { available: [] as TestPlayer[] }, []],
+  ] as const)("lists nobody and says why: %s", async (reason, more, punts) => {
+    const body = await run({ ...close, ...more }, [...punts]);
+    expect(body.availableThisWeek).toMatchObject({ order: { kind: "none", reason }, players: [] });
+    expect(body.availableThisSeason.players).toHaveLength(
+      "available" in more ? 0 : punts.length > 0 ? 0 : 2
+    );
   });
 });
 
@@ -397,7 +527,7 @@ describe("the pool read", () => {
     }));
     const body = await run({ ...LEAGUE_BASE, mine, categories, available });
     expect(body.availableThisWeek.players).toHaveLength(20);
-    expect(body.availableThisWeek.unscoredCategories).toEqual([STAT.mpg]);
+    expect(body.availableThisSeason.unscoredCategories).toEqual([STAT.mpg]);
     expect(JSON.stringify(rounded(body)).length).toBeLessThan(60_000);
   });
 });

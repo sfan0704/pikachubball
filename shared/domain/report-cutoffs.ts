@@ -5,7 +5,7 @@
  * rules or the data changed. The numbers were tested on this season's games
  * (FAN-219, and FAN-227 for a teammate out).
  */
-export const REPORT_RULES_VERSION = 9;
+export const REPORT_RULES_VERSION = 10;
 
 export const REPORT_CUTOFFS = {
   /** Blowout: a final margin of at least this many points. */
@@ -37,6 +37,4 @@ export const REPORT_CUTOFFS = {
    * so one big night can't top the list. FAN-219 didn't test it.
    */
   pickupMinGames: 4,
-  /** Category in play: a percentage stays open while the gap at pace is at most this. */
-  inPlayPercentageGap: 0.05,
 } as const;

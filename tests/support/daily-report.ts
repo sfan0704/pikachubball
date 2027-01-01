@@ -4,10 +4,13 @@ import {
   actionsReportSchema,
   playersReportSchema,
   type ActionsReport,
+  type AddBalanceView,
   type CategoryDiffView,
+  type Pickup,
   type PlayersReport,
   type ReadyReport,
   type ReportedPlayer,
+  type WeekOrder,
 } from "../../shared/api/daily-report";
 import type { LeagueCategory } from "../../shared/domain";
 import { STANDARD_CATEGORIES } from "./builders";
@@ -221,31 +224,118 @@ export function buildPlayersReport(overrides: Partial<PlayersReady> = {}): Playe
 const DAY_TO_DAY = { designation: "DTD", reason: "Ankle" };
 const WEEK_LEFT = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
 
-/** A ranking of `count` made-up free agents; the third is on waivers and the fourth is hurt. */
-export function buildRanking(
+/** `count` made-up free agents from this id; the third is on waivers and the fourth is hurt. */
+function buildPickups(
   count: number,
-  streaming: boolean,
+  { firstId, surname }: { firstId: number; surname: string },
+  categories: readonly LeagueCategory[]
+): Pickup[] {
+  return Array.from({ length: count }, (_, index) => ({
+    playerKey: `466.p.${firstId + index}`,
+    name: `${surname} Rivers ${index + 1}`,
+    nbaTeam: ["SAS", "ORL", "DAL", "CHI"][index % 4],
+    eligiblePositions: index % 2 === 0 ? ["SF"] : ["PG", "SG"],
+    injury: index === 3 ? DAY_TO_DAY : null,
+    averages: values(SEASON, categories),
+    owner:
+      index === 2
+        ? { kind: "waivers" as const, clearsOn: "2026-11-12" }
+        : { kind: "freeAgent" as const },
+  }));
+}
+
+/** The available players for the rest of the season. */
+export function buildSeasonRanking(
+  count: number,
+  categories: readonly LeagueCategory[] = STANDARD_CATEGORIES
+): ActionsReady["availableThisSeason"] {
+  return {
+    leftOut: { outForSeason: 6, tooFewGames: 41 },
+    playersUnranked: {},
+    players: buildPickups(count, { firstId: 20101, surname: "Rowan" }, categories),
+  };
+}
+
+/** Chances in the standard categories' order; another league reuses them by position. */
+const CHANCES = [0.41, 0.54, 0.35, 0.62, 0.994, 0.58, 0.92, 0.999, 0.47];
+
+/** Every category's chance before any add, by stat id. */
+function buildChances(
+  categories: readonly LeagueCategory[]
+): NonNullable<ActionsReady["categoryChances"]> {
+  return Object.fromEntries(
+    categories.map(({ statId }, at) => [
+      statId,
+      { chance: CHANCES[at % CHANCES.length], settled: false },
+    ])
+  );
+}
+
+/** A plan that closes this share of each category's gap to certain on the player's own nights, and as much again with a later add. */
+function buildPlan(share: number, plannedAdds: number, categories: readonly LeagueCategory[]) {
+  const after = (part: number) =>
+    Object.fromEntries(
+      Object.entries(buildChances(categories)).map(([statId, { chance }]) => [
+        statId,
+        (chance ?? 0) + (1 - (chance ?? 0)) * part,
+      ])
+    );
+  const gained = (chances: Record<string, number>) =>
+    Object.values(chances).reduce((sum, chance) => sum + chance, 0) -
+    Object.values(after(0)).reduce((sum, chance) => sum + chance, 0);
+  const [own, all] = [after(share), after(share * plannedAdds)];
+  return {
+    winsAdded: gained(all),
+    ownWinsAdded: gained(own),
+    plannedAdds,
+    chancesAfterOwnNights: own,
+    chancesAfterLaterAdds: all,
+  };
+}
+
+/** This week's list: one open spot, two adds left. The second player waits a night; every third leaves nothing to a later add. */
+export function buildWeekRanking(
+  count: number,
   categories: readonly LeagueCategory[] = STANDARD_CATEGORIES
 ): ActionsReady["availableThisWeek"] {
+  const players = buildPickups(count, { firstId: 20001, surname: "Quinn" }, categories);
   return {
-    leftOut: { outForSeason: 6, tooFewGames: 41, ...(streaming ? { out: 23 } : {}) },
-    playersUnranked: streaming ? { "no-open-slot-game": 58 } : {},
-    players: Array.from({ length: count }, (_, index) => ({
-      playerKey: `466.p.${streaming ? 20001 + index : 20101 + index}`,
-      name: `${streaming ? "Quinn" : "Rowan"} Rivers ${index + 1}`,
-      nbaTeam: ["SAS", "ORL", "DAL", "CHI"][index % 4],
-      eligiblePositions: index % 2 === 0 ? ["SF"] : ["PG", "SG"],
-      injury: index === 3 ? DAY_TO_DAY : null,
-      averages: values(SEASON, categories),
-      owner:
-        index === 2
-          ? { kind: "waivers" as const, clearsOn: "2026-11-12" }
-          : { kind: "freeAgent" as const },
-      ...(streaming
-        ? { openSlotGames: { dates: WEEK_LEFT.filter((_day, day) => (day + index) % 2 === 0) } }
-        : {}),
-    })),
+    leftOut: { outForSeason: 6, tooFewGames: 41, out: 23 },
+    playersUnranked: { "no-usable-night": 58 },
+    order: {
+      kind: "streaming",
+      addsAllowed: 2,
+      hypothetical: false,
+      winsByAdds: [
+        { adds: 1, winsAdded: 0.36, thisAddBrings: 0.36 },
+        { adds: 2, winsAdded: 0.44, thisAddBrings: 0.08 },
+      ],
+    },
+    players: players.map((player, index) => {
+      const fits = WEEK_LEFT.filter((_day, day) => (day + index) % 2 === 0);
+      const plannedAdds = index % 3 === 2 ? 1 : 2;
+      const counted =
+        index === 1 ? fits.slice(1) : fits.slice(0, plannedAdds === 1 ? undefined : -1);
+      return {
+        ...player,
+        countedNights: counted,
+        unusedNights: fits.filter((night) => !counted.includes(night)),
+        plan: buildPlan(0.06 / (1 + index / 10), plannedAdds, categories),
+      };
+    }),
   };
+}
+
+/** This week's list when there is no order, and why. */
+export function withoutOrder(
+  reason: Extract<WeekOrder, { kind: "none" }>["reason"]
+): ActionsReady["availableThisWeek"] {
+  return { ...buildWeekRanking(0), order: { kind: "none", reason } };
+}
+
+/** What is left of a limit. */
+export function limited(left: number): AddBalanceView {
+  return { kind: "limited", left };
 }
 
 /** One category's rows, which add up as the page prints them. */
@@ -312,16 +402,17 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
       gamesLive: { mine: 2, theirs: 1 },
     },
     outlook: buildOutlook(categories),
+    categoryChances: buildChances(categories),
     addsLeft: {
-      mine: { thisWeek: { value: { left: 2 } } },
-      theirs: { thisWeek: { value: { left: 4 } } },
+      mine: { thisWeek: limited(2), thisSeason: { kind: "unlimited" } },
+      theirs: { thisWeek: limited(4), thisSeason: { kind: "unlimited" } },
     },
     openLineupSlots: {
       days: WEEK_LEFT.map((date, index) => ({ date, open: [1, 4, 0, 3, 2][index] })),
     },
     pool: { playersRead: 312, complete: true },
-    availableThisWeek: buildRanking(20, true, categories),
-    availableThisSeason: buildRanking(20, false, categories),
+    availableThisWeek: buildWeekRanking(20, categories),
+    availableThisSeason: buildSeasonRanking(20, categories),
     ...overrides,
   });
   return report as ActionsReady;

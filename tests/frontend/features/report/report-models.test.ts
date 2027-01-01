@@ -33,7 +33,7 @@ import {
   buildActionsReport,
   buildFindings,
   buildPlayersReport,
-  buildRanking,
+  buildWeekRanking,
   buildReportedPlayer,
   TREND_UP,
 } from "../../../support/daily-report";
@@ -259,13 +259,15 @@ describe("the week", () => {
     expect(scoreText(["win", "loss", "win", "tie", "unavailable"])).toBe("2–1–1");
   });
 
-  it("marks the days that fit and the day waivers clear", () => {
-    const [free, , waivers] = buildRanking(3, true).players;
-    const days = ["2026-11-11", "2026-11-12"];
-    expect(playerDays(free, days).map(({ kind }) => kind)).toEqual(["fits", "none"]);
-    expect(playerDays(waivers, days).map(({ kind }) => kind)).toEqual(["fits", "clears"]);
-    expect(playerDaysText(waivers)).toBe("Fits an open slot Wed, Fri, Sun. Clears waivers Thu.");
-    expect(playerDaysText({ ...free, openSlotGames: undefined })).toBe("");
+  it("marks the nights that count, those that only fit and the day waivers clear", () => {
+    const [free, waits, waivers] = buildWeekRanking(3).players;
+    const days = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
+    const kinds = (player: typeof free) => playerDays(player, days).map(({ kind }) => kind);
+    expect(kinds(free)).toEqual(["counted", "none", "counted", "none", "fits"]);
+    expect(kinds(waits)).toEqual(["none", "fits", "none", "counted", "none"]);
+    expect(kinds(waivers)).toEqual(["counted", "clears", "counted", "none", "counted"]);
+    expect(playerDaysText(free)).toBe("Counts Wed, Fri. Fits, but not counted, Sun.");
+    expect(playerDaysText(waivers)).toBe("Counts Wed, Fri, Sun. Clears waivers Thu.");
   });
 });
 

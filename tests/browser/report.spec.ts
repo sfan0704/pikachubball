@@ -74,11 +74,14 @@ test("opens from the tabs, sorts the available players once punts are chosen, an
 
   await punt(page, "FG%", "TO");
   await expect(page.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
+  // One starter's stats can't be read in this league, so this week has no order and says so.
+  const pickups = card(page, "Available players");
+  await expect(pickups.getByText("No forecast.")).toBeVisible();
+  await pickups.getByRole("button", { name: "Rest of season" }).click();
   await expect(page.getByTestId("available-players").getByRole("row").first()).toBeVisible();
 
   await page.reload();
   await expect(page.getByTestId("punts-button")).toHaveText("Punting FG%, TO");
-  await expect(page.getByTestId("available-players")).toBeVisible();
 
   const otherDevice = await newPageAtTestTime(browser, { baseURL });
   await signIn(otherDevice, "a", "Matchup");
@@ -105,6 +108,35 @@ test("opens a player with what was checked, and returns to the page", async ({ p
   await expect(details).toHaveCount(0);
   await expect(name).toBeFocused();
 });
+
+for (const width of [390, 1280]) {
+  test(`opens what adds bring and a player's plan from the keyboard at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await useMadeUpReport(page);
+    await signIn(page, "a", "Matchup");
+    await openScreen(page, "Analytics");
+    await openWeekly(page);
+    await punt(page, "FG%", "TO");
+
+    const summary = page.getByTestId("adds-summary");
+    await expect(summary.getByRole("table")).toBeHidden();
+    await summary.locator("summary").press("Enter");
+    await expect(summary.getByRole("table")).toBeVisible();
+
+    const name = page.getByTestId("available-players").getByRole("button", { name: /Rivers 2$/ });
+    await name.press("Enter");
+    const details = page.getByRole("dialog", { name: "Quinn Rivers 2" });
+    await expect(details.getByText("Thu Wait")).toBeVisible();
+    await expect(details.getByTestId("pickup-chances")).toBeInViewport();
+    expect(await accessibilityViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    await expect(name).toBeFocused();
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+  });
+}
 
 test("is one column under the top bar on a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });

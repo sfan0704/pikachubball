@@ -1,14 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import type { WeekOrder } from "@shared/api/daily-report";
 import type { LeagueCategory } from "@shared/domain";
 import { Skeleton } from "@/components/ui/skeleton";
 import { weekdayOf } from "@/features/daily-stats/players-model";
 import { SegmentBar } from "@/features/daily-stats/PlayersFilters";
-import { UNAVAILABLE } from "@/features/league/categories";
-import { AvailablePlayersTable } from "./AvailablePlayersTable";
+import { AddsLeft, AddsSummary } from "./AddsSummary";
+import { SeasonPlayersTable, WeekPlayersTable } from "./AvailablePlayersTable";
 import { puntNames, PuntsPicker, type PuntsSave } from "./PuntsPicker";
 import { NoteLine, ReportCard, ReportHeading } from "./ReportCard";
-import { slotsUnknown, type WeekReport } from "./week-report";
+import { noOrderNote } from "./streaming-text";
+import type { WeekReport } from "./week-report";
 
 type Ranking = "week" | "season";
 
@@ -32,42 +34,34 @@ function OpenSlots({ days }: { days: NonNullable<WeekReport["openLineupSlots"]["
   );
 }
 
-/** "2 adds left (Team 8: 4)"; "—" when Yahoo or the league's rules don't say. */
-function AddsLeft({ report: { addsLeft, score } }: { report: WeekReport }) {
-  const { mine, theirs } = addsLeft;
-  return (
-    <p className="text-xs md:ml-auto" data-testid="adds-left">
-      <b className="font-bold">{mine.thisWeek.value?.left ?? UNAVAILABLE}</b> adds left
-      {theirs !== null && score.opponent !== null && (
-        <span className="text-muted-foreground">
-          {" "}
-          ({score.opponent.teamName}: {theirs.thisWeek.value?.left ?? UNAVAILABLE})
-        </span>
-      )}
-    </p>
-  );
-}
-
 interface RankedProps {
   report: WeekReport;
   punts: readonly string[];
   ranking: Ranking;
 }
 
-/** The players of one ranking, with a line on what couldn't be read. */
+/** Above this week's list: what adds bring, or that the order has no matchup to go by. */
+function OrderLine({ order }: { order: WeekOrder }) {
+  if (order.kind === "streaming") {
+    return <AddsSummary order={order} />;
+  }
+  return (
+    <NoteLine
+      note={{
+        tag: "No matchup this week",
+        text: "Players are sorted by what their games add, every category you don't punt counting the same.",
+      }}
+    />
+  );
+}
+
+/** The players of one ranking, or why there are none, with a line on what couldn't be read. */
 function RankedPlayers({ report, punts, ranking }: RankedProps) {
-  const { pool, openLineupSlots, categories } = report;
+  const { pool, categories, availableThisWeek, availableThisSeason } = report;
   const isWeek = ranking === "week";
-  const { players } = isWeek ? report.availableThisWeek : report.availableThisSeason;
-  if (isWeek && slotsUnknown(report)) {
-    return (
-      <NoteLine
-        note={{
-          tag: "Open slots not checked",
-          text: "The NBA schedule or a lineup slot is missing for this week, so this list is empty. Rest of season still works.",
-        }}
-      />
-    );
+  const note = isWeek ? noOrderNote(report) : null;
+  if (note !== null) {
+    return <NoteLine note={note} />;
   }
   return (
     <>
@@ -79,19 +73,18 @@ function RankedPlayers({ report, punts, ranking }: RankedProps) {
           }}
         />
       )}
-      {players.length === 0 ? (
-        <p className="text-xs leading-normal">
-          {isWeek
-            ? "No available player has a game that fits your open slots."
-            : "No available player can be rated."}
-        </p>
+      {isWeek ? (
+        <>
+          <OrderLine order={availableThisWeek.order} />
+          <WeekPlayersTable report={report} punts={punts} />
+        </>
+      ) : availableThisSeason.players.length === 0 ? (
+        <p className="text-xs leading-normal">No available player can be rated.</p>
       ) : (
-        <AvailablePlayersTable
-          key={ranking}
-          players={players}
+        <SeasonPlayersTable
+          players={availableThisSeason.players}
           categories={categories}
           punts={punts}
-          dates={isWeek ? (openLineupSlots.days ?? []).map(({ date }) => date) : null}
         />
       )}
     </>
@@ -109,6 +102,9 @@ function Controls({
   onChange: (ranking: Ranking) => void;
 }) {
   const { days } = report.openLineupSlots;
+  const { order } = report.availableThisWeek;
+  // The note in place of the list already says the adds couldn't be read.
+  const unread = ranking === "week" && order.kind === "none" && order.reason === "limit-unreadable";
   return (
     <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
       <SegmentBar
@@ -122,7 +118,7 @@ function Controls({
         className="md:w-[17.5rem]"
       />
       {ranking === "week" && days !== null && <OpenSlots days={days} />}
-      <AddsLeft report={report} />
+      {!unread && <AddsLeft report={report} />}
     </div>
   );
 }

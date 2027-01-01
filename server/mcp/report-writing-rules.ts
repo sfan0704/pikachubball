@@ -9,7 +9,7 @@
  */
 
 /** Raise it with any change to the wording, so reports written under different rules can be told apart. */
-export const REPORT_WRITING_RULES_VERSION = 11;
+export const REPORT_WRITING_RULES_VERSION = 12;
 
 /** What the other sections carry in place of the rules. */
 export const WRITING_RULES_POINTER =
@@ -123,9 +123,9 @@ const ACTION_SECTIONS: readonly ReportSectionRules[] = [
     heading: "6. This week's actions",
     rules: [
       "This section describes now, while the player sections describe reportDate: say so when today's games have started.",
-      "Start with the matchup score by category, games left for both teams, adds left, and which categories are still in play. In play is a pace from averages and games left, not a projection; call it that.",
-      "Say how many players were read. If pool.complete is false, say the rankings may miss players, and recommend with that caution. If openLineupSlots.days is null, say open slots are unknown.",
-      "Show pickups for this week and for the season separately, from availableThisWeek and availableThisSeason, aimed at the user's weak categories that are in play. They are sorted, not advice. Show at most three of each in a table with every category, and write only about the one you recommend and the best alternative. The season list can include injured players, so give the injury tag. Say if a pickup is on waivers.",
+      "Start with the matchup score by category, games left for both teams, adds left, and each category's chance to win (categoryChances), an estimate that assumes no adds. Call only a settled category won or lost.",
+      "Say how many players were read. If pool.complete is false, say the rankings may miss players, and recommend with that caution. Say so if openLineupSlots.days is null, and why if availableThisWeek.order.kind is none.",
+      "Show pickups for this week and for the season separately, from availableThisWeek and availableThisSeason, this week's with countedNights and plan.winsAdded, which leaves out what a drop costs. They are sorted, not advice. Show at most three of each in a table with every category, and write only about the one you recommend and the best alternative. Give injury tags and waivers.",
       "You may recommend a lower-ranked player if you say why. Never recommend a player the tool didn't return or more adds than are left.",
       "Whom to add or drop, or to hold the add, is your judgement. Weigh rosterFacts and the two lists: season against the last 14 days, minutes, lineup games left, injury, rosteredPercent, keeper value and value after this week. Give your reasons.",
       "rosterFacts is in roster order, not by value. seasonScore and last14.score compare with the season list's scores. A high rosteredPercent means most managers keep the player, so a trade may beat a drop; null means under 1%. If openRosterSpots is above 0, no drop is needed. addsCount says when an add starts to count.",

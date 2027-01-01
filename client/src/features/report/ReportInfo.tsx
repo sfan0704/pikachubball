@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { REPORT_CUTOFFS, type Shade } from "@shared/domain";
 import { InfoDialog } from "@/features/daily-stats/InfoDialog";
 import type { AnalyticsView } from "@/features/league/screens";
+import { DAY_CLASS } from "./DayChips";
 import { ShadeCell, type Tone } from "./ShadeCell";
 
 /** What a mark looks like beside what it means. */
@@ -124,7 +125,7 @@ const DIFF_ROWS = [
   ["Player perf", "Diff because players did better or worse than their 30-day average"],
   [
     "Games left",
-    "How much the diff should change over the rest of the week, without players who are out",
+    "How much the diff should change over the rest of the week, from season averages, without players who are out",
   ],
   ["Final diff", "Total diff plus games left"],
 ] as const;
@@ -144,9 +145,18 @@ const DIFF_CELLS: readonly CellMeaning[] = [
       [2, "bad", "−67"],
     ],
     bold: "Likely decided.",
-    text: "Unlikely to flip without adding players.",
+    text: "Luck alone rarely flips a gap this big.",
   },
 ];
+
+const WEEK_TERMS = [
+  ["Chance now", "Your chance to win the category as both teams stand. A tie counts as half"],
+  [
+    "Wins",
+    "Category wins one open spot adds over the week if this player is first and the best adds follow",
+  ],
+  ["Own", "The part that comes from this player's own games"],
+] as const;
 
 const DAY =
   "flex size-[15px] min-w-0! h-[15px]! items-center justify-center rounded text-[9px] font-bold";
@@ -157,14 +167,19 @@ function DayKeys() {
       <Key
         mark={
           <>
-            <span className={`${DAY} bg-foreground text-background`}>W</span>
-            <span className={`${DAY} bg-muted text-muted-foreground`}>T</span>
+            <span className={`${DAY} ${DAY_CLASS.counted}`}>W</span>
+            <span className={`${DAY} ${DAY_CLASS.none}`}>T</span>
           </>
         }
       >
-        <b className="font-semibold">Dark day:</b> a game that fits one of your open slots.
+        <b className="font-semibold">Dark day:</b> a game in one of your open slots that the wins
+        count.
       </Key>
-      <Key mark={<span className={`${DAY} bg-[#FDE68A] text-[#78350F]`}>T</span>}>
+      <Key mark={<span className={`${DAY} ${DAY_CLASS.fits}`}>S</span>}>
+        <b className="font-semibold">Outlined day:</b> fits too, but waiting or a later add brings
+        more.
+      </Key>
+      <Key mark={<span className={`${DAY} ${DAY_CLASS.clears}`}>T</span>}>
         <b className="font-semibold">Amber day:</b> on waivers, clears that day.
       </Key>
     </>
@@ -180,10 +195,13 @@ function WeeklyKeys() {
       </ul>
       <h3 className={SUBHEADING}>Available players</h3>
       <p className="text-muted-foreground">
-        This week is sorted by the categories still in play, times the games that fit your open
-        slots. Rest of season is sorted by season averages. Punted categories don&apos;t count. Both
-        show season averages and leave out players who are out for the season.
+        This week is sorted by the category wins one open spot could add. It uses your adds left
+        only while they help, and doesn&apos;t subtract what you lose by dropping someone. Rest of
+        season is sorted by season averages, every category counting the same. Punted categories
+        don&apos;t count. Both show season averages and leave out players who are out for the
+        season.
       </p>
+      <Terms items={WEEK_TERMS} />
       <ul className="space-y-2">
         <DayKeys />
       </ul>

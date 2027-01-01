@@ -6,9 +6,11 @@
  */
 import {
   addDays,
-  addUsage,
+  addBalances,
   reportLast14,
   totalsFromGames,
+  type AddBalances,
+  type LiveProgress,
   type LoggedGame,
   type PeriodTotals,
 } from "../../../shared/domain";
@@ -144,17 +146,21 @@ async function readWeek(
   };
 }
 
-/** The NBA teams with a game today in a state that `matches`. */
-function teamsToday(
-  { teams }: Awaited<ReturnType<typeof getSchedule>>,
-  today: string,
-  matches: (kind: string) => boolean
-): ReadonlySet<string> {
-  return new Set(
-    teams
-      .filter(({ games }) => games.some(({ date, state }) => date === today && matches(state.kind)))
-      .map(({ nbaTeam }) => nbaTeam)
-  );
+/** The NBA teams whose game today has begun, and how far along the ones still playing are. */
+function startedToday({ teams }: Awaited<ReturnType<typeof getSchedule>>, today: string) {
+  const begun = new Set<string>();
+  const live = new Map<string, LiveProgress>();
+  for (const { nbaTeam, games } of teams) {
+    for (const { state } of games.filter(({ date }) => date === today)) {
+      if (state.kind !== "scheduled") {
+        begun.add(nbaTeam);
+      }
+      if (state.kind === "live") {
+        live.set(nbaTeam, state.progress);
+      }
+    }
+  }
+  return { begun, live };
 }
 
 /** Everything the actions section reads, for the user's team and this week's opponent (when there is one). */
@@ -183,9 +189,7 @@ export async function readActions(
     rostered,
     available,
     schedules: schedules.byTeam,
-    /** The NBA teams whose game today has begun, and those still playing it. */
-    begun: teamsToday(schedule, today, (kind) => kind !== "scheduled"),
-    live: teamsToday(schedule, today, (kind) => kind === "live"),
+    ...startedToday(schedule, today),
     fetchedAt: [
       rules.fetchedAt,
       schedule.fetchedAt,
@@ -200,8 +204,8 @@ export async function readActions(
 /** Everything the actions section reads. */
 export type ActionsRead = Awaited<ReturnType<typeof readActions>>;
 
-/** A team's adds used and left; null when the league's rules don't list the team. */
-export function addsOf({ rules }: ActionsRead, teamKey: string) {
+/** A team's weekly and season adds left; a team the league's rules don't list has no count to go by. */
+export function addsOf({ rules, week }: ActionsRead, teamKey: string): AddBalances {
   const team = rules.teams.find((entry) => entry.teamKey === teamKey);
-  return team ? addUsage(team, rules) : null;
+  return addBalances(team ?? { addsThisWeek: null, addsThisSeason: null }, rules, week.week.week);
 }

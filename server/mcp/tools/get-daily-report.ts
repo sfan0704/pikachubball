@@ -60,11 +60,18 @@ export const getDailyReportTool = defineTool({
     "finding left out was a measured no, no injury means no tag, and trendTeammateOut and " +
     "roleTeammateOut (evidence, not proof) name a regular " +
     "at their position who was out; read tradedPlayers before naming one. If coverage.complete is false, say which teams weren't read. " +
-    "actions is as of now, not reportDate: score, categoriesInPlay (a pace), addsLeft, " +
+    "actions is as of now, not reportDate: score, categoryChances (each category's projected " +
+    "finals and chance to win, 0 to 1, a tie counting as half; it assumes no adds), addsLeft by week and season, " +
     "openLineupSlots by date, and pool, the free agents and waiver players read; if " +
-    "pool.complete is false, say the rankings may miss players. availableThisWeek sorts " +
-    "available players by this week only, with the games that fit an open slot " +
-    "(openSlotGames); availableThisSeason ignores this week. Neither lists players out for " +
+    "pool.complete is false, say the rankings may miss players. availableThisWeek lists " +
+    "available players by plan.winsAdded, the category wins one open roster spot is expected to " +
+    "add this week if that player is added first and the best adds follow; plan.ownWinsAdded is " +
+    "their own part. countedNights are the nights they fill from plan.startOn, unusedNights also " +
+    "fit but waiting or a later add brings more, and plan.plannedAdds may be below order.addsAllowed, " +
+    "a ceiling and never a target. order.winsByAdds says what each more add brings; " +
+    "hypothetical means no adds are left. Later adds aren't named, and the production lost by a " +
+    "drop isn't subtracted. order.kind none gives the reason nobody is listed; equal-weights is " +
+    "a week without an opponent. availableThisSeason ignores this week, every category counting the same. Neither lists players out for " +
     "the season (Yahoo's OFS tag). Both show every category and " +
     "leave punts out of the score only. rosterFacts lists the user's own players in roster " +
     "order with the same numbers, gamesLeft, and lineupGamesLeft, the games that fit a " +

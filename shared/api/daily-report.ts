@@ -139,12 +139,49 @@ const playersBodySchema = z.object({
 
 const matchupTeamSchema = z.object({ teamKey: z.string(), teamName: z.string() });
 
-const addsLeftSchema = z.object({
-  thisWeek: z.object({
-    /** `left` is null when the league's cap is unknown; the whole value when the adds are. */
-    value: z.object({ left: nullableNumber }).nullable(),
+/** A limit on adds: what is left of it, that there is none, or that it couldn't be read. */
+const addBalanceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("limited"), left: z.number() }),
+  z.object({ kind: z.literal("unlimited") }),
+  z.object({ kind: z.literal("unreadable"), reason: z.string() }),
+]);
+
+export type AddBalanceView = z.infer<typeof addBalanceSchema>;
+
+const addsLeftSchema = z.object({ thisWeek: addBalanceSchema, thisSeason: addBalanceSchema });
+
+export type AddsLeftView = z.infer<typeof addsLeftSchema>;
+
+/** Each category's chance to win by stat id, 0 to 1, a tie counting as half; null without a forecast. */
+const chancesSchema = z.record(z.string(), nullableNumber);
+
+/** Why there is no order for this week. */
+const noOrderReasonSchema = z.enum([
+  "no-forecast",
+  "limit-unreadable",
+  "all-punted",
+  "no-usable-night",
+  "settled",
+]);
+
+/** How the players available this week are sorted. */
+const weekOrderSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("streaming"),
+    /** A ceiling, not a target. */
+    addsAllowed: z.number(),
+    /** No adds are left, so the order shows what one would do. */
+    hypothetical: z.boolean(),
+    /** The most one spot can bring by number of adds, from 1. */
+    winsByAdds: z
+      .array(z.object({ adds: z.number(), winsAdded: z.number(), thisAddBrings: z.number() }))
+      .nonempty(),
   }),
-});
+  z.object({ kind: z.literal("equal-weights") }),
+  z.object({ kind: z.literal("none"), reason: noOrderReasonSchema }),
+]);
+
+export type WeekOrder = z.infer<typeof weekOrderSchema>;
 
 /** An available player in a ranking. */
 const pickupSchema = z.object({
@@ -159,11 +196,35 @@ const pickupSchema = z.object({
   ]),
   /** Season averages. */
   averages: valuesSchema,
-  /** The dates a game fills an open slot; this week's ranking only. */
-  openSlotGames: z.object({ dates: z.array(dateSchema) }).optional(),
 });
 
 export type Pickup = z.infer<typeof pickupSchema>;
+
+/** The nights a player's games fit an open slot: those that count, and those that wait or go to a later add. */
+const nightsSchema = z.object({
+  countedNights: z.array(dateSchema),
+  unusedNights: z.array(dateSchema),
+});
+
+/** What one open spot brings when it starts with this player. */
+const streamPlanSchema = z.object({
+  /** Category wins added by the whole plan, and by the player's own nights. */
+  winsAdded: z.number(),
+  ownWinsAdded: z.number(),
+  plannedAdds: z.number(),
+  chancesAfterOwnNights: chancesSchema,
+  chancesAfterLaterAdds: chancesSchema,
+});
+
+export type StreamPlanView = z.infer<typeof streamPlanSchema>;
+
+/** A player available this week; no plan in a week without an opponent. */
+const weekPickupSchema = pickupSchema.extend({
+  ...nightsSchema.shape,
+  plan: streamPlanSchema.nullable(),
+});
+
+export type WeekPickup = z.infer<typeof weekPickupSchema>;
 
 const rankingSchema = z.object({
   leftOut: z.object({
@@ -177,6 +238,21 @@ const rankingSchema = z.object({
 });
 
 export type PickupRankingView = z.infer<typeof rankingSchema>;
+
+const weekRankingSchema = rankingSchema.extend({
+  order: weekOrderSchema,
+  players: z.array(weekPickupSchema),
+});
+
+/** One category's chance as it stands, or why it has none. */
+const categoryChanceSchema = z.object({
+  chance: nullableNumber,
+  /** Nothing is left to play, so the result is certain. */
+  settled: z.boolean(),
+  reason: z.string().optional(),
+});
+
+export type CategoryChance = z.infer<typeof categoryChanceSchema>;
 
 const openDaySchema = z.object({ date: dateSchema, open: z.number() });
 
@@ -220,10 +296,12 @@ const actionsBodySchema = z.object({
     /** Each team's games in progress, already in its totals; null when unknown or without an opponent. */
     gamesLive: z.object({ mine: z.number().nullable(), theirs: z.number().nullable() }),
   }),
+  /** By category stat id; null in a week without an opponent. */
+  categoryChances: z.record(z.string(), categoryChanceSchema).nullable(),
   addsLeft: z.object({ mine: addsLeftSchema, theirs: addsLeftSchema.nullable() }),
   openLineupSlots: z.object({ days: z.array(openDaySchema).nullable() }),
   pool: z.object({ playersRead: z.number(), complete: z.boolean() }),
-  availableThisWeek: rankingSchema,
+  availableThisWeek: weekRankingSchema,
   availableThisSeason: rankingSchema,
 });
 
