@@ -11,7 +11,7 @@ import type { LeagueRules } from "./league-rules";
 import { mayPlay } from "./open-slots";
 import { roundOff } from "./pickup-ranking";
 import { addTotals } from "./projected-totals";
-import { nightsFor, nightsForAdds, openNights, type OpenNight } from "./stream-nights";
+import { nightsFor, nightsForAdds, type OpenNight } from "./stream-nights";
 import type { Run } from "./stream-runs";
 import {
   beats,
@@ -21,7 +21,7 @@ import {
   type SearchResult,
 } from "./stream-search";
 import { addedTotals, forecastWith, winsAdded } from "./win-additions";
-import { forecastWeek, type WeekForecast, type WeekSnapshot } from "./win-forecast";
+import type { WeekForecast } from "./win-forecast";
 
 /** A player nobody has rostered. */
 export interface StreamCandidate {
@@ -39,8 +39,10 @@ export interface StreamCandidate {
 
 /** What the order is worked out from, all read at one moment. */
 export interface StreamingInput {
-  /** Its first date is today. */
-  readonly snapshot: WeekSnapshot;
+  /** Every category before any add. */
+  readonly forecast: WeekForecast;
+  /** The user's open nights from the same read, today first; null when they can't be told. */
+  readonly nights: readonly OpenNight[] | null;
   readonly candidates: readonly StreamCandidate[];
   readonly balances: AddBalances;
   readonly rules: Pick<LeagueRules, "addsCountSameDay" | "waivers">;
@@ -234,13 +236,11 @@ function split(
  * someone isn't in it.
  */
 export function planStreaming(input: StreamingInput): StreamingOrder {
-  const { snapshot, candidates, balances, rules } = input;
-  const forecast = forecastWeek(snapshot);
+  const { forecast, nights, candidates, balances, rules } = input;
   const none = withoutChances(forecast);
   if (none !== null) {
     return none;
   }
-  const nights = openNights(snapshot);
   if (nights === null) {
     throw new Error("A week with a forecast has a lineup the app knows");
   }

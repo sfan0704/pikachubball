@@ -6,7 +6,7 @@ import type {
   PickupRanking,
   RankedPlayer,
   ScoringPool,
-  WeekSnapshot,
+  WeekForecast,
 } from "../../../shared/domain";
 import { workedOutFact, type FactStatus } from "../report-section";
 import type { OwnWeek } from "./report-actions-lineup";
@@ -24,8 +24,8 @@ export interface PickupInputs {
   readonly own: OwnWeek;
   /** Each date from today with the slots left open; null when that can't be told. */
   readonly nights: readonly OpenNight[] | null;
-  /** Both teams this week; null in a week without an opponent. */
-  readonly snapshot: WeekSnapshot | null;
+  /** Where each category is heading; null in a week without an opponent. */
+  readonly forecast: WeekForecast | null;
   /** The user's adds left. */
   readonly balances: AddBalances;
   readonly scales: Scales;

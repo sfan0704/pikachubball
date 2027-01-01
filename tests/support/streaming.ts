@@ -1,4 +1,11 @@
-import type { AddBalances, StreamCandidate, StreamingInput } from "../../shared/domain";
+import {
+  forecastWeek,
+  openNights,
+  type AddBalances,
+  type StreamCandidate,
+  type StreamingInput,
+  type WeekSnapshot,
+} from "../../shared/domain";
 import { AVERAGES, buildSnapshot, seasonOf } from "./week-forecast";
 import { STAT } from "./builders";
 
@@ -32,10 +39,17 @@ export function addsLeftThisWeek(left: number): AddBalances {
   };
 }
 
+/** What a test changes: the week both teams are in, or any other input. */
+export type StreamingOverrides = Partial<StreamingInput> & { readonly snapshot?: WeekSnapshot };
+
 /** The made-up close week with nobody to add, in a league where adds count the same day. */
-export function buildStreaming(overrides: Partial<StreamingInput> = {}): StreamingInput {
+export function buildStreaming({
+  snapshot = buildSnapshot({ punts: PUNTS }),
+  ...overrides
+}: StreamingOverrides = {}): StreamingInput {
   return {
-    snapshot: buildSnapshot({ punts: PUNTS }),
+    forecast: forecastWeek(snapshot),
+    nights: openNights(snapshot),
     candidates: [],
     balances: addsLeftThisWeek(3),
     rules: { addsCountSameDay: true, waivers: { type: null, days: 1, usesFaab: null } },

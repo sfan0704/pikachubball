@@ -3,7 +3,6 @@ import {
   lineOf,
   planStreaming,
   type StreamCandidate,
-  type StreamingInput,
   type StreamingOrder,
   type WeekForecast,
 } from "../../../shared/domain";
@@ -15,6 +14,7 @@ import {
   candidate,
   PUNTS,
   shareOf,
+  type StreamingOverrides,
 } from "../../support/streaming";
 import {
   buildSnapshot,
@@ -39,7 +39,7 @@ const FIVE: readonly StreamCandidate[] = [
   candidate({ playerKey: "466.p.5", season: shareOf("guard", 0.4), dates: [THIRD, FOURTH] }),
 ];
 
-function ordered(overrides: Partial<StreamingInput>): Extract<StreamingOrder, { kind: "ordered" }> {
+function ordered(overrides: StreamingOverrides): Extract<StreamingOrder, { kind: "ordered" }> {
   const order = planStreaming(buildStreaming(overrides));
   if (order.kind !== "ordered") {
     throw new Error(`No order: ${order.reason}`);
@@ -222,7 +222,7 @@ describe("planStreaming", () => {
 });
 
 describe("planStreaming without an order", () => {
-  const none = (overrides: Partial<StreamingInput>) =>
+  const none = (overrides: StreamingOverrides) =>
     planStreaming(buildStreaming({ candidates: FIVE, ...overrides }));
 
   it("says every category is punted", () => {
