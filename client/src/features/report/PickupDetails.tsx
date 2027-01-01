@@ -4,7 +4,7 @@ import { DetailsDescription, DetailsTitle } from "@/features/daily-stats/Details
 import { weekdayOf } from "@/features/daily-stats/players-model";
 import { categoryLabel } from "@/features/league/categories";
 import { monthDayText } from "./report-day-text";
-import { chanceText, usesText, winsText, type AddsLeft } from "./streaming-text";
+import { chanceAfterText, chanceText, usesText, winsText, type AddsLeft } from "./streaming-text";
 
 /** More nights than this don't fit a column heading. */
 const MOST_NAMED = 3;
@@ -75,15 +75,15 @@ function ChancesTable({
       <tbody>
         {categories.map((category) => {
           const { statId } = category;
-          const { chance, settled } = chances[statId];
+          const now = chances[statId];
           const after = (of: Readonly<Record<string, number | null>>) =>
-            chanceText(of[statId] ?? null, settled);
+            chanceAfterText(now, of[statId] ?? null);
           return (
             <tr key={statId} className="border-t text-right">
               <th scope="row" className="py-1.5 text-left font-medium">
                 {categoryLabel(category)}
               </th>
-              <td className="py-1.5">{chanceText(chance, settled)}</td>
+              <td className="py-1.5">{chanceText(now.chance, now.settled)}</td>
               <td className="py-1.5">{after(plan.chancesAfterOwnNights)}</td>
               {hasLater && (
                 <td className="py-1.5 font-semibold">{after(plan.chancesAfterLaterAdds)}</td>

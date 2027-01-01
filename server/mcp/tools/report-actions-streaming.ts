@@ -162,11 +162,11 @@ function equalWeightsOut({ read, punts, nights, scales }: PickupInputs, pool: Po
 
 /** `availableThisWeek`: who is listed, in which order, or why there is none. */
 export function thisWeekOut(inputs: PickupInputs, pool: Pool) {
-  const { read, snapshot, balances } = inputs;
-  if (snapshot === null) {
+  const { read, forecast, nights, balances } = inputs;
+  if (forecast === null) {
     return equalWeightsOut(inputs, pool);
   }
   const candidates = pool.candidates.map((candidate) => streamCandidate(read, candidate));
-  const order = planStreaming({ snapshot, candidates, balances, rules: read.rules });
+  const order = planStreaming({ forecast, nights, candidates, balances, rules: read.rules });
   return order.kind === "ordered" ? orderedOut(order, pool) : withoutOrder(order, pool);
 }

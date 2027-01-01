@@ -131,12 +131,11 @@ export const actionsSection: ReportSection = async (request, context) => {
   const scales = scalesOf(read, categories);
   const own = ownWeek(read, scales.season);
   const nights = openNights(own);
-  const snapshot = teams.theirs
-    ? { ...own, theirs: teamSnapshot(read, 1, categories), punts }
+  const forecast = teams.theirs
+    ? forecastWeek({ ...own, theirs: teamSnapshot(read, 1, categories), punts })
     : null;
-  const forecast = snapshot === null ? null : forecastWeek(snapshot);
   const balances = addsOf(read, teamKey);
-  const inputs = { read, categories, punts, scales, own, nights, snapshot, balances };
+  const inputs = { read, categories, punts, scales, own, nights, forecast, balances };
   return {
     fetchedAt: read.fetchedAt,
     data: dataOf(read, teams),

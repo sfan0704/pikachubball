@@ -192,7 +192,7 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | No available player can change a chance | No order (`settled`) |
 | No opponent this week | No chances, plan or add limits. The report lists players by their mean one-game value over the unpunted categories, equally weighted, times the nights that fit an open slot |
 
-**On screen** the intended labels for unsettled chances that round to the extremes are `<1%` and `>99%`. At exactly 99.5%, `chanceText` currently rounds up to `100%` because the upper check is strict. This display edge case does not change the underlying chance or the order. The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
+**On screen** a chance reads 0% or 100% only when the category is settled. Any other chance from 99.5% up reads `>99%`, and below 0.5% reads `<1%`. A chance an added player moves is never settled, because they still have games to play. The labels do not change the underlying chance or the order. The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
 
 ## Why weight = closeness × impact
 
@@ -577,6 +577,7 @@ The season price of the next add, its shadow price, is
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) |
 | Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) |
 | Screen and agent report | FAN-252 | [`report-actions-streaming.ts`](../../server/mcp/tools/report-actions-streaming.ts), [`AddsSummary.tsx`](../../client/src/features/report/AddsSummary.tsx), [`PickupDetails.tsx`](../../client/src/features/report/PickupDetails.tsx), [`streaming-text.ts`](../../client/src/features/report/streaming-text.ts), [report tests](../../tests/backend/unit/mcp/report-actions.test.ts), [wording tests](../../tests/frontend/features/report/streaming-text.test.ts) |
+| One league from Yahoo's data to the screen and the agent | FAN-253 | [trace test](../../tests/frontend/features/report/available-players-trace.test.tsx): who is listed, chances worked out again from this page's formulas, the order, the player details and the agent report |
 
 The report tests check that the changes in category chances sum to the displayed gain for both the opening run and the whole plan.
 

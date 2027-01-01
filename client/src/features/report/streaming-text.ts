@@ -43,13 +43,18 @@ export function chanceText(chance: number | null, settled: boolean): string {
   if (chance === null) {
     return UNAVAILABLE;
   }
-  if (!settled && chance > 0.995) {
+  if (!settled && chance >= 0.995) {
     return ">99%";
   }
   if (!settled && chance < 0.005) {
     return "<1%";
   }
   return `${Math.round(chance * 100)}%`;
+}
+
+/** A category's chance once a player is added. They still have games to play, so a chance they move is never certain. */
+export function chanceAfterText(now: CategoryChance, after: number | null): string {
+  return chanceText(after, now.settled && after === now.chance);
 }
 
 /** What is left under a team's limits, by the one that runs out first. */

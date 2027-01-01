@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AddBalanceView } from "../../../../shared/api/daily-report";
 import {
   addSteps,
+  chanceAfterText,
   chanceText,
   noOrderNote,
   shortWinsText,
@@ -60,13 +61,15 @@ describe("wins and chances in words", () => {
     expect([0.44, -0.02, 0, 1.05].map(shortWinsText)).toEqual(["+.44", "−.02", ".00", "+1.05"]);
   });
 
+  it("calls a settled chance certain only while an added player leaves it alone", () => {
+    const lost = { chance: 0, settled: true } as const;
+    expect([0, 1, null].map((after) => chanceAfterText(lost, after))).toEqual(["0%", ">99%", "—"]);
+  });
+
   it("never calls a chance certain unless the category is settled", () => {
-    expect([0.544, 0.9951, 0.0049, null].map((chance) => chanceText(chance, false))).toEqual([
-      "54%",
-      ">99%",
-      "<1%",
-      "—",
-    ]);
+    expect(
+      [0.544, 0.9949, 0.995, 0.9951, 0.005, 0.0049, null].map((chance) => chanceText(chance, false))
+    ).toEqual(["54%", "99%", ">99%", ">99%", "1%", "<1%", "—"]);
     expect([1, 0.5, 0].map((chance) => chanceText(chance, true))).toEqual(["100%", "50%", "0%"]);
   });
 });
