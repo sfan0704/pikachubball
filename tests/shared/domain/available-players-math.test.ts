@@ -4,7 +4,7 @@ import { expectedGames } from "../../../shared/domain/week-projection";
 import { countBefore, runTable } from "../../../shared/domain/stream-runs";
 import { finalVariance, forecastOf } from "../../../shared/domain/win-forecast";
 import { CATEGORY, STAT } from "../../support/builders";
-import { seasonOf, totalsOf } from "../../support/week-forecast";
+import { POOL, seasonOf, totalsOf } from "../../support/week-forecast";
 
 /** The made-up category table in docs/reference/available-players-math.md: gap, swing and spread. */
 const TABLE = [
@@ -55,10 +55,30 @@ describe("the worked examples in docs/reference/available-players-math.md", () =
     expect(category.kind === "forecast" && category.weight).toBeCloseTo(weight, 4);
   });
 
+  it("recomputes the free-throw gap from 86 makes on 110 attempts at fixed swing", () => {
+    const mine = totalsOf({ ftm: 80, fta: 100 });
+    const rules = { pool: { ...POOL, categories: [CATEGORY.ftPct] }, punts: new Set<string>() };
+    const before = forecastOf(rules, CATEGORY.ftPct, mine, { theirs: 0.78, swing: 0.03 });
+    const start = { ...rules, mine, categories: { [STAT.ftPct]: before }, withoutAverage: [] };
+    const added = totalsOf({ ftm: 6, fta: 10 });
+    const after = forecastWith(start, added).categories[STAT.ftPct];
+    expect(after).toMatchObject({ kind: "forecast", mine: 86 / 110, swing: 0.03 });
+    expect(after.kind === "forecast" && after.gap).toBeCloseTo(0.00181818, 8);
+    expect(winsAdded(start, added)).toBeLessThan(0);
+    expect(winsAdded(start, totalsOf({}))).toBe(0);
+  });
+
   it("adds the player's own nights and the later adds up to the total", () => {
     const own = totalsOf({ ast: 6, tpm: 1, stl: 1 });
     const later = totalsOf({ ast: 1, tpm: 4, stl: 1 });
     const whole = totalsOf({ ast: 7, tpm: 5, stl: 2 });
+    const afterOwn = forecastWith(week, own).categories[STAT.ast];
+    const afterAll = forecastWith(week, whole).categories[STAT.ast];
+    expect(afterAll.kind === "forecast" && afterAll.chance).toBeCloseTo(0.748, 3);
+    const before = week.categories[STAT.ast];
+    expect(
+      afterOwn.kind === "forecast" && before.kind === "forecast" && afterOwn.chance - before.chance
+    ).toBeCloseTo(0.146, 3);
     expect(winsAdded(week, own)).toBeCloseTo(0.203, 3);
     expect(winsAdded(forecastWith(week, own), later)).toBeCloseTo(0.194, 3);
     expect(winsAdded(week, whole)).toBeCloseTo(0.397, 3);

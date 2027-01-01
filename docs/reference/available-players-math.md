@@ -2,7 +2,7 @@
 
 How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
 
-**State on 2027-01-01:** the design is settled. The forecast and add limit code is merged and no list uses it yet; the rest is being built. [Where the code is](#where-the-code-is) says which parts have been checked against it. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
+**State on 2027-01-01:** the list cleanup (FAN-248), add limits (FAN-249), forecast (FAN-250) and planner (FAN-251) are merged. FAN-252 still needs to connect the last three to the screen and agent report. [Where the code is](#where-the-code-is) says which parts have been checked against this page. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
 
 Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
 
@@ -19,6 +19,8 @@ S = \sum_{c \,\in\, \text{unpunted}} \left[ \Phi\!\left(\frac{g_c + \Delta g_c}{
 **Rest of season:** who is the best player to keep? It is the mean of a player's standard-deviation scores over the unpunted categories, all weighted **equally** (`playerScore` in [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts)). It uses nothing about this week's games or opponent. Equal weights are the owner's decision: a player you keep should help across the board.
 
 Both lists give facts. They never name someone to drop or a later player to add.
+
+**Who is listed.** Players Yahoo marks out for the season (`OFS`) are in neither list. Today both lists also need 4 games played this season, and This week leaves out players tagged out for now, who stay in Rest of season. Each list counts whom it left out, once, by reason. Both show season averages. The planner has its own checks: it leaves a player out, with the reason, when they are out, have no night that fits, have no games played, or when their schedule, average or a counted stat wasn't read.
 
 ## Terms, units and signs
 
@@ -121,7 +123,7 @@ The final gap is a sum of many small, separate pieces, so it is treated as norma
 p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 ```
 
-`Φ` already includes the half credit, so **don't add it again**. A tie in whole numbers sits between −½ and +½. Averaging the chance of finishing above it, `Φ((g − ½)/s)`, with the chance of reaching it, `Φ((g + ½)/s)`, gives `Φ(g/s)` almost exactly.
+`Φ` already includes the half credit, so **don't add it again**. A tie in whole numbers sits between −½ and +½. Averaging the chance of finishing above it, `Φ((g − ½)/s)`, with the chance of reaching it, `Φ((g + ½)/s)`, is approximated by `Φ(g/s)`. The approximation is less reliable when a single event is large relative to the swing. For example, at a gap and swing of 0.5 each, the two-boundary average is about 0.739, while the implemented continuous estimate is about 0.841.
 
 | Case | Result |
 | --- | --- |
@@ -129,8 +131,9 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | No projected attempts on a side | The percentage is unavailable, and left out before and after the plan. Never 0 |
 | A number wasn't read | The category is unavailable, with the reason |
 | Punted | Weight 0, and not in `S` |
-| Every category punted, or none close | No order, with the reason |
-| No opponent this week | Equal weights, and no chances to show |
+| All categories punted, or none of the unpunted categories has a forecast | No order (`all-punted` or `no-forecast`) |
+| No available player can change a chance | No order (`settled`) |
+| No opponent this week | Equal weights, and no chances to show. Decided, and to be built with the screen (FAN-252); the planner needs an opponent |
 
 ## Why weight = closeness × impact
 
@@ -177,9 +180,9 @@ The swing stays at its starting value while plans are scored. Every player is th
 K = \min(\text{adds left this week},\ \text{adds left this season},\ \text{nights with an open slot})
 ```
 
-- Each limit is **limited** to a number, **unlimited**, or **unreadable**. What's left is `max(0, limit − used)`. Unlimited terms are skipped, so with neither limit the open nights decide.
+- Each league limit is **limited** to a number or **unlimited**. **Unreadable** describes a failure to obtain it. What's left is `max(0, limit − used)`. Unlimited terms are skipped, so with neither limit the open nights decide.
 - **Nights** are the open nights at least one available player would fill. An open slot nobody can take can't use an add.
-- **Zero isn't unlimited.** With 0 left the list says so, and the order shows what one add would do.
+- **Zero isn't unlimited.** With none left and an eligible night, the planner keeps the actual allowance at zero and evaluates a one-add preview marked `hypothetical`. Without an eligible night it returns `no-usable-night` instead.
 - **Unreadable is an error, never a guess.** This week then shows no order and says why. Rest of season still works. One unreadable limit is enough, whatever the other says. A limit is also unreadable when the team's count of adds used is missing, or Yahoo gave it for another scoring week.
 - **Season:** Yahoo leaves the number out when there is no limit. That was so in 15 of 16 leagues checked, and teams there made up to 108 adds. In the one league with a limit, three teams stopped exactly at it.
 - **Week:** every league checked had a number, 4 or 5. Until a real league with no weekly limit has been recorded, a missing weekly number is unreadable.
@@ -223,11 +226,17 @@ For every number of adds `k` from 1 to `K`:
 3. For the 12 players with the best scores so far, plan again. After each run, recompute the gaps and the weights with the production added so far, then choose the next run. Score these plans and their shorter versions too.
 4. Keep each player's best plan over every `k` so far.
 
+The recurrence proposes runs. If a fixed-weight plan brings back a dropped player too early, `withFixedWeights` preserves the legal prefix and recomputes the suffix with the return blocked until clearance. For budgets above one, `withNewWeights` keeps the first run and updates the continuation after each run. The shortlist uses the best gain so far, then numeric player ID. The final ranking also considers the number of adds.
+
+When a weighted game value is unavailable, the search falls back to equal weights over known, unpunted categories, then zero if that score is unavailable too. Direct rescoring still decides the gain. `planStreaming` returns `settled` when every candidate's best rounded gain is zero. This is a test on gains, not a cutoff on the current win probability.
+
 Step 3 matters because the first player can settle a category. If they nearly win assists, later adds shouldn't chase assists. Twelve is a limit on work, and [the planner test](#does-the-planner-find-the-best-plan) measures what it costs.
 
 ### More adds never lower a value
 
 Every plan scored for a cap of `K` is also scored for `K + 1`, and the best is kept, so a player's value can't fall. The same holds for the best value in the list. This is why the cap is a ceiling: if using exactly 1, 2 or 3 adds scored 0.10, 0.30 and 0.28, a cap of 3 would still use 2.
+
+A row assumes that particular player is added first. The budget summary also considers an empty plan worth zero. If all additions hurt, a row can be negative while the best use of the budget is zero adds. `gainsByAdds` subtracts the previous budget’s best gain (zero for the first step). Its `plannedAdds` counts the winning plan’s runs, not the size of the budget.
 
 ### Equal values
 
@@ -255,7 +264,7 @@ The three categories above, with a player whose own nights add 6 assists, 1 thre
 
 | | Now | After their own nights | With later adds | Own | Later | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| AST | 57.9% | 72.6% | 74.7% | +0.147 | +0.022 | +0.168 |
+| AST | 57.9% | 72.6% | 74.8% | +0.146 | +0.022 | +0.168 |
 | 3PM | 34.5% | 38.2% | 54.0% | +0.038 | +0.158 | +0.195 |
 | STL | 93.3% | 95.2% | 96.7% | +0.019 | +0.014 | +0.033 |
 | **Sum** | | | | **+0.203** | **+0.194** | **+0.397** |
@@ -424,7 +433,13 @@ Add `--no-punts`, `--weeks 2,3` or `--adds 1,2` to change the run. Rerun on 2027
 
 **What it can't show.** The replay starts from finished projections, so it checks the swing, the chances and the planner, not the app's projections. It also ignores positions. The app's numbers therefore won't match it exactly. Explain a difference; don't change expected values to remove it.
 
-**Without access,** use made-up fixtures. The examples on this page are enough to check each step: the variance example, the three-category chances and weights, 86 of 110, the flat step and the own, later and total table. Small made-up cases can also be compared with trying every plan. To rebuild the full test for another league, you need, for each past morning, both teams' score so far, each rostered player's average, games played and games left, each available player's averages and schedule, the open nights, and afterwards the box scores.
+**Without private inputs**, run the synthetic examples and domain checks from the repository root after normal setup:
+
+```sh
+npx --no-install vitest run tests/shared/domain/{available-players-math,add-allowance,game-luck,week-projection,win-forecast,win-additions,stream-nights,stream-search,streaming-order}.test.ts
+```
+
+Use the repository’s Bash or Zsh environment for brace expansion. The examples on this page are enough to check each step: the variance example, the three-category chances and weights, 86 of 110, the flat step and the own, later and total table. Small made-up cases can also be compared with trying every plan. To rebuild the full test for another league, you need, for each past morning, both teams' score so far, each rostered player's average, games played and games left, each available player's averages and schedule, the open nights, and afterwards the box scores.
 
 ## Decided against, or later
 
@@ -463,15 +478,15 @@ The season price of the next add, its shadow price, is
 | Part | Issue | Code and tests | Checked against this page |
 | --- | --- | --- | --- |
 | Rest of season score, spreads, strength from an empty slot | FAN-225 | [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts), [its tests](../../tests/shared/domain/pickup-ranking.test.ts) | Yes |
-| Hidden season-ending injuries, season averages | FAN-248 | Not merged | No |
+| Who is listed, season averages shown | FAN-248 | [`report-actions-pickups.ts`](../../server/mcp/tools/report-actions-pickups.ts), [`AvailablePlayersTable.tsx`](../../client/src/features/report/AvailablePlayersTable.tsx), [list tests](../../tests/backend/unit/mcp/report-actions.test.ts), [screen tests](../../tests/frontend/features/report/report-screen.test.tsx) | Yes |
 | Add limits | FAN-249 | [`add-allowance.ts`](../../shared/domain/add-allowance.ts), [reading them from Yahoo](../../server/fantasy/league-rules.ts), [allowance tests](../../tests/shared/domain/add-allowance.test.ts), [reading tests](../../tests/backend/unit/fantasy/league-rules.test.ts) | Yes |
 | Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) | Yes |
 | Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
 | Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) | Yes |
-| Screen and agent report | FAN-252 | Not started | No |
+| Screen and agent report | FAN-252 | Being built | No |
 
-The variance, three-category, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
+The variance, three-category, free-throw, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
 
 FAN-251 compared its search with the replay's planner on 256 past mornings with 1 to 10 adds, 35,824 players' plans in all. With dropped players free to return at once, as in the replay, every value agreed within 1e-6. It was also compared with trying every legal plan for 8 to 12 players on real mornings with a one-day waiver:
 
@@ -480,6 +495,8 @@ FAN-251 compared its search with the replay's planner on 256 past mornings with 
 | 2 | 68 | 100% | 0.0002, 0.017 |
 | 3 | 46 | 96% | 0.0006, 0.025 |
 | 4 | 25 | 100% | 0.0009, 0.025 |
+
+A smaller rerun for FAN-254 (56 mornings, 1 to 6 adds) agreed: the same values as the replay, the same first player as the exact search on all 43 mornings compared, and a worst loss of 0.009.
 
 The app's code took about 40 ms with 4 adds and 160 players, and about half a second with 14 adds, two weeks and 170 made-up players.
 
