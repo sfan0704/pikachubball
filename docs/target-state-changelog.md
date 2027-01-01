@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2027-01-01 · Consolidated the available-player ranking rules and replay evidence in the [math reference](reference/available-players-math.md). The target state describes the shared interface. Behavior is unchanged. · FAN-254
 - 2027-01-01 · This week's available players, on the Analytics screen and in `get_daily_report`, are in the streaming order: category wins from one open spot, each player's nights and chances, what each add brings, and why when there is no order; the weekly outlook's final difference comes from the same forecast, and the category-in-play pace is gone; report rules version 10, writing rules version 12 · FAN-252
 - 2027-01-01 · The available players lists leave out players who are out for the season, on the Analytics screen and in `get_daily_report`, and the screen shows season averages without shading instead of the last 30 days; the order is unchanged; report rules version 9 · FAN-248
 - 2027-01-01 · Streaming order: what one open roster spot adds when each available player is added first, planned over every number of adds the limits allow; a dropped player comes back only after the league's waiver days; nothing shows it yet · FAN-251

@@ -1,24 +1,22 @@
 # Available players: the math and the evidence
 
-How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
-
-**State on 2027-01-01:** the design is settled and both lists use it, on the Analytics screen and in `get_daily_report`. Every part of the code has been [checked against this page](#where-the-code-is). A week without an opponent has no chances to win, so its list goes by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
-
-Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
+Analytics and `get_daily_report` share the same [ranking rules](../target-state.md#fantasy-rules) and [implementation](#where-the-code-is). The examples use made-up players. The historical tests use one private league.
 
 ## What each list answers
 
-**This week:** how many more categories would I expect to win in this matchup if this player is the next one I add to my one open roster spot, and the spot is then used as well as my add limits allow?
+**This week** estimates how many more categories the team would win by using one open spot through the end of the matchup. For each candidate, the planner compares leaving the spot empty with the best plan it found starting with that player. Both forecasts use the same snapshot.
 
 ```math
 S = \sum_{c \,\in\, \text{unpunted}} \left[ \Phi\!\left(\frac{g_c + \Delta g_c}{s_c}\right) - \Phi\!\left(\frac{g_c}{s_c}\right) \right]
 ```
 
-`g` is the projected final gap in a category, `s` is its swing, `Δg` is what the whole plan for the spot changes, and `Φ` is the normal distribution's cumulative function. `S` is in **category wins**: +0.40 means 0.4 more categories won on average. It can be negative.
+`g` is the projected final gap, `s` is its standard deviation (the swing), and `Δg` is the change from the whole plan. `Φ` is the standard normal cumulative distribution function. [Chance and ties](#chance-and-ties) covers zero swing and missing values.
 
-**Rest of season:** who is the best player to keep? It is the mean of a player's standard-deviation scores over the unpunted categories, all weighted **equally** (`playerScore` in [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts)). It uses nothing about this week's games or opponent. Equal weights are the owner's decision: a player you keep should help across the board.
+The list sorts by `S`, the expected category wins added. For example, moving two chances from 40% to 65% and from 55% to 70% adds 0.25 + 0.15 = 0.40 expected category wins. These changes add up even when categories move together. Estimating the probability of winning the whole matchup would also require their joint distribution.
 
-Both lists give facts. They never name someone to drop or a later player to add.
+The [player detail](#example-how-one-players-numbers-add-up) separates the first player's contribution from later gains. It names neither a drop nor a later pickup. The estimate assumes a free spot and excludes the value of any player dropped to make room.
+
+**Rest of season** ranks players to keep. [`playerScore`](../../shared/domain/pickup-ranking.ts) averages their standard-deviation scores across unpunted categories with equal weights. This keeps the ranking independent of this week's schedule and opponent.
 
 **Who is listed.** Players Yahoo marks out for the season (`OFS`) are in neither list. Today both lists also need 4 games played this season, and This week leaves out players tagged out for now, who stay in Rest of season. Each list shows its first 20 players at most, and counts whom it left out, once, by reason. Both show season averages. The planner has its own checks: it leaves a player out, with the reason, when they are out, have no night that fits, have no games played, or when their schedule, average or a counted stat wasn't read.
 
@@ -136,7 +134,7 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | No available player can change a chance | No order (`settled`) |
 | No opponent this week | No chances, plan or add limits. The report lists players by their mean one-game value over the unpunted categories, equally weighted, times the nights that fit an open slot |
 
-**On screen** a chance that isn't certain never reads 0% or 100%, but "<1%" or ">99%". The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
+**On screen** the intended labels for unsettled chances that round to the extremes are `<1%` and `>99%`. At exactly 99.5%, `chanceText` currently rounds up to `100%` because the upper check is strict. This display edge case does not change the underlying chance or the order. The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
 
 ## Why weight = closeness × impact
 
@@ -171,9 +169,9 @@ Steals are nearly won, so they barely count, although a steal still adds a littl
 
 ### Why weights don't set the final order
 
-The weight is a slope, exact only for a tiny change. A run of several games moves along the curve, and the gain shrinks as a category becomes safe. So weights only choose who could cover each night. Every finished plan is then scored with `S`, which recomputes each chance in full and each percentage from summed makes and attempts.
+A weight measures how fast a chance changes at the current gap. Several games can move a category from close to nearly decided, so applying the initial slope to the whole plan can overstate its value. The search uses weights to propose runs and recalculates each chance to score the plan.
 
-The swing stays at its starting value while plans are scored. Every player is then judged on the same scale, checking A before B gives the same numbers as B before A, and adding production never looks worse only because it adds luck. Updating the swing for each pickup was tested and picked no clearly better players ([below](#does-the-order-find-better-players)).
+With one add, `S` covers the first player's run. With more adds, it includes any later runs. The list always sorts by the same quantity the user sees. Each comparison keeps the initial swing fixed so that extra games affect the projected totals without changing the uncertainty scale. [Testing a new swing for each pickup](#does-the-order-find-better-players) showed no clear advantage.
 
 **Percentage example.** A team projected at 80 of 100 free throws (.800) adds a player projected at 6 of 10. The new rate is 86 of 110, or .782. It is never the average of .800 and .600. Against an opponent at .780 the gap falls from .020 to .002. Zero added attempts change nothing.
 
@@ -237,9 +235,14 @@ Step 3 matters because the first player can settle a category. If they nearly wi
 
 ### More adds never lower a value
 
-Every plan scored for a cap of `K` is also scored for `K + 1`, and the best is kept, so a player's value can't fall. The same holds for the best value in the list. This is why the cap is a ceiling: if using exactly 1, 2 or 3 adds scored 0.10, 0.30 and 0.28, a cap of 3 would still use 2.
+Let `R_k(p)` be the best score found with player `p` first and at most `k` adds. Each search keeps the best plans from smaller budgets. A player's score can be negative, but the add line also considers leaving the spot empty for zero. For each budget, `gainsByAdds` reports the best gain and the improvement over the previous budget.
 
-A row assumes that particular player is added first. The budget summary also considers an empty plan worth zero. If all additions hurt, a row can be negative while the best use of the budget is zero adds. `gainsByAdds` subtracts the previous budget’s best gain (zero for the first step). Its `plannedAdds` counts the winning plan’s runs, not the size of the budget.
+```math
+B_0 = 0, \qquad B_k = \max(0, \max_p R_k(p)), \qquad
+\text{value of add } k = B_k - B_{k-1}
+```
+
+The first player can change as the budget grows. The planner checks every feasible budget because a flat step can precede a gain. `plannedAdds` counts acquisitions in the winning plan. Keeping a player through a break in their schedule costs no extra add.
 
 ### Equal values
 
@@ -289,7 +292,11 @@ Three different questions were tested. A good answer to one isn't evidence for a
 | Is a better player listed first? | [Order](#does-the-order-find-better-players): holding one player, then streaming | 10,630 and 5,441 cases |
 | Does the quick search find the best plan? | [Planner](#does-the-planner-find-the-best-plan) | 2,256 cases, and 300 with 5 to 14 adds |
 
-**The data.** Weeks 2 to 9 of 2026-27 in one private 14-team, nine-category league. Each case stands on a past morning and uses only what was known then. Yahoo doesn't give a whole league's past lineups in one place, so rosters were rebuilt from the draft and every transaction, and starters were worked out so that the games add up to Yahoo's weekly totals. Of 110 team-weeks with a total, 83 matched exactly, 21 were within 3 counting stats and 6 were left out.
+**Which inputs each test used.** The research covered weeks 2 to 9 of 2026-27 in one private 14-team, nine-category league. Rosters were reconstructed from the draft and transactions. Historical lineups, waiver status and injury tags were incomplete.
+
+- **Forecast comparison.** The main comparison fitted past starting lineups to final weekly totals. Of 110 team-weeks with totals, 83 matched exactly, 21 were within 3 counting stats and 6 were excluded. Using the final totals to infer earlier scores can introduce look-ahead bias.
+- **Corrected hold and streaming tests.** These retained the six team-weeks and reconstructed scores day by day. For past games, the rule chose up to ten rostered players who appeared, ranked by earlier per-game averages of `PTS + 1.2 REB + 1.5 AST + 3 STL + 3 BLK`. For remaining games the rule ranked healthy scheduled players by the same measure. The historical schedule came from games actually played, so a later postponement can affect this reconstruction.
+- **Eligibility.** The replay used the prior day's rosters. It required four games played and fewer than two consecutive missed games for a pickup. The three-game absence rule applied to rostered players. Production uses current Yahoo designations, lineup positions, game times and waiver dates.
 
 **Every pair or real opponents.** Most results compare every pair of teams in a week, as all-play does, because there are far more of them. Real opponents are reported apart.
 
@@ -342,7 +349,9 @@ A second check used made-up teams of real players. The constants were measured o
 - Scoring directly with `S` picked a different first player 16% of the time and wasn't clearly better. It was chosen because the order and the number shown are then the same thing.
 - In hindsight the best first player would have added 0.75, so most of a pickup's result is luck.
 
-**Streaming one spot.** Each list names a first player, who is added on the night their best run starts. After that every list follows the same planner, worked out again each morning. So only the first name differs:
+**Streaming one spot.** Each list names a first player. A plan may wait until that player's first usable game. Each morning before the first add, the replay checks the named player's run again. If that player is no longer eligible or has no usable night, it chooses a replacement from that morning's plans. Once a player is held, every method uses the same daily rule. It updates the matchup with the spot's accumulated stats and uses current weights to compare keeping that player against switching tonight. An add still counts if the player misses the game.
+
+The methods differ in how they choose the first player. **Weighted** multiplies the initial weighted game value by eligible games. **Short window** scores the first `ceil(days left ÷ adds left)` nights. **Streaming order** scores the whole plan. The fixed-weight planner in the [search comparison](#does-the-planner-find-the-best-plan) also scores whole plans, but skips the second search with updated weights.
 
 | Cap | Previous order | Weighted | Short window | **Streaming order** | Gain over previous, 95% range | Weeks better |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -360,7 +369,7 @@ Every pair, 5,441 mornings (every other morning, to save time). The gains are av
 - The number shown runs high: with 2 adds it averaged 0.393 and the spot really added 0.360.
 - All 21,764 plans stayed within that morning's open nights. In 222 of them more adds were later made than the first morning had open nights, because lineups changed.
 
-**Short window** is the best simple rule: rank by the first `days left ÷ adds left` nights. It is level with 3 or 4 adds and worse with 2. The full plan is fast enough, so it was kept.
+The short window performed similarly with three or four adds and worse with two. The full planner also gives an estimate for each budget. A separate reconstruction using different lineup and eligibility rules produced lower average gains. The size of the estimated gain is sensitive to those assumptions even when the ranking rule stays fixed.
 
 ### Does the planner find the best plan?
 
@@ -387,13 +396,31 @@ Compared with an exact search over every order of pickups, on 2,256 cases agains
 
 Over all 300, a search that improves a plan one pickup at a time changed the first player in under 2% and gained at most 0.05. That search isn't exact. Times are from the Python test code.
 
+### How closely does the app match the replay?
+
+With the same inputs on 868 mornings, the gap, swing, chance and wins added agreed within `3e-15`. Projected finals agreed within 0.002, consistent with rounding in the inputs.
+
+With immediate returns, the app and replay agreed within `1e-6` on 35,824 player plans from 256 mornings with one to ten adds. Across the actual-opponent sample, the app and rerun also chose the same first player at each cap and agreed within `1e-6` on projected gain. A continuous hold can appear as two runs in the replay. The app counts it as one acquisition.
+
+With a one-day waiver, the app was compared with every legal plan for pools of 8 to 12 players. Loss is the difference in projected category wins from the best legal plan.
+
+| Cap | Mornings | Same first player | Average and worst loss per player |
+| --- | --- | --- | --- |
+| 2 | 68 | 100% | 0.0002, 0.017 |
+| 3 | 46 | 96% | 0.0006, 0.025 |
+| 4 | 25 | 100% | 0.0009, 0.025 |
+
+A second check covered 56 mornings with one to six adds. Values matched the replay, and the first pick matched the exact search on all 43 mornings compared. The largest loss was 0.009 category wins.
+
+The app's code took about 40 ms with 4 adds and 160 players, and about half a second with 14 adds, two weeks and 170 made-up players.
+
 ### Rest of season
 
-On six past weeks with made-up players, equal weights found 89.1% of the best possible top five. Weights toward categories near 50% found 90.5%, and weights toward the team's strengths 81.7%. The difference between the first two was small, and the owner chose equal weights.
+On six past weeks with made-up players, equal weights found 89.1% of the best possible top five. Weights toward categories near 50% found 90.5%, and weights toward the team's strengths 81.7%. The first two results were close. Equal weights were chosen so a player's long-term rank stays independent of this week's opponent.
 
 ### Results that were replaced
 
-Don't quote these. They appear in older FAN-247 comments.
+The following corrections explain differences from earlier results.
 
 | Replaced | Why | Use instead |
 | --- | --- | --- |
@@ -409,12 +436,10 @@ The 17% in the hold test against real opponents is a different result, and still
 
 - **Eight weeks of one league.** Days of one matchup overlap: misses on neighboring days correlate at 0.76 to 0.95, and the first and last day at 0.35. Pairs share teams. That's why ranges come from weeks, and the thousands of rows aren't thousands of separate tests.
 - **Too sure early in the week.** With 7 days left the swing would need to be about 30% wider, and with 1 to 4 days left 5% to 10%.
-- **Simplified lineups.** The tests start the best ten healthy players a day and ignore positions.
-- **Past injury tags don't exist.** Three missed games in a row stand in for out.
-- **Not modeled:** role changes, opponent strength, return dates, links between players or categories, and other managers taking a later player first.
-- **The lost player isn't subtracted.** The list assumes one open spot, so the estimate leaves out what a dropped player would have given.
+- **Reconstructed inputs.** The [historical tests](#evidence) simplify lineup eligibility and use missed games as a proxy for injury status. A later addition may become unavailable before the plan reaches it.
+- **Forecast assumptions.** The model omits role changes, opponent strength, return dates and correlations between players.
 
-The frozen method is to be rerun on weeks 10 to 14. That checks calibration and real opponents; no release waits for it.
+For weeks 10 to 14, keep the ranking method fixed. Report how often the favored side wins at each predicted probability and how projected gains compare with realized gains against actual opponents. This follow-up can run after release.
 
 ## Repeating the tests
 
@@ -434,7 +459,11 @@ Add `--no-punts`, `--weeks 2,3` or `--adds 1,2` to change the run. Rerun on 2027
 | Every pair | 119,702 | 0.266 | 0.360 | 0.398 | 0.427 |
 | `--real` | 18,568 | 0.256 | 0.336 | 0.380 | 0.404 |
 
-**What it can't show.** The replay starts from finished projections, so it checks the swing, the chances and the planner, not the app's projections. It also ignores positions. The app's numbers therefore won't match it exactly. Explain a difference; don't change expected values to remove it.
+Match rows by week, morning, team, opponent, cap and method. Check the first name against the pickup when the run starts. If they differ, check availability and open nights that morning. Compare planned adds with the openings at the time of planning and actual adds with the openings that materialized.
+
+The rerun matched the archived averages to three decimals. Some individual rows differed, including one realized result in the all-play sample. The cause remains unresolved. Keep row-level comparisons and environment details private.
+
+To isolate the planner, give both implementations the same projected finals, remaining games, eligible nights and player pool. Allow immediate returns for this comparison only. The replay starts with completed projections, so this check cannot validate the projection step. When rebuilding inputs independently, compare common mornings first and check roster cutoffs, starter selection, missing games and waiver rules before attributing differences to scoring.
 
 **Without private inputs**, run the synthetic examples and domain checks from the repository root after normal setup:
 
@@ -478,31 +507,19 @@ The season price of the next add, its shadow price, is
 
 ## Where the code is
 
-| Part | Issue | Code and tests | Checked against this page |
-| --- | --- | --- | --- |
-| Rest of season score, spreads, strength from an empty slot | FAN-225 | [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts), [its tests](../../tests/shared/domain/pickup-ranking.test.ts) | Yes |
-| Who is listed, season averages shown | FAN-248 | [`report-actions-pickups.ts`](../../server/mcp/tools/report-actions-pickups.ts), [`AvailablePlayersTable.tsx`](../../client/src/features/report/AvailablePlayersTable.tsx), [list tests](../../tests/backend/unit/mcp/report-actions.test.ts), [screen tests](../../tests/frontend/features/report/report-screen.test.tsx) | Yes |
-| Add limits | FAN-249 | [`add-allowance.ts`](../../shared/domain/add-allowance.ts), [reading them from Yahoo](../../server/fantasy/league-rules.ts), [allowance tests](../../tests/shared/domain/add-allowance.test.ts), [reading tests](../../tests/backend/unit/fantasy/league-rules.test.ts) | Yes |
-| Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) | Yes |
-| Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
-| `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
-| Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) | Yes |
-| Screen and agent report | FAN-252 | [`report-actions-streaming.ts`](../../server/mcp/tools/report-actions-streaming.ts), [`AddsSummary.tsx`](../../client/src/features/report/AddsSummary.tsx), [`PickupDetails.tsx`](../../client/src/features/report/PickupDetails.tsx), [`streaming-text.ts`](../../client/src/features/report/streaming-text.ts), [report tests](../../tests/backend/unit/mcp/report-actions.test.ts), [wording tests](../../tests/frontend/features/report/streaming-text.test.ts) | Yes |
+| Part | Issue | Code and tests |
+| --- | --- | --- |
+| Rest of season score, spreads, strength from an empty slot | FAN-225 | [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts), [its tests](../../tests/shared/domain/pickup-ranking.test.ts) |
+| Who is listed, season averages shown | FAN-248 | [`report-actions-pickups.ts`](../../server/mcp/tools/report-actions-pickups.ts), [`AvailablePlayersTable.tsx`](../../client/src/features/report/AvailablePlayersTable.tsx), [list tests](../../tests/backend/unit/mcp/report-actions.test.ts), [screen tests](../../tests/frontend/features/report/report-screen.test.tsx) |
+| Add limits | FAN-249 | [`add-allowance.ts`](../../shared/domain/add-allowance.ts), [reading them from Yahoo](../../server/fantasy/league-rules.ts), [allowance tests](../../tests/shared/domain/add-allowance.test.ts), [reading tests](../../tests/backend/unit/fantasy/league-rules.test.ts) |
+| Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) |
+| Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) |
+| `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) |
+| Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) |
+| Screen and agent report | FAN-252 | [`report-actions-streaming.ts`](../../server/mcp/tools/report-actions-streaming.ts), [`AddsSummary.tsx`](../../client/src/features/report/AddsSummary.tsx), [`PickupDetails.tsx`](../../client/src/features/report/PickupDetails.tsx), [`streaming-text.ts`](../../client/src/features/report/streaming-text.ts), [report tests](../../tests/backend/unit/mcp/report-actions.test.ts), [wording tests](../../tests/frontend/features/report/streaming-text.test.ts) |
 
-The screen and the agent report read one result, `planStreaming`'s. A test checks that each player's changes in chance add up to the wins shown, for their own nights and for the whole plan.
+The report tests check that the changes in category chances sum to the displayed gain for both the opening run and the whole plan.
 
-The variance, three-category, free-throw, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
+The [worked-example tests](../../tests/shared/domain/available-players-math.test.ts) check variance, chances and weights, free-throw volume, the flat step and the split between the first player and later adds.
 
-FAN-251 compared its search with the replay's planner on 256 past mornings with 1 to 10 adds, 35,824 players' plans in all. With dropped players free to return at once, as in the replay, every value agreed within 1e-6. It was also compared with trying every legal plan for 8 to 12 players on real mornings with a one-day waiver:
-
-| Cap | Mornings | Same first player | Average and worst loss per player |
-| --- | --- | --- | --- |
-| 2 | 68 | 100% | 0.0002, 0.017 |
-| 3 | 46 | 96% | 0.0006, 0.025 |
-| 4 | 25 | 100% | 0.0009, 0.025 |
-
-A smaller rerun for FAN-254 (56 mornings, 1 to 6 adds) agreed: the same values as the replay, the same first player as the exact search on all 43 mornings compared, and a worst loss of 0.009.
-
-The app's code took about 40 ms with 4 adds and 160 players, and about half a second with 14 adds, two weeks and 170 made-up players.
-
-Whoever changes a formula or constant here or in the code changes both in the same pull request.
+Update formulas, constants and their examples in the same pull request as the implementation.
