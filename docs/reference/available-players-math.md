@@ -2,7 +2,7 @@
 
 How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
 
-**State on 2027-01-01:** the design is settled and both lists use it, on the Analytics screen and in `get_daily_report`. [Where the code is](#where-the-code-is) says which parts have been checked against it. A week without an opponent has no chances to win, so its list goes by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
+**State on 2027-01-01:** the design is settled and both lists use it, on the Analytics screen and in `get_daily_report`. Every part of the code has been [checked against this page](#where-the-code-is). A week without an opponent has no chances to win, so its list goes by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
 
 Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
 
@@ -20,7 +20,7 @@ S = \sum_{c \,\in\, \text{unpunted}} \left[ \Phi\!\left(\frac{g_c + \Delta g_c}{
 
 Both lists give facts. They never name someone to drop or a later player to add.
 
-**Who is listed.** Players Yahoo marks out for the season (`OFS`) are in neither list. Today both lists also need 4 games played this season, and This week leaves out players tagged out for now, who stay in Rest of season. Each list counts whom it left out, once, by reason. Both show season averages. The planner has its own checks: it leaves a player out, with the reason, when they are out, have no night that fits, have no games played, or when their schedule, average or a counted stat wasn't read.
+**Who is listed.** Players Yahoo marks out for the season (`OFS`) are in neither list. Today both lists also need 4 games played this season, and This week leaves out players tagged out for now, who stay in Rest of season. Each list shows its first 20 players at most, and counts whom it left out, once, by reason. Both show season averages. The planner has its own checks: it leaves a player out, with the reason, when they are out, have no night that fits, have no games played, or when their schedule, average or a counted stat wasn't read.
 
 ## Terms, units and signs
 
@@ -51,6 +51,7 @@ For each team and counting stat:
 
 - **Player by player, on both teams.** Healthy bench players fill open starting slots on both. Don't take the team's pace and subtract injured starters: a pace already missing them would lose them twice.
 - **Out means zero.** A player Yahoo lists as out adds nothing, on either team, until Yahoo lifts the tag. Nothing else about one player's health is predicted.
+- **An injured or inactive slot means zero too.** A player in an IL or NA slot can't start, so they add nothing and fill no open slot, even when healthy.
 - **A live game** counts the stats already in the score once, plus the unplayed share of the average. That share gets no play rate, because the player is already playing. Its luck and uncertain average still count in the swing. Overtime leaves nothing unplayed.
 - **No average yet.** A player with no game this season adds nothing and is named. An average, schedule or lineup that couldn't be read leaves the week without a forecast, never a zero.
 - **Percentages** project makes and attempts separately and divide at the end.
@@ -133,7 +134,9 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | Punted | Weight 0, and not in `S` |
 | All categories punted, or none of the unpunted categories has a forecast | No order (`all-punted` or `no-forecast`) |
 | No available player can change a chance | No order (`settled`) |
-| No opponent this week | Equal weights, and no chances or plan to show. The planner needs an opponent, so the report handles this week itself |
+| No opponent this week | No chances, plan or add limits. The report lists players by their mean one-game value over the unpunted categories, equally weighted, times the nights that fit an open slot |
+
+**On screen** a chance that isn't certain never reads 0% or 100%, but "<1%" or ">99%". The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
 
 ## Why weight = closeness × impact
 
@@ -240,7 +243,7 @@ A row assumes that particular player is added first. The budget summary also con
 
 ### Equal values
 
-Values are rounded to 9 decimals, and the same number is equal. Fewer adds win, then the lowest player id. The same inputs always give the same order.
+Values are rounded to 9 decimals, and the same number is equal. Fewer adds win, then the lowest player id. The same inputs always give the same order. Players with equal values show the same rank.
 
 ### Example: a flat step, then a gain
 
@@ -326,7 +329,7 @@ A second check used made-up teams of real players. The constants were measured o
 
 ### Does the order find better players?
 
-"Added" is the category wins the spot really added, from box scores. FG% and TO are punted here. "Previous order" is the app's equal-weight list of categories still in play.
+"Added" is the category wins the spot really added, from box scores. FG% and TO are punted here. "Previous order" is the app's list before FAN-252: equal weights over the categories still in play.
 
 **Holding one player to the end of the week.** This test came first and only compares single players:
 
@@ -484,7 +487,9 @@ The season price of the next add, its shadow price, is
 | Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
 | Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) | Yes |
-| Screen and agent report | FAN-252 | [`report-actions-streaming.ts`](../../server/mcp/tools/report-actions-streaming.ts), [`AvailablePlayersTable.tsx`](../../client/src/features/report/AvailablePlayersTable.tsx), [the section's tests](../../tests/backend/unit/mcp/report-actions.test.ts) | Yes: each player's changes in chance add up to the wins shown |
+| Screen and agent report | FAN-252 | [`report-actions-streaming.ts`](../../server/mcp/tools/report-actions-streaming.ts), [`AddsSummary.tsx`](../../client/src/features/report/AddsSummary.tsx), [`PickupDetails.tsx`](../../client/src/features/report/PickupDetails.tsx), [`streaming-text.ts`](../../client/src/features/report/streaming-text.ts), [report tests](../../tests/backend/unit/mcp/report-actions.test.ts), [wording tests](../../tests/frontend/features/report/streaming-text.test.ts) | Yes |
+
+The screen and the agent report read one result, `planStreaming`'s. A test checks that each player's changes in chance add up to the wins shown, for their own nights and for the whole plan.
 
 The variance, three-category, free-throw, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
 
@@ -500,4 +505,4 @@ A smaller rerun for FAN-254 (56 mornings, 1 to 6 adds) agreed: the same values a
 
 The app's code took about 40 ms with 4 adds and 160 players, and about half a second with 14 adds, two weeks and 170 made-up players.
 
-FAN-254 stays open until every row is linked and checked. Whoever changes a formula or constant here or in the code changes both in the same pull request.
+Whoever changes a formula or constant here or in the code changes both in the same pull request.
