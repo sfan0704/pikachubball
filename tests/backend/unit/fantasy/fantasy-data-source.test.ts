@@ -47,7 +47,10 @@ describe("YahooFantasyDataSource", () => {
     const rules = await source.getLeagueRules("466.l.100000");
 
     expect(resources.getSeasonStandings).toHaveBeenCalledExactlyOnceWith("466.l.100000");
-    expect(rules).toMatchObject({ seasonAddCap: 77, fetchedAt: "2025-12-11T18:00:00.000Z" });
+    expect(rules).toMatchObject({
+      seasonAddLimit: { kind: "limited", cap: 77 },
+      fetchedAt: "2025-12-11T18:00:00.000Z",
+    });
   });
 
   it("lists the user's leagues from one teams call and one leagues call", async () => {

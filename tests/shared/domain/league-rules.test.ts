@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { addUsage } from "../../../shared/domain";
 
-const CAPS = { weeklyAddCap: 4, seasonAddCap: 60 };
+const CAPS = {
+  weeklyAddLimit: { kind: "limited", cap: 4 },
+  seasonAddLimit: { kind: "limited", cap: 60 },
+} as const;
 
 describe("addUsage", () => {
   it("gives adds used, the cap and what is left for the week and the season", () => {
@@ -21,7 +24,7 @@ describe("addUsage", () => {
     expect(
       addUsage(
         { addsThisWeek: { week: 9, used: 1 }, addsThisSeason: null },
-        { weeklyAddCap: null, seasonAddCap: 60 }
+        { ...CAPS, weeklyAddLimit: { kind: "unlimited" } }
       )
     ).toEqual({ thisWeek: { week: 9, used: 1, cap: null, left: null }, thisSeason: null });
   });

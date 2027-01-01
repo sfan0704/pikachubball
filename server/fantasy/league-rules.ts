@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { LeagueRules, RosterSlot, TeamMoves } from "../../shared/domain";
+import type { AddLimit, LeagueRules, RosterSlot, TeamMoves } from "../../shared/domain";
 import { parseSeasonTable, readLeague } from "./league-tables";
 import {
   fragments,
@@ -13,6 +13,21 @@ import { nbaSlotFits, nbaSlotKind } from "./yahoo/nba-roster-slots";
 
 const count = yahooInteger.pipe(z.number().nonnegative());
 
+/**
+ * A count of adds, as a number or a string of digits. Stricter than `count`,
+ * which reads null and "" as 0: a cap or count of 0 would be a guess.
+ */
+const addCount = z.union([
+  z.number().int().nonnegative(),
+  z.string().regex(/^\d+$/).transform(Number),
+]);
+
+const weeklyAddsSchema = z.object({
+  coverage_type: z.literal("week"),
+  coverage_value: addCount,
+  value: addCount,
+});
+
 const rosterPositionSchema = z.object({
   roster_position: z.object({
     position: z.string().min(1),
@@ -23,13 +38,14 @@ const rosterPositionSchema = z.object({
 
 /*
  * The settings the rules read. Each one Yahoo may leave out is optional, so a
- * missing setting becomes null instead of failing the call.
+ * missing setting becomes null instead of failing the call. The add caps are
+ * checked by `addLimitOf`, which says why one couldn't be read.
  */
 const rulesSettingsSchema = z.tuple([
   z.object({
     roster_positions: z.array(rosterPositionSchema),
-    max_adds: count.optional(),
-    max_weekly_adds: count.optional(),
+    max_adds: z.unknown().optional(),
+    max_weekly_adds: z.unknown().optional(),
     waiver_type: z.string().min(1).optional(),
     waiver_time: count.optional(),
     uses_faab: yahooFlag.optional(),
@@ -50,10 +66,8 @@ type RulesSettings = z.infer<typeof rulesSettingsSchema>[number];
 const teamMovesSchema = z.object({
   team_key: z.string().min(1),
   name: z.string(),
-  roster_adds: z
-    .object({ coverage_type: z.string(), coverage_value: yahooInteger, value: count })
-    .optional(),
-  number_of_moves: count.optional(),
+  roster_adds: z.unknown().optional(),
+  number_of_moves: z.unknown().optional(),
   number_of_trades: count.optional(),
   waiver_priority: count.optional(),
   faab_balance: z.coerce.number().nonnegative().optional(),
@@ -73,14 +87,35 @@ function toSlots(settings: RulesSettings): RosterSlot[] {
   }));
 }
 
+/** A cap as Yahoo sent it; `omitted` is what leaving the setting out means for this cap. */
+function addLimitOf(value: unknown, omitted: AddLimit): AddLimit {
+  if (value === undefined) {
+    return omitted;
+  }
+  const cap = addCount.safeParse(value);
+  return cap.success
+    ? { kind: "limited", cap: cap.data }
+    : { kind: "unreadable", reason: "malformed" };
+}
+
+/** Recorded leagues without a season cap leave `max_adds` out of valid settings (FAN-247). */
+const NO_SEASON_CAP: AddLimit = { kind: "unlimited" };
+
+/**
+ * Every league seen has a weekly cap, so how Yahoo writes "no weekly limit"
+ * isn't known. Until one is recorded, a missing cap is not read as no limit.
+ */
+const WEEKLY_CAP_NOT_SENT: AddLimit = { kind: "unreadable", reason: "missing" };
+
 function toMoves(team: YahooTeamMoves, usesFaab: boolean | null): TeamMoves {
-  const adds = team.roster_adds;
+  const week = weeklyAddsSchema.safeParse(team.roster_adds);
+  const season = addCount.safeParse(team.number_of_moves);
   return {
     teamKey: team.team_key,
     teamName: team.name,
-    addsThisWeek:
-      adds?.coverage_type === "week" ? { week: adds.coverage_value, used: adds.value } : null,
-    addsThisSeason: team.number_of_moves ?? null,
+    // Null is "couldn't be read", which the add balances report; it is never 0.
+    addsThisWeek: week.success ? { week: week.data.coverage_value, used: week.data.value } : null,
+    addsThisSeason: season.success ? season.data : null,
     tradesThisSeason: team.number_of_trades ?? null,
     waiverPriority: team.waiver_priority ?? null,
     // Yahoo sends a balance even in a league without FAAB; it means nothing there.
@@ -145,8 +180,8 @@ export function parseLeagueRules(response: unknown, fetchedAt: string): LeagueRu
     leagueKey: table.settings.leagueKey,
     categories: table.settings.categories,
     rosterSlots: toSlots(settings),
-    seasonAddCap: settings.max_adds ?? null,
-    weeklyAddCap: settings.max_weekly_adds ?? null,
+    seasonAddLimit: addLimitOf(settings.max_adds, NO_SEASON_CAP),
+    weeklyAddLimit: addLimitOf(settings.max_weekly_adds, WEEKLY_CAP_NOT_SENT),
     waivers: {
       type: settings.waiver_type ?? null,
       days: settings.waiver_time ?? null,

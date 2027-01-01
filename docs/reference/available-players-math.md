@@ -2,7 +2,7 @@
 
 How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
 
-**State on 2027-01-01:** the design is settled. The forecast code is merged and nothing shows it yet; the rest is being built. [Where the code is](#where-the-code-is) says which parts have been checked against it. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
+**State on 2027-01-01:** the design is settled. The forecast and add limit code is merged and no list uses it yet; the rest is being built. [Where the code is](#where-the-code-is) says which parts have been checked against it. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
 
 Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
 
@@ -179,7 +179,7 @@ K = \min(\text{adds left this week},\ \text{adds left this season},\ \text{night
 
 - Each limit is **limited** to a number, **unlimited**, or **unreadable**. What's left is `max(0, limit − used)`. Unlimited terms are skipped, so with neither limit the open nights decide.
 - **Zero isn't unlimited.** With 0 left the list says so, and the order shows what one add would do.
-- **Unreadable is an error, never a guess.** This week then shows no order and says why. Rest of season still works.
+- **Unreadable is an error, never a guess.** This week then shows no order and says why. Rest of season still works. One unreadable limit is enough, whatever the other says. A limit is also unreadable when the team's count of adds used is missing, or Yahoo gave it for another scoring week.
 - **Season:** Yahoo leaves the number out when there is no limit. That was so in 15 of 16 leagues checked, and teams there made up to 108 adds. In the one league with a limit, three teams stopped exactly at it.
 - **Week:** every league checked had a number, 4 or 5. Until a real league with no weekly limit has been recorded, a missing weekly number is unreadable.
 - A 14-day matchup shares one weekly limit.
@@ -461,7 +461,7 @@ The season price of the next add, its shadow price, is
 | --- | --- | --- | --- |
 | Rest of season score, spreads, strength from an empty slot | FAN-225 | [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts), [its tests](../../tests/shared/domain/pickup-ranking.test.ts) | Yes |
 | Hidden season-ending injuries, season averages | FAN-248 | Not merged | No |
-| Add limits | FAN-249 | Not merged | No |
+| Add limits | FAN-249 | [`add-allowance.ts`](../../shared/domain/add-allowance.ts), [reading them from Yahoo](../../server/fantasy/league-rules.ts), [allowance tests](../../tests/shared/domain/add-allowance.test.ts), [reading tests](../../tests/backend/unit/fantasy/league-rules.test.ts) | Yes |
 | Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) | Yes |
 | Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
