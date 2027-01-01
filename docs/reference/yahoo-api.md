@@ -683,6 +683,17 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - Array found at path: fantasy_content.league
 - Yahoo array pattern detected at fantasy_content.league: [0] = properties, [1] = subresources
 
+**Add limits** (FAN-249), in `settings` with each team's counts in `standings`:
+
+| Field | What was seen | Read as |
+| --- | --- | --- |
+| `max_adds` | A number, or left out. 15 of the 16 leagues checked for FAN-247 leave it out, and teams there made up to 108 adds | Left out of a valid settings response: no season limit |
+| `max_weekly_adds` | Always a number (4 or 5) | Left out: **not read** |
+| `roster_adds` (team) | `coverage_type: "week"`, `coverage_value` the scoring week's number, `value` the adds in it | That week's count only. A finished league says week 24 while its `current_week` is 22, so the number is always compared with the week being planned |
+| `number_of_moves` (team) | The season's adds | Season count |
+
+**Coverage gap:** no league without a weekly limit has been recorded, so how Yahoo writes one isn't known (left out, 0, or another value). Until a real one is recorded, a missing weekly cap is unreadable, never unlimited. To close the gap, record the settings of a league set to no weekly maximum and change `WEEKLY_CAP_NOT_SENT` in `server/fantasy/league-rules.ts`. A cap that is present but not a whole number of 0 or more is unreadable too, for both limits.
+
 ---
 
 ### standings

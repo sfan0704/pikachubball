@@ -209,8 +209,8 @@ describe("get_league_rules", () => {
       { position: "G", count: 1, kind: "starting", fits: ["PG", "SG"] },
       { position: "X", count: 1, kind: null, fits: null },
     ],
-    seasonAddCap: null,
-    weeklyAddCap: 4,
+    seasonAddLimit: { kind: "unlimited" },
+    weeklyAddLimit: { kind: "limited", cap: 4 },
     waivers: { type: "R", days: 2, usesFaab: false },
     tradeDeadline: null,
     addsCountSameDay: true,
@@ -240,7 +240,7 @@ describe("get_league_rules", () => {
 
     expect(body).toMatchObject({
       fetchedAt: "2026-01-15T19:00:00.000Z",
-      addCaps: { season: { value: null, reason: "unavailable" }, weekly: { value: 4 } },
+      addCaps: { season: { value: null, reason: "unlimited" }, weekly: { value: 4 } },
       tradeDeadline: { value: null, reason: "unavailable" },
       draftType: { value: "snake" },
     });
@@ -256,6 +256,20 @@ describe("get_league_rules", () => {
       tradesThisSeason: { value: null, reason: "unavailable" },
       waiverPriority: { value: 2 },
       faabLeft: { value: null, reason: "unavailable" },
+    });
+  });
+
+  it("says a cap it couldn't read is unavailable, not unlimited", async () => {
+    const unread: LeagueRules = {
+      ...rules,
+      weeklyAddLimit: { kind: "unreadable", reason: "missing" },
+    };
+    const body = await getLeagueRulesTool.run(
+      { leagueKey: LEAGUE },
+      contextWith({ tables: {}, rules: unread })
+    );
+    expect(body).toMatchObject({
+      addCaps: { weekly: { value: null, reason: "unavailable" } },
     });
   });
 
