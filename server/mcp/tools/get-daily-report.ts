@@ -64,7 +64,8 @@ export const getDailyReportTool = defineTool({
     "openLineupSlots by date, and pool, the free agents and waiver players read; if " +
     "pool.complete is false, say the rankings may miss players. availableThisWeek sorts " +
     "available players by this week only, with the games that fit an open slot " +
-    "(openSlotGames); availableThisSeason ignores this week. Both show every category and " +
+    "(openSlotGames); availableThisSeason ignores this week. Neither lists players out for " +
+    "the season (Yahoo's OFS tag). Both show every category and " +
     "leave punts out of the score only. rosterFacts lists the user's own players in roster " +
     "order with the same numbers, gamesLeft, and lineupGamesLeft, the games that fit a " +
     "starting slot; its scores compare with availableThisSeason's. rosteredPercent is the " +

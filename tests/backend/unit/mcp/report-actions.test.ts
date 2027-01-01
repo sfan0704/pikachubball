@@ -273,10 +273,55 @@ describe("pickup rankings", () => {
     });
     expect(body.availableThisWeek).toMatchObject({
       players: [],
-      leftOut: { tooFewGames: 2, out: 1 },
+      leftOut: { outForSeason: 0, tooFewGames: 2, out: 1 },
     });
     expect(keysOf(body.availableThisSeason)).toEqual([playerKey(10)]);
-    expect(body.availableThisSeason.leftOut).toEqual({ tooFewGames: 2 });
+    expect(body.availableThisSeason.leftOut).toEqual({ outForSeason: 0, tooFewGames: 2 });
+  });
+
+  it("keeps players out for the season out of both lists, each counted once", async () => {
+    const body = await run({
+      ...LEAGUE_BASE,
+      available: [
+        guard(10, { injury: "OFS", line: { pts: 30 } }),
+        guard(11, { injury: "OFS", games: 2 }),
+        guard(12, { injury: "O" }),
+        guard(13),
+      ],
+    });
+    expect(keysOf(body.availableThisWeek)).toEqual([playerKey(13)]);
+    expect(body.availableThisWeek.leftOut).toEqual({ outForSeason: 2, tooFewGames: 0, out: 1 });
+    expect(keysOf(body.availableThisSeason)).toEqual([12, 13].map(playerKey));
+    expect(body.availableThisSeason.leftOut).toEqual({ outForSeason: 2, tooFewGames: 0 });
+  });
+
+  it("lists nobody when everyone available is out for the season", async () => {
+    const body = await run({ ...LEAGUE_BASE, available: [guard(10, { injury: "OFS" })] });
+    for (const ranking of [body.availableThisWeek, body.availableThisSeason]) {
+      expect(ranking).toMatchObject({
+        players: [],
+        playersRanked: 0,
+        leftOut: { outForSeason: 1 },
+      });
+    }
+  });
+
+  it("gives the screen the same lists as the agents' report", async () => {
+    const league = {
+      ...LEAGUE_BASE,
+      available: [...available, guard(12, { injury: "OFS" }), guard(13, { injury: "O" })],
+    };
+    const [agent, screen] = await Promise.all(
+      [false, true].map(async (forScreen) => {
+        const { body } = await actionsSection(
+          { ...requestOf(league), forScreen },
+          contextOf(league)
+        );
+        return body as Body;
+      })
+    );
+    expect(screen.availableThisWeek).toEqual(agent.availableThisWeek);
+    expect(screen.availableThisSeason).toEqual(agent.availableThisSeason);
   });
 
   it("orders ties by player key, and the same data gives the same result in any order", async () => {

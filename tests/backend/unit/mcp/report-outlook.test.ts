@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { actionsSection } from "../../../../server/mcp/tools/report-actions";
-import type { Last30View, WeekDiffView } from "../../../../shared/api/daily-report";
+import type { WeekDiffView } from "../../../../shared/api/daily-report";
 import { STAT } from "../../../support/builders";
-import { contextOf, playerKey, requestOf, type TestLeague } from "../../../support/report-actions";
+import { contextOf, requestOf, type TestLeague } from "../../../support/report-actions";
 
 const [WED, THU, FRI, SUN] = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-15"];
 
@@ -22,7 +22,6 @@ const LEAGUE: TestLeague = {
 
 interface Outlook {
   readonly diff: WeekDiffView | null;
-  readonly last30: Record<string, Last30View>;
 }
 
 async function outlook(league: Partial<TestLeague> = {}, forScreen = true) {
@@ -51,12 +50,6 @@ describe("the week's outlook", () => {
     const { diff } = (await outlook({ theirs: [centre, { ...guard, injury: "O" }] })) ?? {};
     expect(diff?.gamesLeft).toEqual({ mine: 2, theirs: 2 });
     expect(diff?.categories[STAT.pts]).toMatchObject({ total: -36, toCome: -8 });
-  });
-
-  it("gives the ranked players' last 30 days", async () => {
-    const { last30 } = (await outlook()) ?? {};
-    expect(Object.keys(last30 ?? {})).toEqual([playerKey(10)]);
-    expect(last30?.[playerKey(10)][STAT.pts]).toEqual({ value: 9, shade: 2 });
   });
 
   it("has no diff in a week without an opponent, and isn't in the agents' report", async () => {

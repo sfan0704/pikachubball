@@ -56,7 +56,7 @@ interface RankedProps {
 
 /** The players of one ranking, with a line on what couldn't be read. */
 function RankedPlayers({ report, punts, ranking }: RankedProps) {
-  const { pool, openLineupSlots, categories, outlook } = report;
+  const { pool, openLineupSlots, categories } = report;
   const isWeek = ranking === "week";
   const { players } = isWeek ? report.availableThisWeek : report.availableThisSeason;
   if (isWeek && slotsUnknown(report)) {
@@ -89,7 +89,6 @@ function RankedPlayers({ report, punts, ranking }: RankedProps) {
         <AvailablePlayersTable
           key={ranking}
           players={players}
-          last30={outlook.last30}
           categories={categories}
           punts={punts}
           dates={isWeek ? (openLineupSlots.days ?? []).map(({ date }) => date) : null}

@@ -4,6 +4,7 @@
  * apart. They sort by the numbers; whom to add is the reader's call (FAN-242).
  */
 import {
+  isOutForSeason,
   mayPlay,
   playerScore,
   rankHolds,
@@ -120,9 +121,16 @@ function rankingOut<Row extends RankedPlayer>(
   };
 }
 
-/** The available players with enough games to rank, each with the season totals both rankings use. */
+/**
+ * The available players either list may rank, each with the season totals both
+ * use. Players out for the season are in neither; whoever is left out counts once.
+ */
 function candidatesOf({ available }: ActionsRead) {
-  const all = available.pool.players.flatMap((row) => {
+  const { players } = available.pool;
+  const returning = players.filter(
+    ({ player }) => !isOutForSeason(player.injuryToday?.designation ?? null)
+  );
+  const all = returning.flatMap((row) => {
     const { playerKey } = row.player;
     const period = available.periods.season.get(playerKey);
     return period === undefined ? [] : [{ playerKey, period, row }];
@@ -130,7 +138,13 @@ function candidatesOf({ available }: ActionsRead) {
   const candidates = all.filter(
     ({ period }) => period.gamesPlayed >= REPORT_CUTOFFS.pickupMinGames
   );
-  return { candidates, tooFewGames: all.length - candidates.length };
+  return {
+    candidates,
+    leftOut: {
+      outForSeason: players.length - returning.length,
+      tooFewGames: all.length - candidates.length,
+    },
+  };
 }
 
 /** The streaming ranking over the players who may play, with the dates each would fill an open slot. */
@@ -155,10 +169,10 @@ function streamsOf(
   return { ranking, dates, out: candidates.length - playing.length };
 }
 
-/** The available players ranked for this week and for the season, and who is in either list. */
+/** The available players ranked for this week and for the season. */
 export function pickupsOut(inputs: PickupInputs) {
   const { read, categories, punts, scales } = inputs;
-  const { candidates, tooFewGames } = candidatesOf(read);
+  const { candidates, leftOut } = candidatesOf(read);
   const byKey = new Map(candidates.map((candidate) => [candidate.playerKey, candidate]));
   const detail = ({ playerKey }: RankedPlayer) => {
     const candidate = byKey.get(playerKey);
@@ -170,10 +184,9 @@ export function pickupsOut(inputs: PickupInputs) {
   };
   const streams = streamsOf(inputs, candidates, scales.season);
   const holds = rankHolds(scales.season, candidates, punts);
-  const listed = [streams.ranking, holds].flatMap(({ ranked }) => ranked.slice(0, RANKED_ROWS));
-  const body = {
+  return {
     availableThisWeek: {
-      leftOut: { tooFewGames, out: streams.out },
+      leftOut: { ...leftOut, out: streams.out },
       // Which categories are in play is a pace, so this order is an estimate too.
       ...rankingOut(streams.ranking, { name: "thisWeek", status: "estimate" }, (row) => ({
         ...detail(row),
@@ -181,9 +194,8 @@ export function pickupsOut(inputs: PickupInputs) {
       })),
     },
     availableThisSeason: {
-      leftOut: { tooFewGames },
+      leftOut,
       ...rankingOut(holds, { name: "thisSeason", status: "verified" }, detail),
     },
   };
-  return { body, playerKeys: new Set(listed.map(({ playerKey }) => playerKey)) };
 }

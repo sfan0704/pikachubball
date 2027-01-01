@@ -169,7 +169,6 @@ export const actionsSection: ReportSection = async (request, context) => {
   );
   const scales = scalesOf(read, categories);
   const inputs = { read, categories, punts, categoriesInPlay, days, scales };
-  const pickups = pickupsOut(inputs);
   return {
     fetchedAt: read.fetchedAt,
     data: dataOf(read, teams),
@@ -183,8 +182,8 @@ export const actionsSection: ReportSection = async (request, context) => {
       ),
       pool: poolOut(leagueKey, read),
       ...rosterOut(inputs, { teamKey, leagueKey, roster }),
-      ...pickups.body,
-      ...(request.forScreen ? outlookOut(read, teams, categories, pickups.playerKeys) : {}),
+      ...pickupsOut(inputs),
+      ...(request.forScreen ? outlookOut(read, teams, categories) : {}),
     },
   };
 };

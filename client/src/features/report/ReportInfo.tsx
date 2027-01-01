@@ -148,17 +148,6 @@ const DIFF_CELLS: readonly CellMeaning[] = [
   },
 ];
 
-const AVAILABLE_CELLS: readonly CellMeaning[] = [
-  {
-    cells: [
-      [1, "good", "2.2"],
-      [2, "good", "2.6"],
-    ],
-    bold: "Top quarter, top tenth",
-    text: "of available players, by 30-day average.",
-  },
-];
-
 const DAY =
   "flex size-[15px] min-w-0! h-[15px]! items-center justify-center rounded text-[9px] font-bold";
 
@@ -192,10 +181,10 @@ function WeeklyKeys() {
       <h3 className={SUBHEADING}>Available players</h3>
       <p className="text-muted-foreground">
         This week is sorted by the categories still in play, times the games that fit your open
-        slots. Rest of season is sorted by season averages. Punted categories don&apos;t count.
+        slots. Rest of season is sorted by season averages. Punted categories don&apos;t count. Both
+        show season averages and leave out players who are out for the season.
       </p>
       <ul className="space-y-2">
-        <CellKeys meanings={AVAILABLE_CELLS} />
         <DayKeys />
       </ul>
     </>

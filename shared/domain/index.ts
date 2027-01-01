@@ -282,8 +282,6 @@ export type { ComparedStat, Shade, UnusualGame } from "./unusual-game";
 export { attemptsShownWith, recentBaseline, unusualGame } from "./unusual-game";
 export type { ShootingForm } from "./hot-shooting";
 export { isShootingHot } from "./hot-shooting";
-export type { TopStat } from "./top-shares";
-export { topShares } from "./top-shares";
 export type { AheadGames, CategoryDiff, CountedGame, WeekDiff, WeekSide } from "./week-diff";
 export { weekDiff } from "./week-diff";
 export type { DatedGame } from "./report-day";
@@ -314,7 +312,7 @@ export type {
   TradeUnknownReason,
 } from "./trade-evaluation";
 export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
-export { mayPlay, openSlots, startersInOrder } from "./open-slots";
+export { isOutForSeason, mayPlay, openSlots, startersInOrder } from "./open-slots";
 export type { LineupGamesPlayer, LineupWeek, WeekLock } from "./lineup-games";
 export { gamesThatFit } from "./lineup-games";
 export type { LineupDays, ProjectionGap, SnapshotPlayer, TeamSnapshot } from "./week-projection";

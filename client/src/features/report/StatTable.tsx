@@ -130,6 +130,8 @@ interface StatTableProps {
   label: string;
   columns: readonly ReportColumn[];
   groups: readonly StatRowGroup[];
+  /** What the numbers are, above the names. */
+  corner?: string;
   /** Whether the headings name the attempts under each percentage. */
   attempts?: boolean;
   /** Stat ids of the columns struck through as punted. */
@@ -142,6 +144,7 @@ export function StatTable({
   label,
   columns,
   groups,
+  corner,
   attempts = false,
   struck = [],
   testId,
@@ -163,7 +166,15 @@ export function StatTable({
       >
         <thead>
           <tr>
-            <td className={cn(STICKY, NAME_WIDTH)} />
+            <td
+              className={cn(
+                STICKY,
+                NAME_WIDTH,
+                "pb-1 align-bottom text-[0.65625rem] leading-tight text-muted-foreground"
+              )}
+            >
+              {corner}
+            </td>
             {columns.map((column) => (
               <ColumnHeading
                 key={column.statId}

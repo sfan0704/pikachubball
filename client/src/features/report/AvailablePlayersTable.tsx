@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Last30View, Pickup } from "@shared/api/daily-report";
-import { MINUTES_STAT_ID, type LeagueCategory, type Shade } from "@shared/domain";
+import type { Pickup } from "@shared/api/daily-report";
+import { MINUTES_STAT_ID, type LeagueCategory } from "@shared/domain";
 import { InjuryTag } from "@/features/daily-stats/InjuryTag";
 import { weekdayOf } from "@/features/daily-stats/players-model";
 import { UNAVAILABLE } from "@/features/league/categories";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { NameCell, PlayerName } from "./NameCell";
 import { countText } from "./report-text";
 import { categoryColumns, type ReportColumn } from "./report-columns";
-import { ShadeCell, STACKED, StackedCell } from "./ShadeCell";
+import { ShadeCell } from "./ShadeCell";
 import { StatTable, type StatRow } from "./StatTable";
 import { playerDays, playerDaysText, type PlayerDay } from "./week-report";
 
@@ -67,7 +67,6 @@ function SeasonDetail({ player }: { player: Pickup }) {
 
 /** As light as readable text may be. */
 const FADED = "text-[#6B7280] dark:text-[#9CA3AF]";
-const TOP: Readonly<Record<Shade, string>> = { 0: "", 1: "top quarter", 2: "top tenth" };
 
 /** "2.2", ".47", "30": an average as the narrow columns print it. */
 function averageText(
@@ -81,43 +80,6 @@ function averageText(
     return value.toFixed(2).replace(/^0/, "");
   }
   return value.toFixed(kind === "ratio" ? 2 : statId === MINUTES_STAT_ID ? 0 : 1);
-}
-
-const NO_AVERAGE = { value: null, shade: 0 } as const;
-
-function AverageCell({
-  averages,
-  column,
-  punted,
-}: {
-  averages: Last30View | undefined;
-  column: ReportColumn;
-  punted: boolean;
-}) {
-  const { value, shade } = averages?.[column.statId] ?? NO_AVERAGE;
-  const own = (
-    <ShadeCell
-      shade={punted ? 0 : shade}
-      tone="good"
-      spoken={TOP[shade]}
-      className={cn(punted && FADED, column.attempts !== null && STACKED)}
-    >
-      {averageText(value, column)}
-    </ShadeCell>
-  );
-  if (column.attempts === null) {
-    return own;
-  }
-  const attempts = averages?.[column.attempts.statId] ?? NO_AVERAGE;
-  return (
-    <StackedCell>
-      {own}
-      <ShadeCell className={cn(STACKED, "text-[0.6875rem] text-muted-foreground", punted && FADED)}>
-        {averageText(attempts.value, { statId: column.attempts.statId, kind: "count" })}
-        <span className="sr-only"> attempts</span>
-      </ShadeCell>
-    </StackedCell>
-  );
 }
 
 function PickupName({ player }: { player: Pickup }) {
@@ -134,9 +96,8 @@ function PickupName({ player }: { player: Pickup }) {
 function playerRow(
   player: Pickup,
   columns: readonly ReportColumn[],
-  { last30, punts, dates }: Pick<AvailablePlayersTableProps, "last30" | "punts" | "dates">
+  { punts, dates }: Pick<AvailablePlayersTableProps, "punts" | "dates">
 ): StatRow {
-  const averages = last30[player.playerKey];
   const isPunted = ({ statId }: ReportColumn) => punts.includes(statId);
   return {
     key: player.playerKey,
@@ -153,32 +114,25 @@ function playerRow(
       />
     ),
     cells: columns.map((column) => (
-      <AverageCell
-        key={column.statId}
-        averages={averages}
-        column={column}
-        punted={isPunted(column)}
-      />
+      <ShadeCell key={column.statId} className={cn(isPunted(column) && FADED)}>
+        {averageText(player.averages[column.statId]?.value ?? null, column)}
+      </ShadeCell>
     )),
-    marked: columns.map(
-      (column) => !isPunted(column) && (averages?.[column.statId]?.shade ?? 0) > 0
-    ),
+    marked: columns.map((column) => !isPunted(column)),
   };
 }
 
 interface AvailablePlayersTableProps {
   players: readonly Pickup[];
-  last30: Readonly<Record<string, Last30View>>;
   categories: readonly LeagueCategory[];
   punts: readonly string[];
   /** The days left this week; null for the rest of the season. */
   dates: readonly string[] | null;
 }
 
-/** A row per available player with their last 30 days, the first few until the user asks for all of them. */
+/** A row per available player with their season averages, the first few until the user asks for all of them. */
 export function AvailablePlayersTable({
   players,
-  last30,
   categories,
   punts,
   dates,
@@ -188,16 +142,16 @@ export function AvailablePlayersTable({
   return (
     <>
       <StatTable
-        label="Available players, last 30 days"
+        label="Available players, season averages"
+        corner="Season averages"
         columns={columns}
-        attempts
         struck={punts}
         groups={[
           {
             key: "players",
             rows: players
               .slice(0, all ? players.length : FIRST_ROWS)
-              .map((player) => playerRow(player, columns, { last30, punts, dates })),
+              .map((player) => playerRow(player, columns, { punts, dates })),
           },
         ]}
         testId="available-players"
