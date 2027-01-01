@@ -218,6 +218,8 @@ const actionsBodySchema = z.object({
   score: z.object({
     team: matchupTeamSchema,
     opponent: matchupTeamSchema.nullable(),
+    /** Each team's games in progress, already in its totals; null when unknown or without an opponent. */
+    gamesLive: z.object({ mine: z.number().nullable(), theirs: z.number().nullable() }),
   }),
   addsLeft: z.object({ mine: addsLeftSchema, theirs: addsLeftSchema.nullable() }),
   openLineupSlots: z.object({ days: z.array(openDaySchema).nullable() }),

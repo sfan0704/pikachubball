@@ -205,11 +205,14 @@ function WeeklyKeys() {
 const INFO = {
   daily: {
     title: "How to read Daily recap",
+    covers: "Covers the last day whose games are all finished. Games in progress aren't included.",
     text: "Each number is that game minus the player's average over the last 30 days. With under 6 games in that time, all their games this season count.",
     Keys: DailyKeys,
   },
   weekly: {
     title: "How to read Weekly outlook",
+    covers:
+      "Covers the week up to the last update, live games included. Player perf counts a live game once it's over.",
     text: "Diff is your total minus your opponent's.",
     Keys: WeeklyKeys,
   },
@@ -217,9 +220,10 @@ const INFO = {
 
 /** The round ⓘ beside the view toggle: what every number, color and mark of the view means. */
 export function ReportInfo({ view }: { view: AnalyticsView }) {
-  const { title, text, Keys } = INFO[view];
+  const { title, covers, text, Keys } = INFO[view];
   return (
     <InfoDialog title={title} description="What the numbers, colors and marks mean.">
+      <p className="text-[0.8125rem] font-semibold leading-normal">{covers}</p>
       <p className="text-[0.8125rem] leading-normal text-muted-foreground">{text}</p>
       <div className="space-y-3 text-[0.8125rem] leading-snug">
         <Keys />

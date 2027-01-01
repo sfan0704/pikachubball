@@ -327,6 +327,7 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
     score: {
       team: team(11),
       opponent: team(8),
+      gamesLive: { mine: 2, theirs: 1 },
     },
     outlook: buildOutlook(categories),
     addsLeft: {

@@ -29,6 +29,28 @@ export function ReportCard({
   );
 }
 
+/** Above a view's cards: the days its numbers cover, which games count, and what they compare with. */
+export function CoverageLine({
+  covers,
+  games,
+  comparedWith,
+}: {
+  covers: string;
+  games: string | null;
+  comparedWith?: string;
+}) {
+  return (
+    <p
+      className="flex flex-wrap items-baseline gap-x-2 px-0.5 text-xs text-muted-foreground md:text-[0.8125rem]"
+      data-testid="report-coverage"
+    >
+      <b className="text-[0.9375rem] font-bold text-foreground md:text-base">{covers}</b>{" "}
+      {games !== null && <span>{games}</span>}{" "}
+      {comparedWith !== undefined && <span className="ml-auto">{comparedWith}</span>}
+    </p>
+  );
+}
+
 /** A finding as one sentence, opening with what it is in bold. */
 export function NoteLine({ note }: { note: Note }) {
   return (

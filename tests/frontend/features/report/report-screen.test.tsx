@@ -143,6 +143,9 @@ describe("Analytics, weekly outlook", () => {
   it("splits the diff into its causes, and says where it is heading", async () => {
     showWeekly();
     const table = within(await screen.findByTestId("week-diff"));
+    expect(screen.getByTestId("report-coverage")).toHaveTextContent(
+      "Week so far Includes 3 live games"
+    );
     expect(await card("Diff vs Team 8")).toHaveTextContent("Score now4–5–0");
     expect(await card("Diff vs Team 8")).toHaveTextContent("Predicted final5–2–2");
     const points = (row: RegExp) =>
@@ -428,7 +431,9 @@ describe("Analytics, daily recap", () => {
       "+3, unusual, bad",
     ]);
     expect(cells(rows[2])[1]).toBe("+18, unusual, good0 attempts");
-    expect(you).toHaveTextContent("Tue, Nov 10 · vs last 30 days");
+    expect(screen.getByTestId("report-coverage")).toHaveTextContent(
+      "Tue, Nov 10 All games final vs last 30 days"
+    );
     expect(you).toHaveTextContent("Normal night: A. Knoll, I. Knoll");
     expect(await card("Team 8")).toHaveTextContent("C. Knoll");
     expect(screen.queryByRole("note")).toBeNull();
@@ -438,15 +443,15 @@ describe("Analytics, daily recap", () => {
     const user = userEvent.setup();
     const { unmount } = show();
     await user.click(screen.getByRole("button", { name: "How to read this" }));
-    expect(
-      await screen.findByRole("dialog", { name: "How to read Daily recap" })
-    ).toHaveTextContent("Decided by 20 or more, and sat early");
+    const daily = await screen.findByRole("dialog", { name: "How to read Daily recap" });
+    expect(daily).toHaveTextContent("Games in progress aren't included.");
+    expect(daily).toHaveTextContent("Decided by 20 or more, and sat early");
     unmount();
     showWeekly();
     await user.click(screen.getByRole("button", { name: "How to read this" }));
-    expect(
-      await screen.findByRole("dialog", { name: "How to read Weekly outlook" })
-    ).toHaveTextContent("Total diff plus games left");
+    const weekly = await screen.findByRole("dialog", { name: "How to read Weekly outlook" });
+    expect(weekly).toHaveTextContent("live games included");
+    expect(weekly).toHaveTextContent("Total diff plus games left");
   });
 
   it("points to unusual stats off screen, and scrolls to them", async () => {

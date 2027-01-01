@@ -149,25 +149,18 @@ function nightRow(
 
 interface TeamNightCardProps {
   title: string;
-  /** The day and what it is compared with, on the first card only. */
-  detail?: string;
   report: ReadyReport<PlayersReport>;
   testId: string;
   onOpenPlayer: (player: ReportedPlayer) => void;
 }
 
 /** One team's last finished day: who stood out against their last 30 days, stat by stat. */
-export function TeamNightCard({ title, detail, report, testId, onOpenPlayer }: TeamNightCardProps) {
+export function TeamNightCard({ title, report, testId, onOpenPlayer }: TeamNightCardProps) {
   const { noted, rest } = teamNight(report);
   const columns = gameColumns(report.categories);
   return (
     <ReportCard label={title} className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <ReportHeading>{title}</ReportHeading>
-        {detail !== undefined && (
-          <span className="shrink-0 text-[0.6875rem] text-muted-foreground">{detail}</span>
-        )}
-      </div>
+      <ReportHeading>{title}</ReportHeading>
       {noted.length > 0 ? (
         <StatTable
           label={`${title}: unusual games`}
