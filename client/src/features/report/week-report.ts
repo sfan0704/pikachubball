@@ -10,6 +10,21 @@ export function slotsUnknown({ openLineupSlots }: WeekReport): boolean {
   return openLineupSlots.days === null;
 }
 
+/** "Includes 3 live games": the games in progress already in the numbers; null when Yahoo doesn't say. */
+export function liveGamesText({
+  opponent,
+  gamesLive: { mine, theirs },
+}: WeekReport["score"]): string | null {
+  const other = opponent === null ? 0 : theirs;
+  if (mine === null || other === null) {
+    return null;
+  }
+  const live = mine + other;
+  return live === 0
+    ? "No live games now"
+    : `Includes ${live} live ${live === 1 ? "game" : "games"}`;
+}
+
 /** One day of a player's week: a game that fits an open slot, the day they clear waivers, or neither. */
 export interface PlayerDay {
   readonly date: string;

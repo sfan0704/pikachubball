@@ -16,12 +16,13 @@ import { selectionPath, type Selection } from "@/features/league/selection";
 import { useNow } from "@/features/league/useNow";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { AvailablePlayersCard } from "./AvailablePlayersCard";
-import { DayNotice, ReportMessage } from "./ReportCard";
+import { CoverageLine, DayNotice, ReportMessage } from "./ReportCard";
 import { dayNotes, NO_REPORT } from "./report-day-text";
 import { ReportPlayerDetails } from "./ReportPlayerDetails";
 import { ReportInfo } from "./ReportInfo";
 import { TeamNightCard } from "./TeamNightCard";
 import { useWeekReport } from "./useWeekReport";
+import { liveGamesText } from "./week-report";
 import { WeekDiffCard } from "./WeekDiffCard";
 
 /** The player whose details are open, with the report they came from. */
@@ -55,12 +56,16 @@ function LastNight({
 }) {
   return (
     <>
+      <CoverageLine
+        covers={formatGameDate(mine.reportDate)}
+        games="All games final"
+        comparedWith="vs last 30 days"
+      />
       {dayNotes(mine).map((note) => (
         <DayNotice key={note.tag} note={note} />
       ))}
       <TeamNightCard
         title="You"
-        detail={`${formatGameDate(mine.reportDate)} · vs last 30 days`}
         report={mine}
         testId="last-night-mine"
         onOpenPlayer={(player) => onPick({ player, report: mine })}
@@ -134,6 +139,7 @@ function WeeklyOutlook({ leagueKey, teamKey, onPickLeague }: ViewProps) {
         {(report) =>
           report.status === "ready" ? (
             <>
+              <CoverageLine covers="Week so far" games={liveGamesText(report.score)} />
               {report.outlook.diff === null || report.score.opponent === null ? (
                 <DayNotice
                   note={{ tag: "No diff to show", text: "Your team has no matchup this week." }}

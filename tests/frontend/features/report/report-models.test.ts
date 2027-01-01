@@ -22,10 +22,15 @@ import {
   gameColumns,
 } from "../../../../client/src/features/report/report-columns";
 import { teamNight } from "../../../../client/src/features/report/last-night";
-import { playerDays, playerDaysText } from "../../../../client/src/features/report/week-report";
+import {
+  liveGamesText,
+  playerDays,
+  playerDaysText,
+} from "../../../../client/src/features/report/week-report";
 import { STANDARD_CATEGORIES } from "../../../support/builders";
 import {
   BLOWOUT,
+  buildActionsReport,
   buildFindings,
   buildPlayersReport,
   buildRanking,
@@ -270,5 +275,23 @@ describe("saved punts", () => {
       "5",
       "19",
     ]);
+  });
+});
+
+describe("the live games in the week's numbers", () => {
+  const { score } = buildActionsReport();
+  const text = (mine: number | null, theirs: number | null, opponent = score.opponent) =>
+    liveGamesText({ ...score, opponent, gamesLive: { mine, theirs } });
+
+  it("counts both teams' games in progress", () => {
+    expect(text(2, 1)).toBe("Includes 3 live games");
+    expect(text(0, 1)).toBe("Includes 1 live game");
+    expect(text(0, 0)).toBe("No live games now");
+  });
+
+  it("says nothing when a team's games are unknown, and counts one team without an opponent", () => {
+    expect(text(2, null)).toBeNull();
+    expect(text(null, 1)).toBeNull();
+    expect(text(2, null, null)).toBe("Includes 2 live games");
   });
 });
