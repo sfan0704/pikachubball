@@ -178,6 +178,7 @@ K = \min(\text{adds left this week},\ \text{adds left this season},\ \text{night
 ```
 
 - Each limit is **limited** to a number, **unlimited**, or **unreadable**. What's left is `max(0, limit − used)`. Unlimited terms are skipped, so with neither limit the open nights decide.
+- **Nights** are the open nights at least one available player would fill. An open slot nobody can take can't use an add.
 - **Zero isn't unlimited.** With 0 left the list says so, and the order shows what one add would do.
 - **Unreadable is an error, never a guess.** This week then shows no order and says why. Rest of season still works. One unreadable limit is enough, whatever the other says. A limit is also unreadable when the team's count of adds used is missing, or Yahoo gave it for another scoring week.
 - **Season:** Yahoo leaves the number out when there is no limit. That was so in 15 of 16 leagues checked, and teams there made up to 108 adds. In the one league with a limit, three teams stopped exactly at it.
@@ -191,6 +192,8 @@ K = \min(\text{adds left this week},\ \text{adds left this season},\ \text{night
 A night counts for a player when their NBA team plays, the game hasn't tipped off, and the game fits a slot left open at one of their positions without moving out a starter. Tonight counts only when the league lets an add count the same day. A waiver player counts from the day they clear. Added players count at a flat **90%** play rate, applied once.
 
 A **legal run** covers nights `i` to `j − 1` and has at least one game that counts. Runs never overlap, so a night is never counted twice. A plan may wait before a run, and may stop early.
+
+A player the plan drops goes on waivers, so a later run can use them again only from the day the next player took over plus the league's waiver days. When those days are unknown, they don't come back in the same plan. The replay let dropped players straight back. That made no difference to the first player on any of 233 mornings with 1 to 4 adds and a one-day waiver; with a two-day waiver the first player changed on 6% of the mornings with 3 or 4 adds, and the best total fell by at most 0.06.
 
 ### The search
 
@@ -228,7 +231,7 @@ Every plan scored for a cap of `K` is also scored for `K + 1`, and the best is k
 
 ### Equal values
 
-Values within `1e-9` are equal. Fewer adds win, then the lowest player id. The same inputs always give the same order.
+Values are rounded to 9 decimals, and the same number is equal. Fewer adds win, then the lowest player id. The same inputs always give the same order.
 
 ### Example: a flat step, then a gain
 
@@ -465,9 +468,19 @@ The season price of the next add, its shadow price, is
 | Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) | Yes |
 | Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
-| Planner | FAN-251 | Not started | No |
+| Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) | Yes |
 | Screen and agent report | FAN-252 | Not started | No |
 
-The variance, three-category and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
+The variance, three-category, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
+
+FAN-251 compared its search with the replay's planner on 256 past mornings with 1 to 10 adds, 35,824 players' plans in all. With dropped players free to return at once, as in the replay, every value agreed within 1e-6. It was also compared with trying every legal plan for 8 to 12 players on real mornings with a one-day waiver:
+
+| Cap | Mornings | Same first player | Average and worst loss per player |
+| --- | --- | --- | --- |
+| 2 | 68 | 100% | 0.0002, 0.017 |
+| 3 | 46 | 96% | 0.0006, 0.025 |
+| 4 | 25 | 100% | 0.0009, 0.025 |
+
+The app's code took about 40 ms with 4 adds and 160 players, and about half a second with 14 adds, two weeks and 170 made-up players.
 
 FAN-254 stays open until every row is linked and checked. Whoever changes a formula or constant here or in the code changes both in the same pull request.

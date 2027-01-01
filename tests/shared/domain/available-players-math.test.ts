@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { forecastWith, winsAdded, type WeekForecast } from "../../../shared/domain";
 import { expectedGames } from "../../../shared/domain/week-projection";
+import { countBefore, runTable } from "../../../shared/domain/stream-runs";
 import { finalVariance, forecastOf } from "../../../shared/domain/win-forecast";
 import { CATEGORY, STAT } from "../../support/builders";
 import { seasonOf, totalsOf } from "../../support/week-forecast";
@@ -61,5 +62,15 @@ describe("the worked examples in docs/reference/available-players-math.md", () =
     expect(winsAdded(week, own)).toBeCloseTo(0.203, 3);
     expect(winsAdded(forecastWith(week, own), later)).toBeCloseTo(0.194, 3);
     expect(winsAdded(week, whole)).toBeCloseTo(0.397, 3);
+  });
+
+  it("gives the flat step, then the gain, of the three open nights", () => {
+    const plays = [
+      [true, false, true],
+      [false, true, false],
+      [false, false, true],
+    ];
+    const { total } = runTable([0.1, 0.1, 0.1], plays.map(countBefore), 3, 3);
+    expect(total.map(([best]) => Number(best.toFixed(9)))).toEqual([0, 0.2, 0.2, 0.3]);
   });
 });
