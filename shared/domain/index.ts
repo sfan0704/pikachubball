@@ -321,3 +321,13 @@ export type { LineupDays, ProjectionGap, SnapshotPlayer, TeamSnapshot } from "./
 export type { CategoryForecast, ForecastGap, WeekForecast, WeekSnapshot } from "./win-forecast";
 export { forecastWeek } from "./win-forecast";
 export { addedTotals, forecastWith, gameStrengths, gameValue, winsAdded } from "./win-additions";
+export type {
+  GainByAdds,
+  LeftOutPlayer,
+  StreamCandidate,
+  StreamingInput,
+  StreamingOrder,
+  StreamLeftOutReason,
+  StreamPlan,
+} from "./streaming-order";
+export { planStreaming } from "./streaming-order";

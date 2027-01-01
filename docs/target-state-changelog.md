@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2027-01-01 · Streaming order: what one open roster spot adds when each available player is added first, planned over every number of adds the limits allow; a dropped player comes back only after the league's waiver days; nothing shows it yet · FAN-251
 - 2027-01-01 · Weekly and season add limits are read separately as a number, no limit or unreadable, and one shared function gives the adds a plan may use; `get_league_rules` says `unlimited` for a season cap the league doesn't have · FAN-249
 - 2027-01-01 · Win chances: each category's projected finals, swing, chance to win and weight for a head-to-head week, and what an added player would change, worked out player by player in `shared/domain` with one-game luck measured for every category a league can count; nothing shows them yet · FAN-250
 - 2027-01-01 · A line above each Analytics view says what its numbers cover: the Daily recap's date with all games final, and the week so far with the live games included · FAN-246
