@@ -82,7 +82,7 @@ describe("mayPlay", () => {
     expect(mayPlay(tag)).toBe(true);
   });
 
-  it.each(["O", "INJ", "NA", "SUSP"])("doesn't count on a player tagged %s", (tag) => {
+  it.each(["O", "INJ", "NA", "SUSP", "OFS"])("doesn't count on a player tagged %s", (tag) => {
     expect(mayPlay(tag)).toBe(false);
   });
 });

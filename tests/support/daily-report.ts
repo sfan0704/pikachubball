@@ -5,7 +5,6 @@ import {
   playersReportSchema,
   type ActionsReport,
   type CategoryDiffView,
-  type Last30View,
   type PlayersReport,
   type ReadyReport,
   type ReportedPlayer,
@@ -223,9 +222,13 @@ const DAY_TO_DAY = { designation: "DTD", reason: "Ankle" };
 const WEEK_LEFT = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
 
 /** A ranking of `count` made-up free agents; the third is on waivers and the fourth is hurt. */
-export function buildRanking(count: number, streaming: boolean): ActionsReady["availableThisWeek"] {
+export function buildRanking(
+  count: number,
+  streaming: boolean,
+  categories: readonly LeagueCategory[] = STANDARD_CATEGORIES
+): ActionsReady["availableThisWeek"] {
   return {
-    leftOut: { tooFewGames: 41, ...(streaming ? { out: 23 } : {}) },
+    leftOut: { outForSeason: 6, tooFewGames: 41, ...(streaming ? { out: 23 } : {}) },
     playersUnranked: streaming ? { "no-open-slot-game": 58 } : {},
     players: Array.from({ length: count }, (_, index) => ({
       playerKey: `466.p.${streaming ? 20001 + index : 20101 + index}`,
@@ -233,6 +236,7 @@ export function buildRanking(count: number, streaming: boolean): ActionsReady["a
       nbaTeam: ["SAS", "ORL", "DAL", "CHI"][index % 4],
       eligiblePositions: index % 2 === 0 ? ["SF"] : ["PG", "SG"],
       injury: index === 3 ? DAY_TO_DAY : null,
+      averages: values(SEASON, categories),
       owner:
         index === 2
           ? { kind: "waivers" as const, clearsOn: "2026-11-12" }
@@ -277,24 +281,7 @@ const DIFFS = [
   [-6, -9, 0],
 ] as const;
 
-const ATTEMPTS: readonly [string, number][] = [
-  ["3", 9.8],
-  ["6", 2.4],
-  ["9", 6.6],
-];
-
 function buildOutlook(categories: readonly LeagueCategory[]): ActionsReady["outlook"] {
-  const averages = (player: number): Last30View => ({
-    ...Object.fromEntries(
-      ATTEMPTS.map(([statId, value]) => [statId, { value, shade: 0 as const }])
-    ),
-    ...Object.fromEntries(
-      categories.map(({ statId }, at) => [
-        statId,
-        { value: SEASON[at % SEASON.length], shade: (at + player) % 5 === 0 ? 1 : 0 },
-      ])
-    ),
-  });
   return {
     diff: {
       gamesPlayed: { mine: 14, theirs: 19 },
@@ -306,11 +293,6 @@ function buildOutlook(categories: readonly LeagueCategory[]): ActionsReady["outl
         ])
       ),
     },
-    last30: Object.fromEntries(
-      [20001, 20101].flatMap((first) =>
-        Array.from({ length: 20 }, (_, index) => [`466.p.${first + index}`, averages(index)])
-      )
-    ),
   };
 }
 
@@ -338,8 +320,8 @@ export function buildActionsReport(overrides: Partial<ActionsReady> = {}): Actio
       days: WEEK_LEFT.map((date, index) => ({ date, open: [1, 4, 0, 3, 2][index] })),
     },
     pool: { playersRead: 312, complete: true },
-    availableThisWeek: buildRanking(20, true),
-    availableThisSeason: buildRanking(20, false),
+    availableThisWeek: buildRanking(20, true, categories),
+    availableThisSeason: buildRanking(20, false, categories),
     ...overrides,
   });
   return report as ActionsReady;

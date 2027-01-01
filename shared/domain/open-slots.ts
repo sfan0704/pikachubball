@@ -30,6 +30,11 @@ export function mayPlay(designation: string | null): boolean {
   return designation === null || MAY_PLAY.has(designation);
 }
 
+/** Whether Yahoo's injury tag today says the player won't play again this season. */
+export function isOutForSeason(designation: string | null): boolean {
+  return designation === "OFS";
+}
+
 /**
  * Places one player, moving already placed ones to other slots they fit when
  * that frees a slot. `placed` holds each slot's player and changes only on success.

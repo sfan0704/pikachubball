@@ -294,7 +294,8 @@ describe("Analytics, weekly outlook", () => {
     expect(rows).toHaveLength(8);
     expect(rows[0]).toHaveTextContent("Quinn Rivers 1");
     expect(rows[0]).toHaveTextContent("Fits an open slot Wed, Fri, Sun.");
-    expect(rows[0]).toHaveTextContent(".47, top quarter9.8 attempts.812.4 attempts1.817.4");
+    expect(rows[0]).toHaveTextContent(".47.811.817.4");
+    expect(table.getByText("Season averages")).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent("Clears waivers Thu.");
     expect(table.getByRole("columnheader", { name: /^TO ?, punted$/ })).toBeInTheDocument();
     expect(pickups.getByTestId("open-slots")).toHaveTextContent("Wed1Thu4Fri0Sat3Sun2");
@@ -308,8 +309,11 @@ describe("Analytics, weekly outlook", () => {
   it("lists the rest of the season without days, with injuries and waivers", async () => {
     const user = userEvent.setup();
     savePunts([]);
+    const season = buildRanking(20, false);
+    const [first, ...others] = season.players;
+    const unread = { ...first, averages: { ...first.averages, "12": { value: null } } };
     actions = buildActionsReport({
-      outlook: { ...buildActionsReport().outlook, last30: {} },
+      availableThisSeason: { ...season, players: [unread, ...others] },
     });
     showWeekly();
 

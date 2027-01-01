@@ -1,17 +1,13 @@
 /**
  * What only the Analytics screen shows of the week (FAN-229): why the user's
- * team is ahead or behind and where the week is heading, and the available
- * players' last 30 days. It uses what the actions section already read, so it
- * asks Yahoo for nothing more.
+ * team is ahead or behind and where the week is heading. It uses what the
+ * actions section already read, so it asks Yahoo for nothing more.
  */
 import {
-  addDays,
   appearance,
   gamesPlayed,
   mayPlay,
   recentBaseline,
-  REPORT_CUTOFFS,
-  topShares,
   weekDiff,
   type AheadGames,
   type CountedGame,
@@ -78,30 +74,11 @@ function diffOut(
   };
 }
 
-/** Every available player's last 30 days, those with enough games to be ranked. */
-function last30Out(read: ActionsRead, categories: readonly LeagueCategory[]) {
-  const periods = new Map<string, PeriodTotals>();
-  for (const [playerKey, season] of read.available.periods.season) {
-    const recent =
-      season.gamesPlayed < REPORT_CUTOFFS.pickupMinGames
-        ? null
-        : baselineOf(read, playerKey, addDays(read.reportDate, 1));
-    if (recent !== null) {
-      periods.set(playerKey, recent);
-    }
-  }
-  return topShares(periods, categories);
-}
-
-/** The week's differences, and the averages of the available players who are ranked. */
+/** The week's differences. */
 export function outlookOut(
   read: ActionsRead,
   teams: { readonly mine?: TeamRow; readonly theirs?: TeamRow },
-  categories: readonly LeagueCategory[],
-  ranked: ReadonlySet<string>
+  categories: readonly LeagueCategory[]
 ) {
-  const last30 = [...last30Out(read, categories)].filter(([playerKey]) => ranked.has(playerKey));
-  return {
-    outlook: { diff: diffOut(read, teams, categories), last30: Object.fromEntries(last30) },
-  };
+  return { outlook: { diff: diffOut(read, teams, categories) } };
 }

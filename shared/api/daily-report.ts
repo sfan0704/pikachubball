@@ -157,6 +157,8 @@ const pickupSchema = z.object({
     z.object({ kind: z.literal("freeAgent") }),
     z.object({ kind: z.literal("waivers"), clearsOn: dateSchema }),
   ]),
+  /** Season averages. */
+  averages: valuesSchema,
   /** The dates a game fills an open slot; this week's ranking only. */
   openSlotGames: z.object({ dates: z.array(dateSchema) }).optional(),
 });
@@ -164,7 +166,11 @@ const pickupSchema = z.object({
 export type Pickup = z.infer<typeof pickupSchema>;
 
 const rankingSchema = z.object({
-  leftOut: z.object({ tooFewGames: z.number(), out: z.number().optional() }),
+  leftOut: z.object({
+    outForSeason: z.number(),
+    tooFewGames: z.number(),
+    out: z.number().optional(),
+  }),
   /** How many players have no rank, by reason. */
   playersUnranked: z.record(z.string(), z.number()),
   players: z.array(pickupSchema),
@@ -204,14 +210,7 @@ export type WeekDiffView = z.infer<typeof weekDiffSchema>;
 const outlookSchema = z.object({
   /** Null in a week without an opponent. */
   diff: weekDiffSchema.nullable(),
-  /** The ranked players' last 30 days by player key, then stat id; a player without enough games isn't there. */
-  last30: z.record(
-    z.string(),
-    z.record(z.string(), z.object({ value: nullableNumber, shade: shadeSchema }))
-  ),
 });
-
-export type Last30View = z.infer<typeof outlookSchema>["last30"][string];
 
 const actionsBodySchema = z.object({
   outlook: outlookSchema,
