@@ -16,6 +16,10 @@ S = \sum_{c \,\in\, \text{unpunted}} \left[ \Phi\!\left(\frac{g_c + \Delta g_c}{
 
 `g` is the projected final gap in a category, `s` is its swing, `Δg` is what the whole plan for the spot changes, and `Φ` is the normal distribution's cumulative function. `S` is in **category wins**: +0.40 means 0.4 more categories won on average. It can be negative.
 
+**What the number means.** Compare two forecasts from the same snapshot. In the first, the spot stays empty. In the second, the named player starts the best plan the search found for that spot. The list orders those plans by `S`. The player's own contribution appears separately in the [worked example](#example-how-one-players-numbers-add-up).
+
+For example, if the chances in two categories rise from 40% to 65% and from 55% to 70%, the plan adds 0.25 + 0.15 = 0.40 expected category wins. Linearity of expectation lets us add these changes even when categories move together. The probability of winning the whole matchup is a different question and would require knowing how the results move together.
+
 **Rest of season:** who is the best player to keep? It is the mean of a player's standard-deviation scores over the unpunted categories, all weighted **equally** (`playerScore` in [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts)). It uses nothing about this week's games or opponent. Equal weights are the owner's decision: a player you keep should help across the board.
 
 Both lists give facts. They never name someone to drop or a later player to add.
@@ -136,7 +140,7 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | No available player can change a chance | No order (`settled`) |
 | No opponent this week | No chances, plan or add limits. The report lists players by their mean one-game value over the unpunted categories, equally weighted, times the nights that fit an open slot |
 
-**On screen** a chance that isn't certain never reads 0% or 100%, but "<1%" or ">99%". The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
+**On screen** the intended labels for unsettled chances that round to the extremes are `<1%` and `>99%`. At exactly 99.5%, `chanceText` currently rounds up to `100%` because the upper check is strict. This display edge case does not change the underlying chance or the order. The weekly outlook's final difference is the same projected gap `g`, and it is called likely decided from 1.5 swings, a chance of about 93% or more for the leader.
 
 ## Why weight = closeness × impact
 
@@ -172,6 +176,8 @@ Steals are nearly won, so they barely count, although a steal still adds a littl
 ### Why weights don't set the final order
 
 The weight is a slope, exact only for a tiny change. A run of several games moves along the curve, and the gain shrinks as a category becomes safe. So weights only choose who could cover each night. Every finished plan is then scored with `S`, which recomputes each chance in full and each percentage from summed makes and attempts.
+
+**One ranking rule across all budgets.** With one add, compare each player's own run. With more adds, compare the whole plan starting with each player. Recomputing weights can change which follow-up runs the search tries. It never changes the unit used for sorting. Even when two methods pick the same player, only the change in expected wins directly explains the number shown.
 
 The swing stays at its starting value while plans are scored. Every player is then judged on the same scale, checking A before B gives the same numbers as B before A, and adding production never looks worse only because it adds luck. Updating the swing for each pickup was tested and picked no clearly better players ([below](#does-the-order-find-better-players)).
 
@@ -241,6 +247,15 @@ Every plan scored for a cap of `K` is also scored for `K + 1`, and the best is k
 
 A row assumes that particular player is added first. The budget summary also considers an empty plan worth zero. If all additions hurt, a row can be negative while the best use of the budget is zero adds. `gainsByAdds` subtracts the previous budget’s best gain (zero for the first step). Its `plannedAdds` counts the winning plan’s runs, not the size of the budget.
 
+For a usable budget `k`, let `R_k(p)` be the best score found with player `p` first. The add line takes the best result across all first players, including the option to leave the spot empty.
+
+```math
+B_0 = 0, \qquad B_k = \max(0, \max_p R_k(p)), \qquad
+\text{value of add } k = B_k - B_{k-1}
+```
+
+The best plan at `k` can start with a different player than at `k − 1`. A zero increment in the middle does not justify stopping. The planner considers all feasible budgets automatically and uses fewer acquisitions on a tie. Keeping the same player through a break in their schedule costs no extra add.
+
 ### Equal values
 
 Values are rounded to 9 decimals, and the same number is equal. Fewer adds win, then the lowest player id. The same inputs always give the same order. Players with equal values show the same rank.
@@ -289,7 +304,11 @@ Three different questions were tested. A good answer to one isn't evidence for a
 | Is a better player listed first? | [Order](#does-the-order-find-better-players): holding one player, then streaming | 10,630 and 5,441 cases |
 | Does the quick search find the best plan? | [Planner](#does-the-planner-find-the-best-plan) | 2,256 cases, and 300 with 5 to 14 adds |
 
-**The data.** Weeks 2 to 9 of 2026-27 in one private 14-team, nine-category league. Each case stands on a past morning and uses only what was known then. Yahoo doesn't give a whole league's past lineups in one place, so rosters were rebuilt from the draft and every transaction, and starters were worked out so that the games add up to Yahoo's weekly totals. Of 110 team-weeks with a total, 83 matched exactly, 21 were within 3 counting stats and 6 were left out.
+**Which inputs each test used.** The research covered weeks 2 to 9 of 2026-27 in one private 14-team, nine-category league. Rosters were reconstructed from the draft and transactions. Historical lineups, waiver status and injury tags were incomplete.
+
+- **Forecast comparison.** The main comparison fitted past starting lineups to final weekly totals. Of 110 team-weeks with totals, 83 matched exactly, 21 were within 3 counting stats and 6 were excluded. Using the final totals to infer earlier scores can introduce look-ahead bias.
+- **Corrected hold and streaming tests.** These retained the six team-weeks and reconstructed scores day by day. For past games, the rule chose up to ten rostered players who appeared, ranked by earlier per-game averages of `PTS + 1.2 REB + 1.5 AST + 3 STL + 3 BLK`. For remaining games the rule ranked healthy scheduled players by the same measure. The historical schedule came from games actually played, so a later postponement can affect this reconstruction.
+- **Eligibility.** The replay used the prior day's rosters. It required four games played and fewer than two consecutive missed games for a pickup. The three-game absence rule applied to rostered players. Production uses current Yahoo designations, lineup positions, game times and waiver dates.
 
 **Every pair or real opponents.** Most results compare every pair of teams in a week, as all-play does, because there are far more of them. Real opponents are reported apart.
 
@@ -342,7 +361,9 @@ A second check used made-up teams of real players. The constants were measured o
 - Scoring directly with `S` picked a different first player 16% of the time and wasn't clearly better. It was chosen because the order and the number shown are then the same thing.
 - In hindsight the best first player would have added 0.75, so most of a pickup's result is luck.
 
-**Streaming one spot.** Each list names a first player, who is added on the night their best run starts. After that every list follows the same planner, worked out again each morning. So only the first name differs:
+**Streaming one spot.** Each list names a first player. A plan may wait until that player's first usable game. Each morning before the first add, the replay checks the named player's run again. If that player is no longer eligible or has no usable night, it chooses a replacement from that morning's plans. Once a player is held, every method uses the same daily rule. It updates the matchup with the spot's accumulated stats and uses current weights to compare keeping that player against switching tonight. An add still counts if the player misses the game.
+
+The table compares first-pick rules under that shared continuation policy. The weighted list multiplies the initial weighted game value by eligible games. The streaming list scores plans directly. The separate fixed-weight planner also scores plans directly, but skips the second search with updated weights.
 
 | Cap | Previous order | Weighted | Short window | **Streaming order** | Gain over previous, 95% range | Weeks better |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -410,7 +431,7 @@ The 17% in the hold test against real opponents is a different result, and still
 - **Eight weeks of one league.** Days of one matchup overlap: misses on neighboring days correlate at 0.76 to 0.95, and the first and last day at 0.35. Pairs share teams. That's why ranges come from weeks, and the thousands of rows aren't thousands of separate tests.
 - **Too sure early in the week.** With 7 days left the swing would need to be about 30% wider, and with 1 to 4 days left 5% to 10%.
 - **Simplified lineups.** The tests start the best ten healthy players a day and ignore positions.
-- **Past injury tags don't exist.** Three missed games in a row stand in for out.
+- **Injury history is incomplete.** The replay uses different missed-game thresholds for rostered players and pickups, as described in [Evidence](#evidence).
 - **Not modeled:** role changes, opponent strength, return dates, links between players or categories, and other managers taking a later player first.
 - **The lost player isn't subtracted.** The list assumes one open spot, so the estimate leaves out what a dropped player would have given.
 
@@ -433,6 +454,14 @@ Add `--no-punts`, `--weeks 2,3` or `--adds 1,2` to change the run. Rerun on 2027
 | --- | --- | --- | --- | --- | --- |
 | Every pair | 119,702 | 0.266 | 0.360 | 0.398 | 0.427 |
 | `--real` | 18,568 | 0.256 | 0.336 | 0.380 | 0.404 |
+
+**How to reconcile a rerun.** Match rows by week, morning, team, opponent, cap and method. Check the selected player, first actual pickup, planned and realized counts, projected gain and realized category wins separately. For a changed first pickup, inspect eligibility and open nights on the day of the switch. Matching rounded averages can hide individual differences.
+
+For a code comparison, feed the same projected finals, remaining games, eligible nights and player pool into both planners. Allow immediate returns only for replay parity. Compare first picks and scores before comparing counts. The replay can split a continuous hold into two runs where production charges one add. Record remaining discrepancies and library versions privately.
+
+An independent reconstruction tests a different question. Changing roster cutoffs, starter selection, missing-game rules or waiver assumptions can change the first pick before the scoring code is tested. Compare common mornings first. Evaluate the size of the displayed gain separately from which player ranks first. The weeks 10 to 14 check should keep the ranking rule fixed and report both measures.
+
+**What the January 2027 review established.** On shared replay inputs with immediate returns, production and the rerun agreed on the first pick and differed by less than `0.000001` in projected gain across the actual-opponent sample. The archived means reproduced to three decimals. Some individual rows differed, including a realized result in the all-play sample. The cause of those differences remains open. The independent reconstruction used different lineup and eligibility rules and produced lower average gains. Treat the displayed value as an estimate for the whole plan. Agreement between implementations alone cannot establish calibration.
 
 **What it can't show.** The replay starts from finished projections, so it checks the swing, the chances and the planner, not the app's projections. It also ignores positions. The app's numbers therefore won't match it exactly. Explain a difference; don't change expected values to remove it.
 
