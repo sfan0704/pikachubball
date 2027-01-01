@@ -177,7 +177,9 @@ describe("Analytics, weekly outlook", () => {
 
     await user.click(pickups.getByRole("button", { name: "Choose your punts" }));
     const picker = within(await screen.findByRole("dialog", { name: "Your punts" }));
-    expect(picker.getByText("Saved to your account for this team.")).toBeInTheDocument();
+    expect(
+      picker.getByText("Saved to your account for this team. Your agents use these too.")
+    ).toBeInTheDocument();
     expect(picker.getByRole("button", { name: "Pick a category" })).toBeDisabled();
     await user.click(picker.getByRole("button", { name: "TO" }));
     await user.click(picker.getByRole("button", { name: "FG%" }));

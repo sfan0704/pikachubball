@@ -56,7 +56,9 @@ function PuntsForm({ categories, punts, onSave, saving }: PuntsFormProps) {
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">Saved to your account for this team.</p>
+      <p className="text-xs text-muted-foreground">
+        Saved to your account for this team. Your agents use these too.
+      </p>
       {saving.isError && (
         <p role="alert" className="text-xs text-destructive">
           Your punts weren&apos;t saved. They count until you leave this screen. Try again to keep
