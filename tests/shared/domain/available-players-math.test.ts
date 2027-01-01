@@ -34,7 +34,7 @@ function exampleWeek(): WeekForecast {
       forecastOf(rules, category, mine, { theirs: 100, swing }),
     ])
   );
-  return { ...rules, mine, categories, withoutAverage: [] };
+  return { ...rules, mine, categories, withoutAverage: [], gamesLeft: null };
 }
 
 describe("the worked examples in docs/reference/available-players-math.md", () => {

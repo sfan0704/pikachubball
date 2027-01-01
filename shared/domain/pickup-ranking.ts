@@ -70,17 +70,6 @@ export interface PickupRanking<Row extends RankedPlayer> {
   readonly unscoredCategories: readonly string[];
 }
 
-/** What streaming needs to know about this week. */
-export interface StreamingWeek {
-  /**
-   * Stat ids of the categories either team can still take. A category that
-   * couldn't be checked belongs here too: unknown doesn't mean decided.
-   */
-  readonly categoriesInPlay: ReadonlySet<string>;
-  /** Each player's games that fit an open lineup slot; a player not listed is unknown. */
-  readonly openSlotGames: ReadonlyMap<string, number>;
-}
-
 /** Where numbers are rounded, so float noise can't separate equal players. */
 const DECIMALS = 9;
 
@@ -254,18 +243,18 @@ export function playerScore(
 
 /**
  * What one more game from the player adds this week: the mean of their stream
- * scores in the categories in play that aren't punted. Null when a counted
+ * scores in the counted categories that aren't punted. Null when a counted
  * category is unknown or none counts. Streams rank by it times games.
  */
 export function oneGameScore(
   pool: ScoringPool,
   period: PeriodTotals,
   punts: ReadonlySet<string>,
-  categoriesInPlay: ReadonlySet<string>
+  counted: ReadonlySet<string>
 ): number | null {
   return meanScore(
     streamScores(pool, period),
-    countedIn(pool, (statId) => categoriesInPlay.has(statId) && !punts.has(statId))
+    countedIn(pool, (statId) => counted.has(statId) && !punts.has(statId))
   );
 }
 
@@ -341,20 +330,23 @@ export function rankHolds(
 }
 
 /**
- * Streaming pickups, best first: what one game adds, on average, in the
- * categories still in play and not punted, times the games that fit an open lineup slot. A player
- * with no such game, or whose games are unknown, is left out and named.
+ * Streaming pickups for a week without an opponent, best first: what one game
+ * adds, on average, in the categories that aren't punted, times the games that
+ * fit an open lineup slot (`openSlotGames`, where a player not listed is
+ * unknown). A player with no such game, or whose games are unknown, is left
+ * out and named.
  */
 export function rankStreams(
   pool: ScoringPool,
   candidates: readonly PlayerPeriod[],
   punts: ReadonlySet<string>,
-  { categoriesInPlay, openSlotGames }: StreamingWeek
+  openSlotGames: ReadonlyMap<string, number>
 ): PickupRanking<RankedStream> {
+  const everyCategory = new Set(pool.categories.map(({ statId }) => statId));
   return rankingOf<RankedStream>(
     pool,
     candidates,
-    (statId) => categoriesInPlay.has(statId) && !punts.has(statId),
+    (statId) => !punts.has(statId),
     (player, counted) => {
       const { playerKey } = player;
       const games = openSlotGames.get(playerKey);
@@ -363,7 +355,7 @@ export function rankStreams(
         return { playerKey, reason, missingCategories: [] };
       }
       const categoryScores = streamScores(pool, player.period);
-      const oneGame = oneGameScore(pool, player.period, punts, categoriesInPlay);
+      const oneGame = oneGameScore(pool, player.period, punts, everyCategory);
       return oneGame === null
         ? withoutScore(player, categoryScores, counted)
         : { playerKey, score: roundOff(oneGame * games), games, categoryScores };

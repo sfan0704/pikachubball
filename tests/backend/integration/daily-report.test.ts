@@ -113,7 +113,8 @@ describe("the report endpoint and get_daily_report on the same recorded data", (
     });
 
     const punting = await ranked("5,19");
-    expect(punting.availableThisWeek.players.length).toBeGreaterThan(10);
+    // A starter's line can't be read here, so neither has an order for the week, and both say why.
+    expect(punting.availableThisWeek.order).toEqual({ kind: "none", reason: "no-forecast" });
     expect(punting.availableThisSeason.players.length).toBeGreaterThan(10);
     const { availableThisWeek, availableThisSeason } = punting;
     expect(tool.body).toMatchObject({ availableThisWeek, availableThisSeason });

@@ -17,8 +17,11 @@ import { EIGHT_CATEGORIES, TEN_CATEGORIES } from "../../../support/builders";
 import {
   buildActionsReport,
   buildPlayersReport,
-  buildRanking,
+  buildSeasonRanking,
+  buildWeekRanking,
+  limited,
   REPORT_FETCHED_AT,
+  withoutOrder,
 } from "../../../support/daily-report";
 import { jsonResponse } from "../../../support/fetch";
 import { resizeTo, START_WIDTH } from "../../../support/viewport";
@@ -165,10 +168,22 @@ describe("Analytics, weekly outlook", () => {
   it("shows a dash, never 0, for adds Yahoo doesn't give", async () => {
     savePunts([]);
     actions = buildActionsReport({
-      addsLeft: { mine: { thisWeek: { value: null } }, theirs: null },
+      availableThisWeek: withoutOrder("limit-unreadable"),
+      addsLeft: {
+        mine: {
+          thisWeek: { kind: "unreadable", reason: "cap-missing" },
+          thisSeason: { kind: "unlimited" },
+        },
+        theirs: null,
+      },
     });
     showWeekly();
-    expect((await screen.findByTestId("adds-left")).textContent).toBe("— adds left");
+    const pickups = within(await card("Available players"));
+    expect(await pickups.findByText("Add limit not read.")).toBeVisible();
+    expect(pickups.queryByTestId("adds-left")).toBeNull();
+    await userEvent.setup().click(pickups.getByRole("button", { name: "Rest of season" }));
+    expect(pickups.getByTestId("adds-left").textContent).toBe("— adds left this week");
+    expect(pickups.getByTestId("available-players")).toBeInTheDocument();
   });
 
   it("sorts nobody until punts are chosen", async () => {
@@ -289,27 +304,28 @@ describe("Analytics, weekly outlook", () => {
 
     const pickups = within(await card("Available players"));
     const table = within(await pickups.findByTestId("available-players"));
-    // The first row is the headings.
-    const rows = table.getAllByRole("row").slice(1);
+    // The first two rows are the headings and the chances.
+    const [, chances, ...rows] = table.getAllByRole("row");
+    expect(chances).toHaveTextContent(/^Chance now41%54%35%62%99%58%92%>99%–$/);
     expect(rows).toHaveLength(8);
     expect(rows[0]).toHaveTextContent("Quinn Rivers 1");
-    expect(rows[0]).toHaveTextContent("Fits an open slot Wed, Fri, Sun.");
+    expect(rows[0]).toHaveTextContent("Counts Wed, Fri. Fits, but not counted, Sun.");
     expect(rows[0]).toHaveTextContent(".47.811.817.4");
     expect(table.getByText("Season averages")).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent("Clears waivers Thu.");
     expect(table.getByRole("columnheader", { name: /^TO ?, punted$/ })).toBeInTheDocument();
     expect(pickups.getByTestId("open-slots")).toHaveTextContent("Wed1Thu4Fri0Sat3Sun2");
-    expect(pickups.getByTestId("adds-left")).toHaveTextContent("2 adds left (Team 8: 4)");
+    expect(pickups.getByTestId("adds-left")).toHaveTextContent("2 adds left this week (Team 8: 4)");
 
     await user.click(pickups.getByRole("button", { name: "Show all 20" }));
-    expect(table.getAllByRole("row")).toHaveLength(21);
+    expect(table.getAllByRole("row")).toHaveLength(22);
     expect(pickups.queryByRole("button", { name: /Show all/ })).toBeNull();
   });
 
   it("lists the rest of the season without days, with injuries and waivers", async () => {
     const user = userEvent.setup();
     savePunts([]);
-    const season = buildRanking(20, false);
+    const season = buildSeasonRanking(20);
     const [first, ...others] = season.players;
     const unread = { ...first, averages: { ...first.averages, "12": { value: null } } };
     actions = buildActionsReport({
@@ -336,8 +352,8 @@ describe("Analytics, weekly outlook", () => {
     }));
     actions = buildActionsReport({ openLineupSlots: { days } });
     showWeekly();
-    const [, row] = within(await screen.findByTestId("available-players")).getAllByRole("row");
-    expect(row).toHaveTextContent("3 games fit");
+    const [, , row] = within(await screen.findByTestId("available-players")).getAllByRole("row");
+    expect(row).toHaveTextContent("2 nights count");
   });
 
   it("ranks nobody for this week without open slots, says so, and still sorts the season", async () => {
@@ -345,10 +361,8 @@ describe("Analytics, weekly outlook", () => {
     savePunts([]);
     actions = buildActionsReport({
       openLineupSlots: { days: null },
-      availableThisWeek: {
-        ...buildRanking(0, true),
-        playersUnranked: { "open-slot-games-unknown": 248 },
-      },
+      availableThisWeek: withoutOrder("no-forecast"),
+      categoryChances: { "12": { chance: null, settled: false, reason: "schedule-not-read" } },
     });
     showWeekly();
 
@@ -364,31 +378,123 @@ describe("Analytics, weekly outlook", () => {
     savePunts([]);
     actions = buildActionsReport({
       pool: { playersRead: 50, complete: false },
-      availableThisWeek: buildRanking(0, true),
-      availableThisSeason: buildRanking(0, false),
+
+      availableThisSeason: buildSeasonRanking(0),
     });
     showWeekly();
 
     const pickups = within(await card("Available players"));
     expect(await pickups.findByText("Not every player was read.")).toBeInTheDocument();
-    expect(
-      pickups.getByText("No available player has a game that fits your open slots.")
-    ).toBeInTheDocument();
     await user.click(pickups.getByRole("button", { name: "Rest of season" }));
     expect(pickups.getByText("No available player can be rated.")).toBeInTheDocument();
   });
 
   it("keeps the available players in a week without an opponent", async () => {
     savePunts([]);
-    const { score, outlook } = buildActionsReport();
+    const { score, outlook, availableThisWeek } = buildActionsReport();
+    const { players } = availableThisWeek;
     actions = buildActionsReport({
+      categoryChances: null,
+      availableThisWeek: {
+        ...availableThisWeek,
+        order: { kind: "equal-weights" },
+        players: players.map((player) => ({ ...player, plan: null })),
+      },
       score: { ...score, opponent: null },
       outlook: { ...outlook, diff: null },
     });
     showWeekly();
 
     expect(await screen.findByText(/Your team has no matchup this week/)).toBeVisible();
-    expect(await screen.findByTestId("available-players")).toBeVisible();
+    const table = within(await screen.findByTestId("available-players"));
+    expect(screen.getByText("No matchup this week.")).toBeVisible();
+    expect(table.queryByText("Chance now")).toBeNull();
+    expect(table.queryByRole("columnheader", { name: /WINS/ })).toBeNull();
+    expect(table.queryByRole("button")).toBeNull();
+  });
+
+  it("opens what each add brings, by keyboard too", async () => {
+    savePunts([]);
+    showWeekly();
+    const summary = await screen.findByTestId("adds-summary");
+    expect(summary).toHaveTextContent(
+      "Most category wins from one spot: 1 add +0.36 · 2 adds +0.44"
+    );
+    const rows = within(summary).getAllByRole("row", { hidden: true });
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Adds usedThis add bringsTotal",
+      "1+0.36+0.36",
+      "2+0.08+0.44",
+    ]);
+    expect(
+      screen.getByText("Wins don't subtract what you lose by dropping someone.")
+    ).toBeInTheDocument();
+  });
+
+  it("calls the list hypothetical when no adds are left", async () => {
+    savePunts([]);
+    const week = buildWeekRanking(3);
+    actions = buildActionsReport({
+      addsLeft: { mine: { thisWeek: limited(0), thisSeason: limited(5) }, theirs: null },
+      availableThisWeek: {
+        ...week,
+        order: {
+          kind: "streaming",
+          addsAllowed: 0,
+          hypothetical: true,
+          winsByAdds: [{ adds: 1, winsAdded: 0.36, thisAddBrings: 0.36 }],
+        },
+      },
+    });
+    showWeekly();
+    expect(await screen.findByTestId("adds-summary")).toHaveTextContent(
+      "If you had one add: +0.36"
+    );
+    expect(screen.getByTestId("adds-left").textContent).toBe("0 adds left this week");
+  });
+
+  it("opens a player's nights and chances from the keyboard, and returns to the name", async () => {
+    const user = userEvent.setup();
+    savePunts(["5", "19"]);
+    showWeekly();
+    const list = within(await screen.findByTestId("available-players"));
+    const name = list.getByRole("button", { name: /Quinn Rivers 2/ });
+    name.focus();
+    await user.keyboard("{Enter}");
+    const sheet = within(await screen.findByRole("dialog", { name: "Quinn Rivers 2" }));
+    expect(sheet.getByText("PG, SG · uses 2 of 2 adds")).toBeVisible();
+    const nights = sheet.getAllByRole("listitem").map((night) => night.textContent);
+    expect(nights).toEqual(["Thu Wait", "Sat Start"]);
+
+    const rows = within(sheet.getByTestId("pickup-chances")).getAllByRole("row");
+    expect(rows[0]).toHaveTextContent("Chance to winNowAfter SatWith later adds");
+    // Punted categories aren't there.
+    expect(rows.map((row) => within(row).queryAllByRole("rowheader")[0]?.textContent)).toEqual([
+      undefined,
+      "FT%",
+      "3PM",
+      "PTS",
+      "REB",
+      "AST",
+      "STL",
+      "BLK",
+      "Category wins added",
+    ]);
+    expect(rows[1]).toHaveTextContent("FT%54%57%59%");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(name).toHaveFocus();
+  });
+
+  it("leaves out later adds for a player whose plan has none", async () => {
+    savePunts([]);
+    showWeekly();
+    const list = within(await screen.findByTestId("available-players"));
+    await userEvent.setup().click(list.getByRole("button", { name: /Quinn Rivers 3/ }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Quinn Rivers 3" }));
+    expect(sheet.getByText("SF · uses 1 of 2 adds")).toBeVisible();
+    expect(sheet.queryByText("With later adds")).toBeNull();
+    expect(sheet.queryByText("Later add")).toBeNull();
   });
 
   it.each([
@@ -400,7 +506,7 @@ describe("Analytics, weekly outlook", () => {
     showWeekly();
 
     const table = within(await screen.findByTestId("available-players"));
-    expect(table.getAllByRole("columnheader")).toHaveLength(categories.length);
+    expect(table.getAllByRole("columnheader")).toHaveLength(categories.length + 1);
   });
 });
 

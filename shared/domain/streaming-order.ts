@@ -11,7 +11,7 @@ import type { LeagueRules } from "./league-rules";
 import { mayPlay } from "./open-slots";
 import { roundOff } from "./pickup-ranking";
 import { addTotals } from "./projected-totals";
-import { nightsFor, openNights, type OpenNight } from "./stream-nights";
+import { nightsFor, nightsForAdds, openNights, type OpenNight } from "./stream-nights";
 import type { Run } from "./stream-runs";
 import {
   beats,
@@ -240,11 +240,11 @@ export function planStreaming(input: StreamingInput): StreamingOrder {
   if (none !== null) {
     return none;
   }
-  const open = openNights(snapshot, rules);
-  if (open === null) {
+  const nights = openNights(snapshot);
+  if (nights === null) {
     throw new Error("A week with a forecast has a lineup the app knows");
   }
-  const { players, leftOut } = split(candidates, open, forecast);
+  const { players, leftOut } = split(candidates, nightsForAdds(nights, rules), forecast);
   const allowance = addAllowance(
     balances,
     players.flatMap(({ nights }) => nights)

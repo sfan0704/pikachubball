@@ -117,7 +117,7 @@ describe("teamAhead", () => {
     const rookie = snapshotPlayer({ playerKey: "r", season: seasonOf({}, 0), dates: [DAYS[1]] });
     const idle = { ...rookie, playerKey: "s", dates: [] };
     const result = teamAhead(WEEK, { counted: {}, players: [rookie, idle] }, POOL);
-    expect(result).toEqual({ kind: "known", games: [], withoutAverage: ["r"] });
+    expect(result).toEqual({ kind: "known", games: [], withoutAverage: ["r"], gamesLeft: 0 });
   });
 
   it("gives the same games in the same order however the players arrive", () => {

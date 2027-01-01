@@ -21,6 +21,7 @@ export interface StatRowGroup {
 
 // The table reaches past the card's padding on a phone, where six columns then fit; the names keep the padding.
 const NAME_WIDTH = "w-[98px] min-w-[98px] max-w-[98px] pl-2 md:w-[13.5rem] md:max-w-none md:pl-0";
+const CORNER = "pb-1 align-bottom text-[0.65625rem] leading-tight text-muted-foreground";
 const STICKY = "sticky left-0 z-10 bg-card text-left";
 
 /** The first column past the right edge; every column shows until the table is measured. */
@@ -73,6 +74,26 @@ function ColumnHeading({
       </span>
       {struck && <span className="sr-only">, punted</span>}
     </th>
+  );
+}
+
+function LeadRow({
+  columns,
+  lead: { name, values },
+}: Pick<StatTableProps, "columns"> & { lead: NonNullable<StatTableProps["lead"]> }) {
+  const line = "border-y py-1.5 text-xs font-semibold";
+  return (
+    <tr>
+      <th scope="row" className={cn(STICKY, NAME_WIDTH, line)}>
+        {name}
+      </th>
+      {columns.map(({ statId }) => (
+        <td key={statId} className={cn(line, "text-center")}>
+          {values[statId]}
+        </td>
+      ))}
+      <td aria-hidden className="sticky right-0 w-3 min-w-3 border-y bg-card md:hidden" />
+    </tr>
   );
 }
 
@@ -136,6 +157,8 @@ interface StatTableProps {
   attempts?: boolean;
   /** Stat ids of the columns struck through as punted. */
   struck?: readonly string[];
+  /** A row under the headings, its values by stat id; a column without one stays empty. */
+  lead?: { readonly name: string; readonly values: Readonly<Record<string, string>> };
   testId: string;
 }
 
@@ -147,6 +170,7 @@ export function StatTable({
   corner,
   attempts = false,
   struck = [],
+  lead,
   testId,
 }: StatTableProps) {
   const { ref, firstHidden, measure, showMore } = useFirstHidden(columns.length);
@@ -166,15 +190,7 @@ export function StatTable({
       >
         <thead>
           <tr>
-            <td
-              className={cn(
-                STICKY,
-                NAME_WIDTH,
-                "pb-1 align-bottom text-[0.65625rem] leading-tight text-muted-foreground"
-              )}
-            >
-              {corner}
-            </td>
+            <td className={cn(STICKY, NAME_WIDTH, CORNER)}>{corner}</td>
             {columns.map((column) => (
               <ColumnHeading
                 key={column.statId}
@@ -185,6 +201,7 @@ export function StatTable({
             ))}
             <td aria-hidden className="sticky right-0 w-3 min-w-3 bg-card md:hidden" />
           </tr>
+          {lead !== undefined && <LeadRow columns={columns} lead={lead} />}
         </thead>
         {groups.map(({ key, heading, rows }) => (
           <tbody key={key}>

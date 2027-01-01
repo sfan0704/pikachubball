@@ -3,52 +3,13 @@
  * available ones (FAN-242): averages, form, minutes, rostered % and the games
  * left. Nothing here ranks them or says whom to drop; that is the reader's call.
  */
-import {
-  datesFrom,
-  gamesThatFit,
-  oneGameScore,
-  rosterLimit,
-  type LineupWeek,
-  type PeriodTotals,
-  type LineupGamesPlayer,
-} from "../../../shared/domain";
+import { rosterLimit, startableDates, type PeriodTotals } from "../../../shared/domain";
 import { averagesOut } from "../period-totals";
 import { workedOutFact } from "../report-section";
-import { canStart, datesLeft, isReserve, type RosterEntry } from "./report-actions-lineup";
-import { formOf, type PickupInputs } from "./report-actions-pickups";
+import { datesLeft, isReserve, type RosterEntry } from "./report-actions-lineup";
+import { formOf } from "./report-actions-pickups";
+import type { PickupInputs } from "./report-actions-ranking";
 import type { ActionsRead } from "./report-actions-reads";
-
-/** The week's lineup from today, with the slots of started players taken. */
-function lineupWeek(read: ActionsRead, roster: readonly RosterEntry[]): LineupWeek {
-  return {
-    dates: datesFrom(read.today, read.week.week.end),
-    rosterSlots: read.rules.rosterSlots,
-    locks: roster
-      .filter(({ player, isStartingSlot }) => isStartingSlot && read.begun.has(player.nbaTeam))
-      .map(({ slot }) => ({ date: read.today, slot })),
-  };
-}
-
-/** The user's players as the week's lineup takes them; null when the schedule lacks one of them. */
-function weekPlayers(
-  { read, scales, punts, categoriesInPlay }: PickupInputs,
-  roster: readonly RosterEntry[]
-): LineupGamesPlayer[] | null {
-  const players = roster.map((entry) => {
-    const { playerKey, positions, nbaTeam } = entry.player;
-    const dates = datesLeft(read, nbaTeam);
-    const season = read.rostered.season.get(playerKey);
-    return dates === null
-      ? null
-      : {
-          playerKey,
-          positions,
-          oneGame: season ? oneGameScore(scales.season, season, punts, categoriesInPlay) : null,
-          dates: canStart(read, entry) ? dates : [],
-        };
-  });
-  return players.includes(null) ? null : players.filter((player) => player !== null);
-}
 
 /** Roster spots nobody holds, injured slots aside; null when the league has a slot the app doesn't know. */
 function openRosterSpots(read: ActionsRead, roster: readonly RosterEntry[]): number | null {
@@ -119,9 +80,8 @@ export function rosterOut(
     roster,
   }: { teamKey: string; leagueKey: string; roster: readonly RosterEntry[] }
 ) {
-  const { read } = inputs;
-  const players = weekPlayers(inputs, roster);
-  const fitting = players === null ? null : gamesThatFit(lineupWeek(read, roster), players);
+  const { read, own } = inputs;
+  const fitting = startableDates(own, own.mine, own.pool);
   return {
     addsCount: addsCountOut(read, leagueKey),
     openRosterSpots: openRosterSpots(read, roster),
@@ -129,7 +89,12 @@ export function rosterOut(
       // Which games fit depends on whom the user starts, so it is an estimate.
       lineupGames: fitting === null ? "not-checked" : "estimate",
       players: roster.map((entry) =>
-        playerFacts(inputs, entry, fitting?.get(entry.player.playerKey) ?? null)
+        playerFacts(
+          inputs,
+          entry,
+          // Nobody starts a player who is out, so none of their games fit.
+          fitting === null ? null : (fitting.get(entry.player.playerKey) ?? [])
+        )
       ),
     }),
   };

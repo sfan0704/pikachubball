@@ -137,7 +137,6 @@ describe.each([
   { name: "13 categories", categories: THIRTEEN_CATEGORIES },
 ])("the rankings with $name", ({ categories }) => {
   const pool = scoringPool(categories, ROSTERED);
-  const allInPlay = new Set(ids(categories));
   const scorer = player("scorer", { ...AVERAGE, "12": 28 });
   const blocker = player("blocker", { ...AVERAGE, "18": 1.5, "12": 12 });
   const average = player("average", AVERAGE);
@@ -169,10 +168,7 @@ describe.each([
   });
 
   it("ranks streams by what each game adds times the games that fit", () => {
-    const { ranked } = rankStreams(pool, candidates, NO_PUNTS, {
-      categoriesInPlay: allInPlay,
-      openSlotGames: games,
-    });
+    const { ranked } = rankStreams(pool, candidates, NO_PUNTS, games);
     expect(keys(ranked)).toEqual(["average", "blocker", "scorer"]);
     for (const row of ranked) {
       const total = Object.values(row.categoryScores).reduce<number>((a, b) => a + (b ?? NaN), 0);
@@ -181,27 +177,23 @@ describe.each([
     }
   });
 
-  it("counts only categories in play that aren't punted for streams", () => {
-    const week = {
-      categoriesInPlay: new Set([PTS.statId, CATEGORY.blk.statId]),
-      openSlotGames: new Map(keys(candidates).map((key) => [key, 1])),
-    };
-    expect(rankStreams(pool, candidates, NO_PUNTS, week).countedCategories).toEqual(["12", "18"]);
-    const punted = rankStreams(pool, candidates, new Set([PTS.statId]), week);
-    expect(punted.countedCategories).toEqual(["18"]);
-    expect(keys(punted.ranked)).toEqual(["blocker", "average", "scorer"]);
-    expect(punted.ranked.map(({ rank }) => rank)).toEqual([1, 2, 2]);
+  it("leaves punts out of the streams' score, and ties share a rank", () => {
+    const one = new Map(keys(candidates).map((key) => [key, 1]));
+    const others = ids(categories).filter((statId) => statId !== CATEGORY.blk.statId);
+    const { ranked, countedCategories } = rankStreams(pool, candidates, new Set(others), one);
+    expect(countedCategories).toEqual([CATEGORY.blk.statId]);
+    expect(keys(ranked)).toEqual(["blocker", "average", "scorer"]);
+    expect(ranked.map(({ rank }) => rank)).toEqual([1, 2, 2]);
   });
 
   it("gives the same result whatever order the players arrive in", () => {
-    const week = { categoriesInPlay: allInPlay, openSlotGames: games };
     const reversedPool = scoringPool(categories, [...ROSTERED].reverse());
     const reversed = [...candidates].reverse();
     expect(rankHolds(reversedPool, reversed, NO_PUNTS)).toEqual(
       rankHolds(pool, candidates, NO_PUNTS)
     );
-    expect(rankStreams(reversedPool, reversed, NO_PUNTS, week)).toEqual(
-      rankStreams(pool, candidates, NO_PUNTS, week)
+    expect(rankStreams(reversedPool, reversed, NO_PUNTS, games)).toEqual(
+      rankStreams(pool, candidates, NO_PUNTS, games)
     );
   });
 });
@@ -211,13 +203,15 @@ describe("a streamer below the rostered average", () => {
   const twins = [player("one", { "12": 8 }), player("three", { "12": 8 })];
 
   it("gains from extra games in a slot that would sit empty", () => {
-    const { ranked } = rankStreams(pool, twins, NO_PUNTS, {
-      categoriesInPlay: new Set([PTS.statId]),
-      openSlotGames: new Map([
+    const { ranked } = rankStreams(
+      pool,
+      twins,
+      NO_PUNTS,
+      new Map([
         ["one", 1],
         ["three", 3],
-      ]),
-    });
+      ])
+    );
     expect(ranked.map(({ playerKey, score }) => [playerKey, score])).toEqual([
       ["three", 4.8],
       ["one", 1.6],
@@ -300,14 +294,11 @@ describe("missing data", () => {
       pool,
       [full, noTurnovers, satOut, player("noGame", { "12": 9, "19": 1 })],
       NO_PUNTS,
-      {
-        categoriesInPlay: new Set(["12", "19"]),
-        openSlotGames: new Map([
-          ["noTurnovers", 2],
-          ["satOut", 2],
-          ["noGame", 0],
-        ]),
-      }
+      new Map([
+        ["noTurnovers", 2],
+        ["satOut", 2],
+        ["noGame", 0],
+      ])
     );
     expect(ranked).toEqual([]);
     expect(unranked.map(({ playerKey, reason }) => [playerKey, reason])).toEqual([

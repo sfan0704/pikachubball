@@ -1,55 +1,23 @@
-import { useState } from "react";
-import type { Pickup } from "@shared/api/daily-report";
+import { useState, type ReactNode } from "react";
+import type { Pickup, WeekPickup } from "@shared/api/daily-report";
 import { MINUTES_STAT_ID, type LeagueCategory } from "@shared/domain";
+import { DetailSheet } from "@/features/daily-stats/DetailSheet";
 import { InjuryTag } from "@/features/daily-stats/InjuryTag";
 import { weekdayOf } from "@/features/daily-stats/players-model";
 import { UNAVAILABLE } from "@/features/league/categories";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { cn } from "@/lib/utils";
+import { DayChips, DayKey, MOST_DAYS } from "./DayChips";
 import { NameCell, PlayerName } from "./NameCell";
-import { countText } from "./report-text";
+import { PickupDetails } from "./PickupDetails";
 import { categoryColumns, type ReportColumn } from "./report-columns";
-import { ShadeCell } from "./ShadeCell";
+import { ShadeCell, STACKED, StackedCell } from "./ShadeCell";
 import { StatTable, type StatRow } from "./StatTable";
-import { playerDays, playerDaysText, type PlayerDay } from "./week-report";
+import { chanceText, shortWinsText, tighterLimit } from "./streaming-text";
+import type { WeekReport } from "./week-report";
 
 /** How many players show before "Show all". */
 const FIRST_ROWS = 8;
-
-/** More days than this don't fit beside a name, as in a two-week matchup. */
-const MOST_DAYS = 7;
-
-const DAY_CLASS: Readonly<Record<PlayerDay["kind"], string>> = {
-  fits: "bg-foreground text-background",
-  clears: "bg-[#FDE68A] text-[#78350F]",
-  none: "bg-muted text-muted-foreground",
-};
-
-/** The days left, lit where the player fits an open slot. */
-function DayChips({ player, dates }: { player: Pickup; dates: readonly string[] }) {
-  return (
-    <span className="mt-0.5 flex gap-0.5 md:ml-auto md:mr-3 md:mt-0">
-      <span className="sr-only">{playerDaysText(player)}</span>
-      {dates.length > MOST_DAYS ? (
-        <span aria-hidden className="text-[0.6875rem] font-normal text-muted-foreground">
-          {countText(player.openSlotGames?.dates.length ?? 0, "game fits", "games fit")}
-        </span>
-      ) : (
-        playerDays(player, dates).map(({ date, kind }) => (
-          <span
-            key={date}
-            aria-hidden
-            className={cn(
-              "flex size-[13px] items-center justify-center rounded text-[0.5rem] font-bold md:size-[15px] md:text-[0.5625rem]",
-              DAY_CLASS[kind]
-            )}
-          >
-            {weekdayOf(date)[0]}
-          </span>
-        ))
-      )}
-    </span>
-  );
-}
 
 /** Rest of season has no days to show; a tag and the waiver day still matter there. */
 function SeasonDetail({ player }: { player: Pickup }) {
@@ -82,10 +50,23 @@ function averageText(
   return value.toFixed(kind === "ratio" ? 2 : statId === MINUTES_STAT_ID ? 0 : 1);
 }
 
-function PickupName({ player }: { player: Pickup }) {
+/** The name and first position; a button when there is more to open. */
+function PickupName({ player, onOpen }: { player: Pickup; onOpen?: () => void }) {
+  const name = <PlayerName name={player.name} />;
   return (
     <>
-      <PlayerName name={player.name} />{" "}
+      {onOpen === undefined ? (
+        name
+      ) : (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onOpen}
+          className="rounded-sm text-left font-semibold hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {name}
+        </button>
+      )}{" "}
       <span className="text-[0.6875rem] font-normal text-muted-foreground">
         {player.eligiblePositions[0]}
       </span>
@@ -93,78 +74,206 @@ function PickupName({ player }: { player: Pickup }) {
   );
 }
 
-function playerRow(
-  player: Pickup,
+/** A player's season averages, faded where punted. */
+function averageCells(
+  { averages }: Pickup,
   columns: readonly ReportColumn[],
-  { punts, dates }: Pick<AvailablePlayersTableProps, "punts" | "dates">
-): StatRow {
+  punts: readonly string[]
+): Pick<StatRow, "cells" | "marked"> {
   const isPunted = ({ statId }: ReportColumn) => punts.includes(statId);
   return {
-    key: player.playerKey,
-    name: (
-      <NameCell
-        name={<PickupName player={player} />}
-        detail={
-          dates === null ? (
-            <SeasonDetail player={player} />
-          ) : (
-            <DayChips player={player} dates={dates} />
-          )
-        }
-      />
-    ),
     cells: columns.map((column) => (
       <ShadeCell key={column.statId} className={cn(isPunted(column) && FADED)}>
-        {averageText(player.averages[column.statId]?.value ?? null, column)}
+        {averageText(averages[column.statId]?.value ?? null, column)}
       </ShadeCell>
     )),
     marked: columns.map((column) => !isPunted(column)),
   };
 }
 
-interface AvailablePlayersTableProps {
-  players: readonly Pickup[];
-  categories: readonly LeagueCategory[];
+interface PlayersTableProps {
+  columns: readonly ReportColumn[];
   punts: readonly string[];
-  /** The days left this week; null for the rest of the season. */
-  dates: readonly string[] | null;
+  rows: readonly StatRow[];
+  lead?: Parameters<typeof StatTable>[0]["lead"];
+  /** What the marks in the rows mean. */
+  notes?: ReactNode;
 }
 
-/** A row per available player with their season averages, the first few until the user asks for all of them. */
-export function AvailablePlayersTable({
-  players,
-  categories,
-  punts,
-  dates,
-}: AvailablePlayersTableProps) {
+/** The first few rows until the user asks for all of them. */
+function PlayersTable({ columns, punts, rows, lead, notes }: PlayersTableProps) {
   const [all, setAll] = useState(false);
-  const columns = categoryColumns(categories);
   return (
     <>
       <StatTable
         label="Available players, season averages"
         corner="Season averages"
         columns={columns}
+        attempts
         struck={punts}
-        groups={[
-          {
-            key: "players",
-            rows: players
-              .slice(0, all ? players.length : FIRST_ROWS)
-              .map((player) => playerRow(player, columns, { punts, dates })),
-          },
-        ]}
+        lead={lead}
+        groups={[{ key: "players", rows: all ? rows : rows.slice(0, FIRST_ROWS) }]}
         testId="available-players"
       />
-      {!all && players.length > FIRST_ROWS && (
+      {notes}
+      {!all && rows.length > FIRST_ROWS && (
         <button
           type="button"
           onClick={() => setAll(true)}
           className="min-h-10 rounded-[10px] border border-input bg-card text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Show all {players.length}
+          Show all {rows.length}
         </button>
       )}
     </>
+  );
+}
+
+/** The categories' columns without attempts, which these averages don't show. */
+function averageColumns(categories: readonly LeagueCategory[]): ReportColumn[] {
+  return categoryColumns(categories).map((column) => ({ ...column, attempts: null }));
+}
+
+/** A row per player available for the rest of the season. */
+export function SeasonPlayersTable({
+  players,
+  categories,
+  punts,
+}: {
+  players: readonly Pickup[];
+  categories: readonly LeagueCategory[];
+  punts: readonly string[];
+}) {
+  const columns = averageColumns(categories);
+  const rows = players.map((player) => ({
+    key: player.playerKey,
+    name: (
+      <NameCell name={<PickupName player={player} />} detail={<SeasonDetail player={player} />} />
+    ),
+    ...averageCells(player, columns, punts),
+  }));
+  return <PlayersTable columns={columns} punts={punts} rows={rows} />;
+}
+
+/** Category wins added: the whole plan's over the player's own. */
+const WINS: ReportColumn = {
+  statId: "wins",
+  label: "WINS",
+  attempts: { statId: "ownWins", label: "OWN" },
+  kind: "count",
+  higherWins: true,
+};
+
+function WinsCell({ plan }: { plan: NonNullable<WeekPickup["plan"]> }) {
+  return (
+    <StackedCell>
+      <ShadeCell className={cn(STACKED, "text-[0.8125rem] font-bold")}>
+        {shortWinsText(plan.winsAdded)}
+      </ShadeCell>
+      <ShadeCell className={cn(STACKED, "text-[0.6875rem] text-muted-foreground")}>
+        {shortWinsText(plan.ownWinsAdded)}
+      </ShadeCell>
+    </StackedCell>
+  );
+}
+
+/** Each category's chance as it stands, under its heading; a punt's isn't shown. */
+function chanceRow(
+  chances: NonNullable<WeekReport["categoryChances"]>,
+  punts: readonly string[]
+): NonNullable<PlayersTableProps["lead"]> {
+  return {
+    name: "Chance now",
+    values: Object.fromEntries(
+      Object.entries(chances).map(([statId, { chance, settled }]) => [
+        statId,
+        punts.includes(statId) ? "–" : chanceText(chance, settled),
+      ])
+    ),
+  };
+}
+
+interface WeekRowOptions {
+  columns: readonly ReportColumn[];
+  punts: readonly string[];
+  /** The days left this week. */
+  dates: readonly string[];
+  onOpen: (player: WeekPickup) => void;
+}
+
+/** A player's row, which starts with their wins and opens when the week has a plan for them. */
+function weekRow(player: WeekPickup, { columns, punts, dates, onOpen }: WeekRowOptions): StatRow {
+  const { plan } = player;
+  const { cells, marked } = averageCells(player, columns, punts);
+  const open = plan === null ? undefined : () => onOpen(player);
+  return {
+    key: player.playerKey,
+    name: (
+      <NameCell
+        name={<PickupName player={player} onOpen={open} />}
+        detail={<DayChips player={player} dates={dates} />}
+      />
+    ),
+    cells: plan === null ? cells : [<WinsCell key="wins" plan={plan} />, ...cells],
+    marked: plan === null ? marked : [false, ...marked],
+  };
+}
+
+/** A row per player available this week. Under a streaming order each opens to what they would change. */
+export function WeekPlayersTable({
+  report,
+  punts,
+}: {
+  report: WeekReport;
+  punts: readonly string[];
+}) {
+  const [picked, setPicked] = useState<WeekPickup | null>(null);
+  const isPhone = useBreakpoint() === "phone";
+  const { categories, categoryChances, addsLeft, availableThisWeek, openLineupSlots } = report;
+  const isStreaming = availableThisWeek.order.kind === "streaming" && categoryChances !== null;
+  const dates = (openLineupSlots.days ?? []).map(({ date }) => date);
+  const columns = averageColumns(categories);
+  const rows = availableThisWeek.players.map((player) =>
+    weekRow(player, { columns, punts, dates, onOpen: setPicked })
+  );
+  return (
+    <>
+      <PlayersTable
+        columns={isStreaming ? [WINS, ...columns] : columns}
+        punts={punts}
+        rows={rows}
+        lead={isStreaming ? chanceRow(categoryChances, punts) : undefined}
+        notes={isStreaming && <WeekNotes isLongWeek={dates.length > MOST_DAYS} />}
+      />
+      {isStreaming && (
+        <DetailSheet
+          open={picked !== null}
+          side={isPhone ? "bottom" : "right"}
+          testId="pickup-detail"
+          onClose={() => setPicked(null)}
+        >
+          {picked !== null && picked.plan !== null && (
+            <PickupDetails
+              player={picked}
+              plan={picked.plan}
+              categories={categories.filter(({ statId }) => !punts.includes(statId))}
+              chances={categoryChances}
+              addsLeft={tighterLimit(addsLeft.mine)}
+              isLongWeek={dates.length > MOST_DAYS}
+            />
+          )}
+        </DetailSheet>
+      )}
+    </>
+  );
+}
+
+/** What the day marks mean, and what the wins leave out. */
+function WeekNotes({ isLongWeek }: { isLongWeek: boolean }) {
+  return (
+    <div className="space-y-1 text-[0.6875rem] leading-normal text-muted-foreground">
+      {!isLongWeek && <DayKey />}
+      <p>Wins don&apos;t subtract what you lose by dropping someone.</p>
+    </div>
   );
 }

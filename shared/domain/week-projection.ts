@@ -62,6 +62,8 @@ export type TeamAhead =
   | {
       readonly kind: "known";
       readonly games: readonly ExpectedGames[];
+      /** How many games not yet begun get into the lineup. */
+      readonly gamesLeft: number;
       /** Players with games left who haven't played this season: with no average, they add nothing. */
       readonly withoutAverage: readonly string[];
     }
@@ -149,6 +151,21 @@ function lineupGames(
   );
 }
 
+/**
+ * The dates each healthy player gets into the lineup, as the forecast counts
+ * them. Null when a starting slot or a schedule is unknown.
+ */
+export function startableDates(
+  days: LineupDays,
+  team: TeamSnapshot,
+  pool: ScoringPool
+): ReadonlyMap<string, readonly string[]> | null {
+  const healthy = team.players.filter(({ designation }) => mayPlay(designation));
+  return healthy.some(({ dates }) => dates === null)
+    ? null
+    : lineupGames(days, team, healthy, pool);
+}
+
 /** A player's expected games: those that fit the lineup, and what is left of one being played. */
 function gamesOf(
   { season, startedToday }: SnapshotPlayer,
@@ -201,7 +218,8 @@ export function teamAhead(days: LineupDays, team: TeamSnapshot, pool: ScoringPoo
       ({ dates, startedToday }) => dates?.length !== 0 || (startedToday?.live ?? null) !== null
     )
     .map(({ playerKey }) => playerKey);
-  return { kind: "known", games, withoutAverage };
+  const gamesLeft = [...fitting.values()].reduce((sum, dates) => sum + dates.length, 0);
+  return { kind: "known", games, gamesLeft, withoutAverage };
 }
 
 /** A team's projected final: what has counted plus every expected game at the season average. */

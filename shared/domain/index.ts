@@ -231,7 +231,6 @@ export type {
   RankedPlayer,
   RankedStream,
   ScoringPool,
-  StreamingWeek,
   UnrankedPlayer,
   UnrankedReason,
 } from "./pickup-ranking";
@@ -282,19 +281,12 @@ export type { ComparedStat, Shade, UnusualGame } from "./unusual-game";
 export { attemptsShownWith, recentBaseline, unusualGame } from "./unusual-game";
 export type { ShootingForm } from "./hot-shooting";
 export { isShootingHot } from "./hot-shooting";
-export type { AheadGames, CategoryDiff, CountedGame, WeekDiff, WeekSide } from "./week-diff";
+export type { CategoryDiff, CountedGame, WeekDiff } from "./week-diff";
 export { weekDiff } from "./week-diff";
 export type { DatedGame } from "./report-day";
 export { lastFinishedDay } from "./report-day";
 export type { PlayerFindings, ReportedPlayer } from "./report-player";
 export { playerFindings, reportLast14 } from "./report-player";
-export type {
-  CategoryInPlayNumbers,
-  StarterPace,
-  TeamPace,
-  TeamPaceNumbers,
-} from "./report-category";
-export { categoryInPlayCheck, teamPerGame } from "./report-category";
 export type { LineupPlayer, OpenSlots } from "./open-slots";
 export type {
   BeforeAfter,
@@ -316,6 +308,9 @@ export { isOutForSeason, mayPlay, openSlots, startersInOrder } from "./open-slot
 export type { LineupGamesPlayer, LineupWeek, WeekLock } from "./lineup-games";
 export { gamesThatFit } from "./lineup-games";
 export type { LineupDays, ProjectionGap, SnapshotPlayer, TeamSnapshot } from "./week-projection";
+export { startableDates } from "./week-projection";
+export type { OpenNight } from "./stream-nights";
+export { nightsFor, nightsForAdds, openNights } from "./stream-nights";
 export type { CategoryForecast, ForecastGap, WeekForecast, WeekSnapshot } from "./win-forecast";
 export { forecastWeek } from "./win-forecast";
 export { addedTotals, forecastWith, gameStrengths, gameValue, winsAdded } from "./win-additions";

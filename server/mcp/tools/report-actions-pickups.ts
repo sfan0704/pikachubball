@@ -5,43 +5,18 @@
  */
 import {
   isOutForSeason,
-  mayPlay,
   playerScore,
   rankHolds,
-  rankStreams,
   REPORT_CUTOFFS,
   scoringPool,
   type LeagueCategory,
   type PeriodTotals,
-  type PickupRanking,
-  type RankedPlayer,
-  type ScoringPool,
 } from "../../../shared/domain";
 import { averagesOut } from "../period-totals";
 import type { PoolPlayer } from "../player-pool";
-import { workedOutFact, type FactStatus } from "../report-section";
-import { openSlotDates, type OpenDay } from "./report-actions-lineup";
 import type { ActionsRead, PlayerPeriods } from "./report-actions-reads";
-
-/** The most rows each ranking returns; the whole pool would pass what an agent can read. */
-export const RANKED_ROWS = 20;
-
-/** What the rankings are worked out from. */
-export interface PickupInputs {
-  readonly read: ActionsRead;
-  readonly categories: readonly LeagueCategory[];
-  readonly punts: ReadonlySet<string>;
-  /** Stat ids of the categories still in play, unchecked ones included. */
-  readonly categoriesInPlay: ReadonlySet<string>;
-  readonly days: readonly OpenDay[] | null;
-  readonly scales: Scales;
-}
-
-/** The scales of both periods, each measured on the rostered players over that period. */
-export interface Scales {
-  readonly season: ScoringPool;
-  readonly last14: ScoringPool;
-}
+import { rankingOut, type PickupInputs, type Scales } from "./report-actions-ranking";
+import { thisWeekOut } from "./report-actions-streaming";
 
 /** Both scales, from every rostered player that was read. */
 export function scalesOf(
@@ -90,37 +65,6 @@ function playerOut(
   };
 }
 
-/** How many players have no rank, by reason. */
-function unrankedCounts({ unranked }: PickupRanking<RankedPlayer>): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const { reason } of unranked) {
-    counts[reason] = (counts[reason] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/** A ranking's best rows with what it counted and how many players it left out, and why. */
-function rankingOut<Row extends RankedPlayer>(
-  ranking: PickupRanking<Row>,
-  fact: { readonly name: string; readonly status: FactStatus },
-  rowOut: (row: Row) => object
-) {
-  return {
-    countedCategories: ranking.countedCategories,
-    unscoredCategories: ranking.unscoredCategories,
-    playersRanked: ranking.ranked.length,
-    playersUnranked: unrankedCounts(ranking),
-    players: ranking.ranked.slice(0, RANKED_ROWS).map((row) =>
-      workedOutFact(`${row.playerKey}.${fact.name}`, fact.status, {
-        rank: row.rank,
-        score: row.score,
-        ...rowOut(row),
-        categoryScores: row.categoryScores,
-      })
-    ),
-  };
-}
-
 /**
  * The available players either list may rank, each with the season totals both
  * use. Players out for the season are in neither; whoever is left out counts once.
@@ -147,34 +91,12 @@ function candidatesOf({ available }: ActionsRead) {
   };
 }
 
-/** The streaming ranking over the players who may play, with the dates each would fill an open slot. */
-function streamsOf(
-  { read, punts, categoriesInPlay, days }: PickupInputs,
-  candidates: ReturnType<typeof candidatesOf>["candidates"],
-  scale: ScoringPool
-) {
-  const playing = candidates.filter(({ row }) =>
-    mayPlay(row.player.injuryToday?.designation ?? null)
-  );
-  const dates = new Map(
-    playing.flatMap(({ playerKey, row }) => {
-      const fitting = openSlotDates(read, days, row);
-      return fitting === null ? [] : [[playerKey, fitting] as const];
-    })
-  );
-  const ranking = rankStreams(scale, playing, punts, {
-    categoriesInPlay,
-    openSlotGames: new Map([...dates].map(([playerKey, fitting]) => [playerKey, fitting.length])),
-  });
-  return { ranking, dates, out: candidates.length - playing.length };
-}
-
 /** The available players ranked for this week and for the season. */
 export function pickupsOut(inputs: PickupInputs) {
   const { read, categories, punts, scales } = inputs;
   const { candidates, leftOut } = candidatesOf(read);
   const byKey = new Map(candidates.map((candidate) => [candidate.playerKey, candidate]));
-  const detail = ({ playerKey }: RankedPlayer) => {
+  const detail = (playerKey: string) => {
     const candidate = byKey.get(playerKey);
     if (candidate === undefined) {
       throw new Error("A ranked player isn't one of the candidates");
@@ -182,20 +104,14 @@ export function pickupsOut(inputs: PickupInputs) {
     const form = formOf(playerKey, read.available.periods, inputs);
     return playerOut(candidate.row, { season: candidate.period, form }, categories);
   };
-  const streams = streamsOf(inputs, candidates, scales.season);
   const holds = rankHolds(scales.season, candidates, punts);
   return {
-    availableThisWeek: {
-      leftOut: { ...leftOut, out: streams.out },
-      // Which categories are in play is a pace, so this order is an estimate too.
-      ...rankingOut(streams.ranking, { name: "thisWeek", status: "estimate" }, (row) => ({
-        ...detail(row),
-        openSlotGames: { count: row.games, dates: streams.dates.get(row.playerKey) ?? [] },
-      })),
-    },
+    availableThisWeek: thisWeekOut(inputs, { candidates, leftOut, detail }),
     availableThisSeason: {
       leftOut,
-      ...rankingOut(holds, { name: "thisSeason", status: "verified" }, detail),
+      ...rankingOut(holds, { name: "thisSeason", status: "verified" }, ({ playerKey }) =>
+        detail(playerKey)
+      ),
     },
   };
 }

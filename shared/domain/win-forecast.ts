@@ -60,6 +60,8 @@ export interface WeekForecast {
   readonly categories: Readonly<Record<string, CategoryForecast>>;
   /** Players on either team with games left but no game this season, who add nothing. */
   readonly withoutAverage: readonly string[];
+  /** Each team's games not yet begun that get into the lineup; null without a projection. */
+  readonly gamesLeft: { readonly mine: number; readonly theirs: number } | null;
 }
 
 /** Finals closer than this are a tie; anything smaller is float noise. */
@@ -218,7 +220,7 @@ function withoutForecast({ pool, punts }: WeekSnapshot, reason: ProjectionGap): 
   const categories = Object.fromEntries(
     pool.categories.map(({ statId }) => [statId, { kind: "unavailable", reason } as const])
   );
-  return { pool, punts, mine: {}, categories, withoutAverage: [] };
+  return { pool, punts, mine: {}, categories, withoutAverage: [], gamesLeft: null };
 }
 
 /**
@@ -246,5 +248,6 @@ export function forecastWeek(snapshot: WeekSnapshot): WeekForecast {
     mine: me.final,
     categories: forecastFromFinishes({ pool, punts }, me, them),
     withoutAverage: [...mine.withoutAverage, ...theirs.withoutAverage],
+    gamesLeft: { mine: mine.gamesLeft, theirs: theirs.gamesLeft },
   };
 }

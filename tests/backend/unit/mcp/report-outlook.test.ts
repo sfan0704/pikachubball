@@ -14,7 +14,7 @@ const LEAGUE: TestLeague = {
   ],
   theirs: [
     { id: 3, slot: "C", nbaTeam: "BOS", line: { pts: 24 } },
-    { id: 4, slot: "G", nbaTeam: "MIA", line: { pts: 14 } },
+    { id: 4, slot: "G", nbaTeam: "MIA", positions: ["PG"], line: { pts: 14 } },
   ],
   available: [{ id: 10, nbaTeam: "MIA", positions: ["PG"], line: { pts: 9 } }],
   schedule: { BOS: [WED, FRI], NYK: [THU], MIA: [WED, THU, SUN] },
@@ -33,23 +33,24 @@ async function outlook(league: Partial<TestLeague> = {}, forScreen = true) {
 describe("the week's outlook", () => {
   it("compares the starters' games so far and those left", async () => {
     const { diff } = (await outlook()) ?? {};
-    // 40 against 76 so far, then 2 games of 20 against 2 of 24 and 3 of 14.
+    // 40 against 76 so far, then 2 games of 20 and the bench's one of 6 against 2 of 24 and
+    // 3 of 14, each at the share of games players really play.
     expect(diff?.categories[STAT.pts]).toMatchObject({
       total: -36,
       fromGames: -36,
       fromPlay: 0,
-      toCome: -50,
-      final: -86,
+      toCome: -39,
+      final: -75,
       finalResult: "loss",
     });
-    expect(diff?.gamesLeft).toEqual({ mine: 2, theirs: 5 });
+    expect(diff?.gamesLeft).toEqual({ mine: 3, theirs: 5 });
   });
 
   it("leaves out the games of a starter who is out", async () => {
     const [centre, guard] = LEAGUE.theirs;
     const { diff } = (await outlook({ theirs: [centre, { ...guard, injury: "O" }] })) ?? {};
-    expect(diff?.gamesLeft).toEqual({ mine: 2, theirs: 2 });
-    expect(diff?.categories[STAT.pts]).toMatchObject({ total: -36, toCome: -8 });
+    expect(diff?.gamesLeft).toEqual({ mine: 3, theirs: 2 });
+    expect(diff?.categories[STAT.pts]).toMatchObject({ total: -36, toCome: -2 });
   });
 
   it("has no diff in a week without an opponent, and isn't in the agents' report", async () => {

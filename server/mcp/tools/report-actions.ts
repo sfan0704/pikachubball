@@ -5,78 +5,40 @@
  * and no add or drop advice, which is a judgement for the reader (FAN-242).
  */
 import {
-  capOf,
-  categoryInPlayCheck,
-  countedTotals,
-  teamPerGame,
-  type CategoryInPlayNumbers,
-  type Check,
-  type LeagueCategory,
-  type TeamPace,
+  forecastWeek,
+  openNights,
+  type CategoryForecast,
+  type OpenNight,
   type TeamRow,
   type TeamTable,
+  type WeekForecast,
 } from "../../../shared/domain";
 import { headToHead, teamsIn } from "../matchup-summary";
-import { findingFact, workedOutFact, yahooFact, type ReportSection } from "../report-section";
-import { knownSetting } from "../tool-values";
-import { datesLeft, openDays, rosterToday } from "./report-actions-lineup";
+import { workedOutFact, yahooFact, type ReportSection } from "../report-section";
+import { ownWeek, rosterToday, teamSnapshot } from "./report-actions-lineup";
 import { pickupsOut, scalesOf } from "./report-actions-pickups";
 import { addsOf, readActions, type ActionsRead, type PlayerPeriods } from "./report-actions-reads";
 import { rosterOut } from "./report-actions-roster";
 import { outlookOut } from "./report-outlook";
-import { playerDays } from "./team-day-players";
 
-/** One team's counted totals this week, and the pace of the starters it has now. */
-function paceOf(
-  read: ActionsRead,
-  teamIndex: number,
-  row: TeamRow,
-  categories: readonly LeagueCategory[]
-): TeamPace {
-  const starters = rosterToday(read, teamIndex).flatMap(({ player, isStartingSlot }) => {
-    const season = read.rostered.season.get(player.playerKey);
-    const gamesLeft = datesLeft(read, player.nbaTeam)?.length ?? 0;
-    return isStartingSlot && season !== undefined ? [{ season, gamesLeft }] : [];
-  });
-  return {
-    counted: countedTotals(playerDays(read.week.ranges[teamIndex].days), categories),
-    perGame: teamPerGame(starters, categories),
-    gamesLeft: row.games?.remaining ?? null,
-  };
+/** One category's projected finals and chance to win, or why it has none. */
+function chanceOut(statId: string, one: CategoryForecast) {
+  const id = `${statId}.chance`;
+  return one.kind === "forecast"
+    ? workedOutFact(id, "estimate", {
+        chance: one.chance,
+        settled: one.settled,
+        projected: { mine: one.mine, theirs: one.theirs },
+      })
+    : workedOutFact(id, "not-checked", { chance: null, settled: false, reason: one.reason });
 }
 
-/** Both teams at their pace; null without an opponent. */
-function pacesOf(
-  read: ActionsRead,
-  { mine, theirs }: { mine?: TeamRow; theirs?: TeamRow },
-  categories: readonly LeagueCategory[]
-): { readonly me: TeamPace; readonly them: TeamPace } | null {
-  return mine === undefined || theirs === undefined
-    ? null
-    : { me: paceOf(read, 0, mine, categories), them: paceOf(read, 1, theirs, categories) };
-}
-
-/** Each category's in-play check; null without an opponent. */
-function inPlayChecks(
-  paces: ReturnType<typeof pacesOf>,
-  categories: readonly LeagueCategory[]
-): ReadonlyMap<string, Check<CategoryInPlayNumbers>> | null {
-  return paces === null
-    ? null
-    : new Map(
-        categories.map((category) => [
-          category.statId,
-          categoryInPlayCheck(category, paces.me, paces.them),
-        ])
-      );
-}
-
-/** The matchup's score and what can still change in it; no opponent means no checks and no adds of theirs. */
+/** The matchup's score and where each category is heading; no opponent means no chances and no adds of theirs. */
 function matchupOut(
   read: ActionsRead,
   table: TeamTable,
   teams: ReturnType<typeof teamsIn>,
-  inPlay: ReturnType<typeof inPlayChecks>
+  forecast: WeekForecast | null
 ) {
   const live = (row: TeamRow | undefined) => row?.games?.live ?? null;
   return {
@@ -84,14 +46,13 @@ function matchupOut(
       ...headToHead(table, teams),
       gamesLive: { mine: live(teams.mine), theirs: live(teams.theirs) },
     }),
-    categoriesInPlay:
-      inPlay === null
+    categoryChances:
+      forecast === null
         ? null
         : Object.fromEntries(
-            [...inPlay].map(([statId, check]) => [
+            Object.entries(forecast.categories).map(([statId, one]) => [
               statId,
-              // It is a pace from averages, not a projection.
-              findingFact(`${statId}.inPlay`, check, "estimate"),
+              chanceOut(statId, one),
             ])
           ),
     addsLeft: {
@@ -103,11 +64,8 @@ function matchupOut(
 
 /** A team's adds left, this scoring week and this season. */
 function addsOut(read: ActionsRead, teamKey: string) {
-  const adds = addsOf(read, teamKey);
-  return yahooFact(`${teamKey}.addsLeft`, {
-    thisWeek: knownSetting(adds?.thisWeek ?? null),
-    thisSeason: knownSetting(adds?.thisSeason ?? null),
-  });
+  const { weekly, season } = addsOf(read, teamKey);
+  return yahooFact(`${teamKey}.addsLeft`, { thisWeek: weekly, thisSeason: season });
 }
 
 /** What was read of the pool, said plainly when it isn't all of it. */
@@ -141,17 +99,26 @@ function dataOf(read: ActionsRead, { mine, theirs }: ReturnType<typeof teamsIn>)
     teams: [mine, theirs],
     rosterSlots: rules.rosterSlots,
     addsCountSameDay: rules.addsCountSameDay,
-    caps: [capOf(rules.weeklyAddLimit), capOf(rules.seasonAddLimit)],
+    caps: [rules.weeklyAddLimit, rules.seasonAddLimit],
+    waiverDays: rules.waivers.days,
     moves: rules.teams.filter(({ teamKey }) => [mine?.teamKey, theirs?.teamKey].includes(teamKey)),
     days: week.ranges.map(({ days }) => days),
     schedules: Object.fromEntries(read.schedules),
     begun: [...read.begun].sort(),
+    live: Object.fromEntries(read.live),
     pool: Object.fromEntries(available.pool.players.map((row) => [row.player.playerKey, row])),
     complete: [available.pool.complete, rostered.complete],
     totals: [periods(available.periods), periods(rostered)],
     rosteredPercents: Object.fromEntries(read.rosteredPercents),
   };
 }
+
+const openDayOut = ({ date, startingSlots, open, positions }: OpenNight) => ({
+  date,
+  startingSlots,
+  open,
+  positionsThatFit: positions,
+});
 
 /** `actions`: the user's matchup, adds and open slots, the user's players and the available ones. */
 export const actionsSection: ReportSection = async (request, context) => {
@@ -161,29 +128,30 @@ export const actionsSection: ReportSection = async (request, context) => {
   const teamKeys = teams.theirs ? [teamKey, teams.theirs.teamKey] : [teamKey];
   const read = await readActions(context, { leagueKey, reportDate }, teamKeys);
   const roster = rosterToday(read, 0);
-  const days = openDays(read, roster);
-  const inPlay = inPlayChecks(pacesOf(read, teams, categories), categories);
-  // Not checked doesn't mean decided, so only a measured "no" takes a category out.
-  const categoriesInPlay = new Set(
-    categories.map(({ statId }) => statId).filter((statId) => inPlay?.get(statId)?.result !== "no")
-  );
   const scales = scalesOf(read, categories);
-  const inputs = { read, categories, punts, categoriesInPlay, days, scales };
+  const own = ownWeek(read, scales.season);
+  const nights = openNights(own);
+  const snapshot = teams.theirs
+    ? { ...own, theirs: teamSnapshot(read, 1, categories), punts }
+    : null;
+  const forecast = snapshot === null ? null : forecastWeek(snapshot);
+  const balances = addsOf(read, teamKey);
+  const inputs = { read, categories, punts, scales, own, nights, snapshot, balances };
   return {
     fetchedAt: read.fetchedAt,
     data: dataOf(read, teams),
     body: {
       today: read.today,
-      ...matchupOut(read, table, teams, inPlay),
+      ...matchupOut(read, table, teams, forecast),
       openLineupSlots: workedOutFact(
         `${teamKey}.openSlots`,
-        days === null ? "not-checked" : "verified",
-        { weekEnds: read.week.week.end, days }
+        nights === null ? "not-checked" : "verified",
+        { weekEnds: read.week.week.end, days: nights?.map(openDayOut) ?? null }
       ),
       pool: poolOut(leagueKey, read),
       ...rosterOut(inputs, { teamKey, leagueKey, roster }),
       ...pickupsOut(inputs),
-      ...(request.forScreen ? outlookOut(read, teams, categories) : {}),
+      ...(request.forScreen ? outlookOut(read, teams, forecast) : {}),
     },
   };
 };
