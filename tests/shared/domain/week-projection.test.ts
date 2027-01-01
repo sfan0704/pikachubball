@@ -61,6 +61,8 @@ describe("unplayedShare", () => {
     ["overtime on a clock", clock(5, "3:00"), 0],
     ["halftime", { kind: "text", text: "Halftime" } as const, 0.5],
     ["overtime in words", { kind: "text", text: "OT 2:10" } as const, 0],
+    ["the end of a quarter", { kind: "text", text: "End of 3rd" } as const, 0.25],
+    ["the end of a quarter, shorter", { kind: "text", text: "End Q1" } as const, 0.75],
     ["a text that doesn't say", { kind: "text", text: "Delayed" } as const, null],
   ])("at %s", (_, progress, share) => {
     expect(unplayedShare(progress)).toBe(share);

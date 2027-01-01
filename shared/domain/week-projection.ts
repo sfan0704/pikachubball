@@ -92,21 +92,32 @@ export function expectedGames(season: PeriodTotals, games: number): ExpectedGame
 const QUARTERS = 4;
 const QUARTER_MINUTES = 12;
 
+/** "End of 3rd", "End Q3": the quarter that just ended. */
+const QUARTER_OVER = /\bend\b.*\bQ?([1-4])(?:st|nd|rd|th|Q)?\b/i;
+
+/** The unplayed share when Yahoo sends words in place of a clock; null when they don't say. */
+function unplayedInWords(text: string): number | null {
+  if (/\bOT\d?\b|overtime/i.test(text)) {
+    return 0;
+  }
+  if (/\bhalf\s?time\b/i.test(text)) {
+    return 0.5;
+  }
+  const ended = QUARTER_OVER.exec(text);
+  return ended === null ? null : (QUARTERS - Number(ended[1])) / QUARTERS;
+}
+
 /**
  * The share of a live game still to be played; null when Yahoo's text doesn't
  * say. Overtime leaves none, because averages come from 48-minute games.
  */
 export function unplayedShare(progress: LiveProgress): number | null {
   if (progress.kind === "text") {
-    return /^half\s?time$/i.test(progress.text.trim()) ? 0.5 : overtimeShare(progress.text);
+    return unplayedInWords(progress.text);
   }
   const [minutes, seconds] = progress.clock.split(":").map(Number);
   const inQuarter = (minutes + seconds / 60) / QUARTER_MINUTES;
   return progress.period > QUARTERS ? 0 : (QUARTERS - progress.period + inQuarter) / QUARTERS;
-}
-
-function overtimeShare(text: string): 0 | null {
-  return /\bOT\d?\b|overtime/i.test(text) ? 0 : null;
 }
 
 /**
