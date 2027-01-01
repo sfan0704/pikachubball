@@ -1,6 +1,35 @@
 # Available players: the math and the evidence
 
-Analytics and `get_daily_report` share the same [ranking rules](../target-state.md#fantasy-rules) and [implementation](#where-the-code-is). The examples use made-up players. The historical tests use one private league.
+This page is the one place for how the available players are ordered: the design, the math, the reasons and the evidence. Analytics and `get_daily_report` read the same result from [the same code](#where-the-code-is). The examples use made-up players. The historical tests use one private league.
+
+## In short
+
+**This week** answers one question: with one open roster spot, how many more categories would the team expect to win if this player is added first?
+
+1. **Project** both teams' finals: score now, plus each healthy player's season average times the games they should play.
+2. **Measure luck.** The swing is how far the gap between the two finals usually moves.
+3. **Turn both into a chance:** `chance = Φ(gap ÷ swing)`.
+4. **Weigh the categories** to search quickly: `weight = closeness × impact`. Close categories that one player can move count most.
+5. **Plan the spot** for every number of adds up to the limit: this player first, then the best available players.
+6. **Score each plan** by the sum of the changes in chance. That sum is the number shown and the order of the list.
+
+**Rest of season** is a player's mean per-game score over the unpunted categories, in standard deviations, each category counting the same.
+
+Four rules to remember:
+
+- Weights only *find* plans. The change in chances *ranks* them.
+- Add limits are ceilings, never targets. Equal value goes to fewer adds.
+- What couldn't be read is unknown, never zero and never a guess.
+- The app gives facts. It names no later add and nobody to drop.
+
+| To learn | Read |
+| --- | --- |
+| Why it was built this way, and what was rejected | [Design choices](#design-choices) |
+| The formulas | [Projected finals](#projected-finals), [Swing](#swing), [Chance and ties](#chance-and-ties), [Weight](#why-weight--closeness--impact) |
+| How a spot is planned | [Add limits](#add-limits), [Planning the spot](#planning-the-spot) |
+| What users and agents see | [On the screen and in the report](#on-the-screen-and-in-the-report) |
+| Whether it works, and where it doesn't | [Evidence](#evidence), [Known limits](#known-limits) |
+| How to check or change it | [Repeating the tests](#repeating-the-tests), [Where the code is](#where-the-code-is) |
 
 ## What each list answers
 
@@ -20,6 +49,35 @@ The [player detail](#example-how-one-players-numbers-add-up) separates the first
 
 **Who is listed.** Players Yahoo marks out for the season (`OFS`) are in neither list. Today both lists also need 4 games played this season, and This week leaves out players tagged out for now, who stay in Rest of season. Each list shows its first 20 players at most, and counts whom it left out, once, by reason. Both show season averages. The planner has its own checks: it leaves a player out, with the reason, when they are out, have no night that fits, have no games played, or when their schedule, average or a counted stat wasn't read.
 
+## Design choices
+
+| Choice | Why |
+| --- | --- |
+| Order This week by category wins added | A matchup is won category by category. Help in a close category is worth more than help in one already decided |
+| Rest of season keeps equal weights | A player kept for months should help across the board, whatever this week's opponent. [Tests](#rest-of-season) found no clear gain from weights |
+| Plan one open spot, not one player | Managers stream: they add, drop and add again within the week's limit. Whoever looks for a pickup already has someone to drop, so the spot is taken as open |
+| Plan over the whole add limit | The best first player can depend on who can follow. Using fewer adds is always allowed |
+| Search with weights, score with chances | Weights make the search fast. Scoring with chances makes the order and the number shown the same thing |
+| Players tagged out count as zero, on both teams | The largest single gain in [the forecast test](#does-the-forecast-hold-up). Nothing else about one player's health is guessed |
+| The swing comes from the players left | It shrinks as games are played and differs by category. Its constants come from public box scores, not from tuning on a league |
+| No order when a limit can't be read | Counting it as one add would show a guess as a fact |
+| No later add or drop is named | Whom to add or drop is the manager's judgment |
+| Season averages, no shading | The lists are already ordered, and season averages are what the plan uses |
+
+Rejected, or left for later:
+
+| Idea | Decision |
+| --- | --- |
+| A control for choosing a smaller add budget | Withdrawn. The line above the list already shows the best value for every number of adds |
+| Predicting one player's injury or rest | Left out. Yahoo's out tag and one measured play rate only |
+| Weights from all-play strength | Not used. This week depends on the real opponent, and for Rest of season weighting toward strengths did worst |
+| Naming later adds, or whom to drop | Left out. That is advice, and the app gives facts |
+| A second sortable column | Left out. Both orders found equally good players |
+| Storing live forecasts to check later | Left out. The app doesn't store Yahoo data |
+| Changing the trade tool | Left out. It keeps its own equal-weight score |
+
+Related work: [Rosenof's G-score](https://arxiv.org/abs/2307.02188) adds week-to-week luck to z-scores, and [H-scoring](https://arxiv.org/abs/2409.09884) adjusts category weights to the team while drafting. Only their abstracts were read, and no formula here comes from them.
+
 ## Terms, units and signs
 
 | Term | Meaning | Unit |
@@ -35,7 +93,7 @@ The [player detail](#example-how-one-players-numbers-add-up) separates the first
 | Plan | One player's run, then any later runs | |
 | Cap | The most adds a plan may use. A ceiling, never a target | Adds |
 
-A percentage is always makes over attempts. A punted category has weight 0 and is left out of `S`.
+A percentage is always makes over attempts. A punted category has weight 0 and is left out of `S`. A punt never changes a projected final or a chance.
 
 ## Projected finals
 
@@ -47,7 +105,7 @@ For each team and counting stat:
 
 `G` is the player's games left that fit the lineup, `m` the season average per game, and `f(G)` the share of scheduled games that regulars really play.
 
-- **Player by player, on both teams.** Healthy bench players fill open starting slots on both. Don't take the team's pace and subtract injured starters: a pace already missing them would lose them twice.
+- **Player by player, on both teams.** Healthy bench players fill open starting slots on both. When more players have a game than fit, the best by one game across every category start. Don't take the team's pace and subtract injured starters: a pace already missing them would lose them twice.
 - **Out means zero.** A player Yahoo lists as out adds nothing, on either team, until Yahoo lifts the tag. Nothing else about one player's health is predicted.
 - **An injured or inactive slot means zero too.** A player in an IL or NA slot can't start, so they add nothing and fill no open slot, even when healthy.
 - **A live game** counts the stats already in the score once, plus the unplayed share of the average. That share gets no play rate, because the player is already playing. Its luck and uncertain average still count in the swing. Overtime leaves nothing unplayed.
@@ -188,6 +246,7 @@ K = \min(\text{adds left this week},\ \text{adds left this season},\ \text{night
 - **Season:** Yahoo leaves the number out when there is no limit. That was so in 15 of 16 leagues checked, and teams there made up to 108 adds. In the one league with a limit, three teams stopped exactly at it.
 - **Week:** every league checked had a number, 4 or 5. Until a real league with no weekly limit has been recorded, a missing weekly number is unreadable.
 - A 14-day matchup shares one weekly limit.
+- The result names every term that decides the cap (`addAllowance`).
 
 ## Planning the spot
 
@@ -281,6 +340,21 @@ The three categories above, with a player whose own nights add 6 assists, 1 thre
 ### Example: planned and made adds
 
 A team has 4 adds left and 2 open nights, so the cap is 2 and the plan uses 2. The next morning a starter is ruled out and a third night opens. The list is worked out again and a third add is now worth making. Two adds were planned on the first morning and three were made, and both are right: each morning's plan stayed within that morning's open nights, and the total stayed within 4. Keep the two counts apart in tests and reports.
+
+## On the screen and in the report
+
+| What is shown | What it is |
+| --- | --- |
+| Line above the list, "1 add +0.36 · 2 adds +0.44" | The best total for each number of adds, `B_k`. It opens to what each add brings. Only a flat end is folded |
+| Adds left | The tighter of the week's and the season's limits, for both teams |
+| WINS, and OWN under it in gray | `S` for the whole plan, which sets the order, and the player's own part |
+| Chance now, under the headings | `p` for each category before any add. A punt shows a dash |
+| Filled and outlined days | Nights the plan counts for this player, and nights that fit but aren't used |
+| A player's detail | Start or wait, adds used, and each unpunted category's chance now, after their own nights and with later adds |
+| With no adds left | What one add would do, worded as "If you had one add" |
+| No order | One sentence with the reason. Rest of season still works |
+
+Nothing on the page picks a number of adds, and a note says that wins leave out what dropping someone costs. `get_daily_report` returns the same numbers with more decimals.
 
 ## Evidence
 
@@ -400,7 +474,7 @@ Over all 300, a search that improves a plan one pickup at a time changed the fir
 
 With the same inputs on 868 mornings, the gap, swing, chance and wins added agreed within `3e-15`. Projected finals agreed within 0.002, consistent with rounding in the inputs.
 
-With immediate returns, the app and replay agreed within `1e-6` on 35,824 player plans from 256 mornings with one to ten adds. Across the actual-opponent sample, the app and rerun also chose the same first player at each cap and agreed within `1e-6` on projected gain. A continuous hold can appear as two runs in the replay. The app counts it as one acquisition.
+With immediate returns, the app and replay agreed within `1e-6` on 35,824 player plans from 256 mornings with one to ten adds. On all 844 real-opponent mornings at caps 1 to 4, with FG% and TO punted, they chose the same first player every time. Of 468,540 player plans, 6 differed by more than `1e-6`. The app's was better each time, by at most 0.015, because [near-ties](#repeating-the-tests) can settle either way. A continuous hold can appear as two runs in the replay. The app counts it as one acquisition.
 
 With a one-day waiver, the app was compared with every legal plan for pools of 8 to 12 players. Loss is the difference in projected category wins from the best legal plan.
 
@@ -461,7 +535,7 @@ Add `--no-punts`, `--weeks 2,3` or `--adds 1,2` to change the run. Rerun on 2027
 
 Match rows by week, morning, team, opponent, cap and method. Check the first name against the pickup when the run starts. If they differ, check availability and open nights that morning. Compare planned adds with the openings at the time of planning and actual adds with the openings that materialized.
 
-The rerun matched the archived averages to three decimals. Some individual rows differed, including one realized result in the all-play sample. The cause remains unresolved. Keep row-level comparisons and environment details private.
+With Python 3.13, numpy 2.5.3 and scipy 1.18.1 on Linux, every row of both runs matched the archived results. A rerun on another computer matched the averages to three decimals but not every row. Rounding explains differences of this kind: when two plans are nearly tied during the search, the last digit decides which one is kept. Telling the math library to use an older processor's code (`OPENBLAS_CORETYPE=Prescott`) changed the planned adds and projected gain in 2 of 3,376 real-opponent rows, and no first player. Those two rows then equal the app's result. Compare averages and first players across computers, not every digit. Keep row-level comparisons private.
 
 To isolate the planner, give both implementations the same projected finals, remaining games, eligible nights and player pool. Allow immediate returns for this comparison only. The replay starts with completed projections, so this check cannot validate the projection step. When rebuilding inputs independently, compare common mornings first and check roster cutoffs, starter selection, missing games and waiver rules before attributing differences to scoring.
 
@@ -473,21 +547,7 @@ npx --no-install vitest run tests/shared/domain/{available-players-math,add-allo
 
 Use the repository’s Bash or Zsh environment for brace expansion. The examples on this page are enough to check each step: the variance example, the three-category chances and weights, 86 of 110, the flat step and the own, later and total table. Small made-up cases can also be compared with trying every plan. To rebuild the full test for another league, you need, for each past morning, both teams' score so far, each rostered player's average, games played and games left, each available player's averages and schedule, the open nights, and afterwards the box scores.
 
-## Decided against, or later
-
-| Idea | Decision |
-| --- | --- |
-| A control for choosing a smaller add budget | Withdrawn. The line above the list already shows the best value for every number of adds |
-| Predicting one player's injury or rest | Left out. Yahoo's out tag and one measured play rate only |
-| Weights from all-play strength | Not used. This week depends on the real opponent, and for Rest of season weighting toward strengths did worst |
-| Naming later adds, or whom to drop | Left out. That is advice, and the app gives facts |
-| A second sortable column | Left out. Both orders found equally good players |
-| Storing live forecasts to check later | Left out. The app doesn't store Yahoo data |
-| Changing the trade tool | Left out. It keeps its own equal-weight score |
-
-Related work: [Rosenof's G-score](https://arxiv.org/abs/2307.02188) adds week-to-week luck to z-scores, and [H-scoring](https://arxiv.org/abs/2409.09884) adjusts category weights to the team while drafting. Only their abstracts were read, and no formula here comes from them.
-
-### Research for later: what an add costs the rest of the season
+## Later: what an add costs the rest of the season
 
 **None of this is in the app.** Today's plan treats an add as free up to the cap. With a season limit, an add used now can't be used later. If `b` adds are left before week `t`, `c` is the weekly limit and `R_t(k)` is the best value of using at most `k` this week:
 
