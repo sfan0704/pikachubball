@@ -2,7 +2,7 @@
 
 How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
 
-**State on 2027-01-01:** the forecast, add limits and planner are merged through FAN-251 (77dc992). FAN-252 still needs to connect them to the screen and agent report. [Where the code is](#where-the-code-is) says which parts have been checked against it. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
+**State on 2027-01-01:** the list cleanup (FAN-248), add limits (FAN-249), forecast (FAN-250) and planner (FAN-251) are merged. FAN-252 still needs to connect the last three to the screen and agent report. [Where the code is](#where-the-code-is) says which parts have been checked against this page. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
 
 Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
 
@@ -19,6 +19,8 @@ S = \sum_{c \,\in\, \text{unpunted}} \left[ \Phi\!\left(\frac{g_c + \Delta g_c}{
 **Rest of season:** who is the best player to keep? It is the mean of a player's standard-deviation scores over the unpunted categories, all weighted **equally** (`playerScore` in [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts)). It uses nothing about this week's games or opponent. Equal weights are the owner's decision: a player you keep should help across the board.
 
 Both lists give facts. They never name someone to drop or a later player to add.
+
+**Who is listed.** Players Yahoo marks out for the season (`OFS`) are in neither list. Today both lists also need 4 games played this season, and This week leaves out players tagged out for now, who stay in Rest of season. Each list counts whom it left out, once, by reason. Both show season averages. The planner has its own checks: it leaves a player out, with the reason, when they are out, have no night that fits, have no games played, or when their schedule, average or a counted stat wasn't read.
 
 ## Terms, units and signs
 
@@ -130,7 +132,8 @@ p = P(\text{win}) + \tfrac12 P(\text{tie}) \approx \Phi(g/s)
 | A number wasn't read | The category is unavailable, with the reason |
 | Punted | Weight 0, and not in `S` |
 | All categories punted, or none of the unpunted categories has a forecast | No order (`all-punted` or `no-forecast`) |
-| No opponent this week | Equal weights, and no chances to show |
+| No available player can change a chance | No order (`settled`) |
+| No opponent this week | Equal weights, and no chances to show. Decided, and to be built with the screen (FAN-252); the planner needs an opponent |
 
 ## Why weight = closeness × impact
 
@@ -179,7 +182,7 @@ K = \min(\text{adds left this week},\ \text{adds left this season},\ \text{night
 
 - Each league limit is **limited** to a number or **unlimited**. **Unreadable** describes a failure to obtain it. What's left is `max(0, limit − used)`. Unlimited terms are skipped, so with neither limit the open nights decide.
 - **Nights** are the open nights at least one available player would fill. An open slot nobody can take can't use an add.
-- **Zero remaining.** With an eligible night, the planner keeps the actual allowance at zero and evaluates a one-add preview marked `hypothetical`. Without an eligible night it returns `no-usable-night` instead.
+- **Zero isn't unlimited.** With none left and an eligible night, the planner keeps the actual allowance at zero and evaluates a one-add preview marked `hypothetical`. Without an eligible night it returns `no-usable-night` instead.
 - **Unreadable is an error, never a guess.** This week then shows no order and says why. Rest of season still works. One unreadable limit is enough, whatever the other says. A limit is also unreadable when the team's count of adds used is missing, or Yahoo gave it for another scoring week.
 - **Season:** Yahoo leaves the number out when there is no limit. That was so in 15 of 16 leagues checked, and teams there made up to 108 adds. In the one league with a limit, three teams stopped exactly at it.
 - **Week:** every league checked had a number, 4 or 5. Until a real league with no weekly limit has been recorded, a missing weekly number is unreadable.
@@ -475,13 +478,13 @@ The season price of the next add, its shadow price, is
 | Part | Issue | Code and tests | Checked against this page |
 | --- | --- | --- | --- |
 | Rest of season score, spreads, strength from an empty slot | FAN-225 | [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts), [its tests](../../tests/shared/domain/pickup-ranking.test.ts) | Yes |
-| Hidden season-ending injuries, season averages | FAN-248 | Not merged | No |
+| Who is listed, season averages shown | FAN-248 | [`report-actions-pickups.ts`](../../server/mcp/tools/report-actions-pickups.ts), [`AvailablePlayersTable.tsx`](../../client/src/features/report/AvailablePlayersTable.tsx), [list tests](../../tests/backend/unit/mcp/report-actions.test.ts), [screen tests](../../tests/frontend/features/report/report-screen.test.tsx) | Yes |
 | Add limits | FAN-249 | [`add-allowance.ts`](../../shared/domain/add-allowance.ts), [reading them from Yahoo](../../server/fantasy/league-rules.ts), [allowance tests](../../tests/shared/domain/add-allowance.test.ts), [reading tests](../../tests/backend/unit/fantasy/league-rules.test.ts) | Yes |
 | Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) | Yes |
 | Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
 | `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
 | Nights, runs, search and the result | FAN-251 | [`stream-nights.ts`](../../shared/domain/stream-nights.ts), [`stream-runs.ts`](../../shared/domain/stream-runs.ts), [`stream-search.ts`](../../shared/domain/stream-search.ts), [`streaming-order.ts`](../../shared/domain/streaming-order.ts), [search tests](../../tests/shared/domain/stream-search.test.ts), [result tests](../../tests/shared/domain/streaming-order.test.ts) | Yes |
-| Screen and agent report | FAN-252 | Not started | No |
+| Screen and agent report | FAN-252 | Being built | No |
 
 The variance, three-category, free-throw, flat-step and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
 
@@ -492,6 +495,8 @@ FAN-251 compared its search with the replay's planner on 256 past mornings with 
 | 2 | 68 | 100% | 0.0002, 0.017 |
 | 3 | 46 | 96% | 0.0006, 0.025 |
 | 4 | 25 | 100% | 0.0009, 0.025 |
+
+A smaller rerun for FAN-254 (56 mornings, 1 to 6 adds) agreed: the same values as the replay, the same first player as the exact search on all 43 mornings compared, and a worst loss of 0.009.
 
 The app's code took about 40 ms with 4 adds and 160 players, and about half a second with 14 adds, two weeks and 170 made-up players.
 
