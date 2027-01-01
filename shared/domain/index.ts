@@ -25,6 +25,7 @@ export type {
   TeamTable,
 } from "./team-table";
 export type {
+  AddLimit,
   AddUsage,
   CapUsage,
   LeagueRules,
@@ -34,7 +35,15 @@ export type {
   TradeReview,
   WaiverRules,
 } from "./league-rules";
-export { addUsage, rosterLimit } from "./league-rules";
+export { addUsage, capOf, rosterLimit } from "./league-rules";
+export type {
+  AddAllowance,
+  AddBalance,
+  AddBalances,
+  AddLimitName,
+  UnreadableBalanceReason,
+} from "./add-allowance";
+export { addAllowance, addBalances } from "./add-allowance";
 export {
   percentage,
   competitionRanks,

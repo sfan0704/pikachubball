@@ -18,14 +18,25 @@ function settingsOf(response: { fantasy_content: { league: Json[] } }): Json {
   return (section?.settings as Json[])[0] as Json;
 }
 
+/** The first team's fragment that holds its season moves, to change its counts in a test. */
+function firstTeamMoves(response: { fantasy_content: { league: Json[] } }): Json {
+  const section = response.fantasy_content.league.find((part) => "standings" in part);
+  const standings = section?.standings as { teams: Record<string, { team: Json[][] }> }[];
+  const parts = standings[0]?.teams["0"]?.team[0] ?? [];
+  const moves = parts.find((part) => "number_of_moves" in part) as Json;
+  // The weekly count is a fragment of its own; the two are merged in reading, so one can hold both.
+  delete parts.find((part) => "roster_adds" in part)?.roster_adds;
+  return moves;
+}
+
 describe("league rules from the season standings response", () => {
   const rules = parseLeagueRules(fixture("league-season"), FETCHED_AT);
 
   it("reads the league's settings", () => {
     expect(rules).toMatchObject({
       leagueKey: "466.l.100000",
-      seasonAddCap: 77,
-      weeklyAddCap: 4,
+      seasonAddLimit: { kind: "limited", cap: 77 },
+      weeklyAddLimit: { kind: "limited", cap: 4 },
       waivers: { type: "FR", days: 1, usesFaab: true },
       tradeDeadline: "2026-03-05",
       tradeReview: { by: "vote", days: 2 },
@@ -84,7 +95,7 @@ describe("league rules from the season standings response", () => {
 
   it("reads a preseason league's own slots, FC included", () => {
     const newest = parseLeagueRules(fixture("captured/newest-league-season"), FETCHED_AT);
-    expect(newest.seasonAddCap).toBe(65);
+    expect(newest.seasonAddLimit).toEqual({ kind: "limited", cap: 65 });
     expect(newest.rosterSlots.find((slot) => slot.position === "FC")).toMatchObject({
       kind: "starting",
       fits: ["SF", "PF", "C"],
@@ -92,7 +103,7 @@ describe("league rules from the season standings response", () => {
     expect(newest.teams[0]).toMatchObject({ addsThisWeek: { week: 1, used: 0 }, faabLeft: 86 });
   });
 
-  it("gives null for each setting Yahoo leaves out, never a default", () => {
+  it("gives null for each setting Yahoo leaves out, and only the season cap means no limit", () => {
     const response = fixture("league-season");
     const settings = settingsOf(response);
     for (const key of [
@@ -113,8 +124,8 @@ describe("league rules from the season standings response", () => {
     const missing = parseLeagueRules(response, FETCHED_AT);
 
     expect(missing).toMatchObject({
-      seasonAddCap: null,
-      weeklyAddCap: null,
+      seasonAddLimit: { kind: "unlimited" },
+      weeklyAddLimit: { kind: "unreadable", reason: "missing" },
       waivers: { type: null, days: null, usesFaab: null },
       tradeDeadline: null,
       tradeReview: { by: null, days: null },
@@ -123,6 +134,41 @@ describe("league rules from the season standings response", () => {
       draftType: null,
     });
     expect(missing.teams[0]?.faabLeft).toBe(100);
+  });
+
+  it.each([null, "", "none", "-1", -1, 1.5, [], true])(
+    "calls a cap of %j malformed, never 0 and never unlimited",
+    (value) => {
+      const response = fixture("league-season");
+      Object.assign(settingsOf(response), { max_adds: value, max_weekly_adds: value });
+      expect(parseLeagueRules(response, FETCHED_AT)).toMatchObject({
+        seasonAddLimit: { kind: "unreadable", reason: "malformed" },
+        weeklyAddLimit: { kind: "unreadable", reason: "malformed" },
+      });
+    }
+  );
+
+  it("keeps a cap of 0 a limit", () => {
+    const response = fixture("league-season");
+    Object.assign(settingsOf(response), { max_adds: "0", max_weekly_adds: 0 });
+    expect(parseLeagueRules(response, FETCHED_AT)).toMatchObject({
+      seasonAddLimit: { kind: "limited", cap: 0 },
+      weeklyAddLimit: { kind: "limited", cap: 0 },
+    });
+  });
+
+  it.each([
+    ["null counts", { coverage_type: "week", coverage_value: 8, value: null }, null],
+    ["empty counts", { coverage_type: "week", coverage_value: 8, value: "" }, ""],
+    ["a count that isn't for a week", { coverage_type: "date", coverage_value: 8, value: 2 }, "x"],
+    ["no counts", undefined, undefined],
+  ])("reads %s as unknown, never 0", (_name, rosterAdds, moves) => {
+    const response = fixture("league-season");
+    Object.assign(firstTeamMoves(response), { roster_adds: rosterAdds, number_of_moves: moves });
+    expect(parseLeagueRules(response, FETCHED_AT).teams[0]).toMatchObject({
+      addsThisWeek: null,
+      addsThisSeason: null,
+    });
   });
 
   it("drops FAAB without a budget league, playoffs without playoffs, and tells a snake draft", () => {

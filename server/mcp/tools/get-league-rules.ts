@@ -1,6 +1,8 @@
 import { leagueKeySchema } from "../../../shared/api/daily-stats-values";
 import {
   addUsage,
+  type AddLimit,
+  capOf,
   type LeagueRules,
   type RosterSlot,
   type TeamMoves,
@@ -26,6 +28,13 @@ function slotOut(slot: RosterSlot) {
   };
 }
 
+/** A cap as agents read it; a league without one says so instead of looking like a missing setting. */
+function capOut(limit: AddLimit) {
+  return limit.kind === "unlimited"
+    ? { value: null, reason: "unlimited" as const }
+    : knownSetting(capOf(limit));
+}
+
 function teamOut(team: TeamMoves, rules: LeagueRules) {
   const adds = addUsage(team, rules);
   return {
@@ -46,8 +55,9 @@ export const getLeagueRulesTool = defineTool({
   description:
     "The league's settings as Yahoo has them: scoring categories; roster slots in order with " +
     "their count, kind (starting, bench, injured, not-active) and which player positions (PG, " +
-    "SG, SF, PF, C) fit each; the season and weekly add caps; waivers (days on waivers, " +
-    "whether FAAB is used, and yahooCode, Yahoo's own waiver type code such as FR: Yahoo's " +
+    "SG, SF, PF, C) fit each; the season and weekly add caps (reason unlimited: the " +
+    "league has no such cap; unavailable: it couldn't be read, so don't assume either); " +
+    "waivers (days on waivers, whether FAAB is used, and yahooCode, Yahoo's own waiver type code such as FR: Yahoo's " +
     "documentation doesn't say what the codes mean, so don't read a meaning into it; go by " +
     "usesFaab, days and each team's waiver priority); trade deadline; playoff start week and " +
     "number of playoff teams; draft type (auction or snake). Per team: adds used this scoring " +
@@ -67,8 +77,8 @@ export const getLeagueRulesTool = defineTool({
       categories: categoriesOut(rules.categories),
       rosterSlots: rules.rosterSlots.map(slotOut),
       addCaps: {
-        season: knownSetting(rules.seasonAddCap),
-        weekly: knownSetting(rules.weeklyAddCap),
+        season: capOut(rules.seasonAddLimit),
+        weekly: capOut(rules.weeklyAddLimit),
       },
       waivers: {
         yahooCode: knownSetting(rules.waivers.type),

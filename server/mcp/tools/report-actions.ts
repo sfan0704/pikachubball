@@ -5,6 +5,7 @@
  * and no add or drop advice, which is a judgement for the reader (FAN-242).
  */
 import {
+  capOf,
   categoryInPlayCheck,
   countedTotals,
   teamPerGame,
@@ -140,7 +141,7 @@ function dataOf(read: ActionsRead, { mine, theirs }: ReturnType<typeof teamsIn>)
     teams: [mine, theirs],
     rosterSlots: rules.rosterSlots,
     addsCountSameDay: rules.addsCountSameDay,
-    caps: [rules.weeklyAddCap, rules.seasonAddCap],
+    caps: [capOf(rules.weeklyAddLimit), capOf(rules.seasonAddLimit)],
     moves: rules.teams.filter(({ teamKey }) => [mine?.teamKey, theirs?.teamKey].includes(teamKey)),
     days: week.ranges.map(({ days }) => days),
     schedules: Object.fromEntries(read.schedules),

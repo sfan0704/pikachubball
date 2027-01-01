@@ -46,8 +46,9 @@ export interface TradeReview {
 export interface TeamMoves {
   readonly teamKey: string;
   readonly teamName: string;
-  /** Adds in the scoring week Yahoo counts them for; null when Yahoo didn't send a weekly count. */
+  /** Adds in the scoring week Yahoo counts them for; null when Yahoo didn't send a weekly count the app can read. */
   readonly addsThisWeek: { readonly week: number; readonly used: number } | null;
+  /** Null when Yahoo didn't send a count the app can read. */
   readonly addsThisSeason: number | null;
   readonly tradesThisSeason: number | null;
   readonly waiverPriority: number | null;
@@ -55,13 +56,25 @@ export interface TeamMoves {
   readonly faabLeft: number | null;
 }
 
+/** A limit Yahoo's answer doesn't settle: the setting was left out, or its value wasn't a whole number of adds. */
+export interface UnreadableLimit {
+  readonly kind: "unreadable";
+  readonly reason: "missing" | "malformed";
+}
+
+/** A cap on adds. A cap of 0 is a limit, no limit is its own kind, and an unreadable cap is neither. */
+export type AddLimit =
+  | { readonly kind: "limited"; readonly cap: number }
+  | { readonly kind: "unlimited" }
+  | UnreadableLimit;
+
 /** A league's rules and every team's moves. Keeper rules are not here: they stay with the user's agent. */
 export interface LeagueRules {
   readonly leagueKey: string;
   readonly categories: readonly LeagueCategory[];
   readonly rosterSlots: readonly RosterSlot[];
-  readonly seasonAddCap: number | null;
-  readonly weeklyAddCap: number | null;
+  readonly seasonAddLimit: AddLimit;
+  readonly weeklyAddLimit: AddLimit;
   readonly waivers: WaiverRules;
   /**
    * Whether a player added today counts today, as long as their game hasn't
@@ -78,7 +91,7 @@ export interface LeagueRules {
   readonly fetchedAt: string;
 }
 
-/** Adds used against a cap; cap and left are null when the league's cap is unknown. */
+/** Adds used against a cap; cap and left are null when the league has no cap or it couldn't be read. */
 export interface CapUsage {
   readonly used: number;
   readonly cap: number | null;
@@ -91,18 +104,30 @@ export interface AddUsage {
   readonly thisSeason: CapUsage | null;
 }
 
-function usage(used: number, cap: number | null): CapUsage {
-  return { used, cap, left: cap === null ? null : Math.max(cap - used, 0) };
+/** Adds left under a cap; a team over it has none, never fewer. */
+export function addsLeft(cap: number, used: number): number {
+  return Math.max(cap - used, 0);
+}
+
+/** The cap as a number; null when the league has none or it couldn't be read. */
+export function capOf(limit: AddLimit): number | null {
+  return limit.kind === "limited" ? limit.cap : null;
+}
+
+function usage(used: number, limit: AddLimit): CapUsage {
+  const cap = capOf(limit);
+  return { used, cap, left: cap === null ? null : addsLeft(cap, used) };
 }
 
 /** How many adds a team has used and has left, this scoring week and this season. */
 export function addUsage(
   team: Pick<TeamMoves, "addsThisWeek" | "addsThisSeason">,
-  caps: Pick<LeagueRules, "weeklyAddCap" | "seasonAddCap">
+  limits: Pick<LeagueRules, "weeklyAddLimit" | "seasonAddLimit">
 ): AddUsage {
   const { addsThisWeek: week, addsThisSeason: season } = team;
   return {
-    thisWeek: week === null ? null : { week: week.week, ...usage(week.used, caps.weeklyAddCap) },
-    thisSeason: season === null ? null : usage(season, caps.seasonAddCap),
+    thisWeek:
+      week === null ? null : { week: week.week, ...usage(week.used, limits.weeklyAddLimit) },
+    thisSeason: season === null ? null : usage(season, limits.seasonAddLimit),
   };
 }
