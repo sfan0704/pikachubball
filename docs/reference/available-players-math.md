@@ -2,9 +2,9 @@
 
 How the **This week** and **Rest of season** lists order available players, why, and what was tested. It is written so that someone with only this repository can rebuild, check and extend the calculation. The design was approved on 2027-01-01 (FAN-247); this page is FAN-254. The architecture is in [the target state](../target-state.md#fantasy-rules).
 
-**State on 2027-01-01:** the design is settled and the code is being built. [Where the code is](#where-the-code-is) says which parts have been checked against it. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
+**State on 2027-01-01:** the design is settled. The forecast code is merged and nothing shows it yet; the rest is being built. [Where the code is](#where-the-code-is) says which parts have been checked against it. Until the new order ships, This week still sorts by the [pickup ranking](../target-state.md#fantasy-rules)'s streaming score.
 
-Every worked example uses made-up numbers. Test results are totals over one private league; its data is not in this repository.
+Every worked example uses made-up numbers. Test results are summaries over one private league; its data is not in this repository.
 
 ## What each list answers
 
@@ -49,7 +49,8 @@ For each team and counting stat:
 
 - **Player by player, on both teams.** Healthy bench players fill open starting slots on both. Don't take the team's pace and subtract injured starters: a pace already missing them would lose them twice.
 - **Out means zero.** A player Yahoo lists as out adds nothing, on either team, until Yahoo lifts the tag. Nothing else about one player's health is predicted.
-- **A live game** counts the stats already in the score once, plus the unplayed share of the average. That share gets no play rate, because the player is already playing.
+- **A live game** counts the stats already in the score once, plus the unplayed share of the average. That share gets no play rate, because the player is already playing. Its luck and uncertain average still count in the swing. Overtime leaves nothing unplayed.
+- **No average yet.** A player with no game this season adds nothing and is named. An average, schedule or lineup that couldn't be read leaves the week without a forecast, never a zero.
 - **Percentages** project makes and attempts separately and divide at the end.
 - **Season averages**, not the last 30 days; see [the forecast test](#does-the-forecast-hold-up).
 
@@ -108,7 +109,7 @@ Players are treated as independent, so a category's swing is the square root of 
 | FG% | 0.260 | 0.946 |
 | FT% | 0.196 | 0.943 |
 
-How to fit it again: for each player take the average and the sample variance of the stat (for a percentage, of `makes − league rate × attempts`). `b` is the slope of log variance on log average. Then `a = Σ variance ÷ Σ average^b`, which keeps the total variance right. The play rates and these constants come from public box scores (read from ESPN), not from Yahoo, and were not tuned on the test league. Categories outside the usual nine are being measured the same way in FAN-250; the code will hold the exact values.
+How to fit it again: for each player take the average and the sample variance of the stat (for a percentage, of `makes − league rate × attempts`). `b` is the slope of log variance on log average. Then `a = Σ variance ÷ Σ average^b`, which keeps the total variance right. The play rates and these constants come from public box scores (read from ESPN), not from Yahoo, and were not tuned on the test league. [`game-luck.ts`](../../shared/domain/game-luck.ts) holds the exact values, and those for the other categories a league can count, measured the same way. Counts that happen at most once a game, such as a double-double, use `x (1 − x)`. Technical and flagrant fouls weren't measured and use `x`.
 
 There is no added constant that only pulls chances toward 50%. The remaining overconfidence is a [known limit](#known-limits).
 
@@ -461,8 +462,12 @@ The season price of the next add, its shadow price, is
 | Rest of season score, spreads, strength from an empty slot | FAN-225 | [`pickup-ranking.ts`](../../shared/domain/pickup-ranking.ts), [its tests](../../tests/shared/domain/pickup-ranking.test.ts) | Yes |
 | Hidden season-ending injuries, season averages | FAN-248 | Not merged | No |
 | Add limits | FAN-249 | Not merged | No |
-| Finals, swing, chances, weights | FAN-250 | Not merged | No |
+| Projected finals, play rates, live games | FAN-250 | [`week-projection.ts`](../../shared/domain/week-projection.ts), [tests](../../tests/shared/domain/week-projection.test.ts) | Yes |
+| Swing, chance, weight | FAN-250 | [`win-forecast.ts`](../../shared/domain/win-forecast.ts), [`game-luck.ts`](../../shared/domain/game-luck.ts), [`normal-curve.ts`](../../shared/domain/normal-curve.ts), [forecast tests](../../tests/shared/domain/win-forecast.test.ts), [luck tests](../../tests/shared/domain/game-luck.test.ts) | Yes |
+| `S`, the 90% play rate, value of one game | FAN-250 | [`win-additions.ts`](../../shared/domain/win-additions.ts), [tests](../../tests/shared/domain/win-additions.test.ts) | Yes |
 | Planner | FAN-251 | Not started | No |
 | Screen and agent report | FAN-252 | Not started | No |
+
+The variance, three-category and own, later and total examples run against the code in [`available-players-math.test.ts`](../../tests/shared/domain/available-players-math.test.ts). FAN-250 also compared its code with the replay on 868 past mornings: gap, swing, chance and wins added agreed to within 3e-15, and finals to within 0.002, the rounding of the replay's inputs. The tests keep the replay's results for made-up players.
 
 FAN-254 stays open until every row is linked and checked. Whoever changes a formula or constant here or in the code changes both in the same pull request.

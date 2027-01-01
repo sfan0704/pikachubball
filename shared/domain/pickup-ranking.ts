@@ -117,22 +117,22 @@ function sum(values: readonly number[]): number {
 
 /**
  * What a player adds to a category per game, more being better. A counting
- * stat is its average. A ratio is the makes above what rostered players would
- * make on the same attempts, so it weighs by attempts, and no attempts is a
- * true 0: it moves nothing. Null when unknown or without a game played.
+ * stat is its average. A ratio is the makes above what `usualRatio` (rostered
+ * players' here) would make on the same attempts, so it weighs by attempts, and
+ * no attempts is a true 0: it moves nothing. Null when unknown or without a game played.
  */
-function perGameEffect(
+export function perGameEffect(
   { gamesPlayed, line }: PeriodTotals,
   category: LeagueCategory,
-  rosteredRatio: number | null
+  usualRatio: number | null
 ): number | null {
   const entry = categoryEntry(line, category);
   if (gamesPlayed === 0 || entry.kind !== "value") {
     return null;
   }
   const total =
-    entry.parts !== null && rosteredRatio !== null
-      ? entry.parts.top - rosteredRatio * entry.parts.bottom
+    entry.parts !== null && usualRatio !== null
+      ? entry.parts.top - usualRatio * entry.parts.bottom
       : entry.value;
   if (total === null) {
     return null;

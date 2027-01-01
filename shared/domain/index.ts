@@ -308,3 +308,7 @@ export { evaluateTrade, TRADE_RULES } from "./trade-evaluation";
 export { mayPlay, openSlots, startersInOrder } from "./open-slots";
 export type { LineupGamesPlayer, LineupWeek, WeekLock } from "./lineup-games";
 export { gamesThatFit } from "./lineup-games";
+export type { LineupDays, ProjectionGap, SnapshotPlayer, TeamSnapshot } from "./week-projection";
+export type { CategoryForecast, ForecastGap, WeekForecast, WeekSnapshot } from "./win-forecast";
+export { forecastWeek } from "./win-forecast";
+export { addedTotals, forecastWith, gameStrengths, gameValue, winsAdded } from "./win-additions";
