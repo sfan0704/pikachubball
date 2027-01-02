@@ -72,7 +72,7 @@ The target state has the detail; these are the rules most often broken.
 
 ## Data and security
 
-- Yahoo access is read-only. Tests and automation never call the real Yahoo API.
+- Yahoo access is read-only. Tests and automation never call the real Yahoo API. That rule does not cover the owner's own agent: its one scheduled daily Yahoo read (`get_standings`, the signed-in production check, FAN-268) is the owner's use, not automation.
 - Never commit, print or log secrets, tokens or keys, and don't read `.env.local`. Never put credentials in fixtures, docs, Linear or pull requests.
 - The server never uses the Supabase admin (service-role) key.
 - Schema changes are new files in `supabase/migrations`, named with a timestamp later than the newest on `main` (`npm run check:migrations`), backward compatible with the running app, with access-rule tests in `supabase/tests`. Merging deploys: the migration runs before the code goes live, so removing a column or table takes two merges (stop using it, then drop it).

@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2027-01-02 · Signed-in production check designed (option d): the owner's agent makes one scheduled daily `get_standings` read through the sign-in link, retry-once-then-notify, weekly heartbeat as the missed-run signal; the "automation never calls Yahoo" rule is recorded as not covering it, and personal tokens stay unbuilt · FAN-268
 - 2027-01-01 · Sign-in failures are classified: auth/database outages answer 503 (`AUTH_UNAVAILABLE`, no `invalid_token` challenge), auth rate limiting 429, deployment skew 500, each logged with its cause; only a genuinely dead session is 401 · FAN-257
 - 2027-01-01 · One unreadable stored projection snapshot is skipped on read and named in both history views' answers instead of failing the whole range; paging follows rows read, raw rows retained · FAN-262
 - 2027-01-01 · Direct-open and refresh work for every client route, `/admin` included: the SPA fallback rewrites are checked against the router's own route list, and the deployment assumption behind them is recorded · FAN-260
