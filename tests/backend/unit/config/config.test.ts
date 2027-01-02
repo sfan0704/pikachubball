@@ -221,6 +221,58 @@ describe("loadConfig", () => {
     });
   });
 
+  describe("hosted deployment without NODE_ENV=production", () => {
+    it.each([
+      ["APP_ORIGIN", { APP_ORIGIN: "https://basketball.example.test" }],
+      ["SUPABASE_URL", { SUPABASE_URL: "https://p.supabase.co" }],
+    ])("refuses to start as development with a hosted %s", (_name, overrides) => {
+      for (const nodeEnv of [undefined, "development"]) {
+        expect(() =>
+          loadConfig({
+            ENCRYPTION_KEY: VALID_KEY,
+            SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+            ...(nodeEnv ? { NODE_ENV: nodeEnv } : {}),
+            ...overrides,
+          })
+        ).toThrow(/NODE_ENV must be production/);
+      }
+    });
+
+    it("still starts under test with prod-shaped variables", () => {
+      expect(() =>
+        loadConfig(
+          minimalEnvironment({
+            APP_ORIGIN: "https://basketball.example.test",
+            SUPABASE_URL: "https://p.supabase.co",
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it("still starts as development against loopback origins", () => {
+      const config = loadConfig({
+        ENCRYPTION_KEY: VALID_KEY,
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+        APP_ORIGIN: "http://localhost:5000",
+        SUPABASE_URL: "http://127.0.0.1:54321",
+      });
+      expect(config.nodeEnv).toBe("development");
+    });
+
+    it.each(["https://[::1]:5000", "https://127.0.0.2:5000"])(
+      "still starts as development against the loopback origin %s",
+      (appOrigin) => {
+        expect(() =>
+          loadConfig({
+            ENCRYPTION_KEY: VALID_KEY,
+            SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+            APP_ORIGIN: appOrigin,
+          })
+        ).not.toThrow();
+      }
+    );
+  });
+
   describe("production", () => {
     const production = (overrides: NodeJS.ProcessEnv = {}) =>
       minimalEnvironment({

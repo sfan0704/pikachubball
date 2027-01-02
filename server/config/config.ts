@@ -175,6 +175,39 @@ function parseOrigin(value: string, name: string, allowLoopback: boolean): strin
 
 const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/;
 
+/** Whether a configured origin points at a hosted (non-loopback) address. */
+function isHostedOrigin(value: string | undefined): boolean {
+  if (!value) {
+    return false;
+  }
+  try {
+    const { hostname } = new URL(value);
+    const loopback =
+      hostname === "localhost" || hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(hostname);
+    return !loopback;
+  } catch {
+    return false; // parseOrigin reports the malformed value by name.
+  }
+}
+
+/**
+ * Refuses a hosted deployment running as development: secure cookies, rate
+ * limits and (off the current host) CSP/HSTS all key off NODE_ENV, so a
+ * missing value must fail loudly instead of silently weakening the posture.
+ * Test is exempt — config tests build prod-shaped config under test.
+ */
+function checkNodeEnv(values: z.infer<typeof environmentSchema>): void {
+  if (values.NODE_ENV !== "development") {
+    return;
+  }
+  if (isHostedOrigin(values.APP_ORIGIN) || isHostedOrigin(values.SUPABASE_URL)) {
+    throw new Error(
+      "NODE_ENV must be production when APP_ORIGIN or SUPABASE_URL is a hosted address; " +
+        "refusing to start as development"
+    );
+  }
+}
+
 /**
  * Local mode swaps in the stand-in for Yahoo and a throwaway Supabase stack. It
  * must never reach production, never point at a hosted project, and the Yahoo
@@ -365,6 +398,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   }
   const values = parsed.data;
   const production = values.NODE_ENV === "production";
+  checkNodeEnv(values);
   checkKeys(values, production);
   const publishableKey = values.SUPABASE_PUBLISHABLE_KEY;
   const projections = basketballMonster(values);
