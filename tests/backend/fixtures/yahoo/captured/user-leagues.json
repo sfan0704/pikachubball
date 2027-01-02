@@ -29,8 +29,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "395.l.38081",
-                            "league_id": "38081",
+                            "league_key": "395.l.100009",
+                            "league_id": "100009",
                             "name": "League-21",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -92,8 +92,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "402.l.64329",
-                            "league_id": "64329",
+                            "league_key": "402.l.100016",
+                            "league_id": "100016",
                             "name": "League-22",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -109,7 +109,7 @@
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
                             "renew": "",
-                            "renewed": "410_65832",
+                            "renewed": "410_100023",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -134,8 +134,8 @@
                       "1": {
                         "league": [
                           {
-                            "league_key": "402.l.106791",
-                            "league_id": "106791",
+                            "league_key": "402.l.100017",
+                            "league_id": "100017",
                             "name": "League-21",
                             "url": "https://example.invalid/scrubbed",
                             "logo_url": false,
@@ -149,7 +149,7 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "395_38081",
+                            "renew": "395_100009",
                             "renewed": "",
                             "felo_tier": "silver",
                             "is_highscore": false,
@@ -174,8 +174,8 @@
                       "2": {
                         "league": [
                           {
-                            "league_key": "402.l.166838",
-                            "league_id": "166838",
+                            "league_key": "402.l.100018",
+                            "league_id": "100018",
                             "name": "League-23",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -237,8 +237,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "410.l.141571",
-                            "league_id": "141571",
+                            "league_key": "410.l.100019",
+                            "league_id": "100019",
                             "name": "League-24",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -280,8 +280,8 @@
                       "1": {
                         "league": [
                           {
-                            "league_key": "410.l.157984",
-                            "league_id": "157984",
+                            "league_key": "410.l.100020",
+                            "league_id": "100020",
                             "name": "League-25",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -322,8 +322,8 @@
                       "2": {
                         "league": [
                           {
-                            "league_key": "410.l.138091",
-                            "league_id": "138091",
+                            "league_key": "410.l.100021",
+                            "league_id": "100021",
                             "name": "League-26",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -339,7 +339,7 @@
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
                             "renew": "",
-                            "renewed": "418_97225",
+                            "renewed": "418_100024",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -364,8 +364,8 @@
                       "3": {
                         "league": [
                           {
-                            "league_key": "410.l.173510",
-                            "league_id": "173510",
+                            "league_key": "410.l.100010",
+                            "league_id": "100010",
                             "name": "League-27",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -381,7 +381,7 @@
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
                             "renew": "",
-                            "renewed": "418_76908",
+                            "renewed": "418_100007",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -428,8 +428,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "418.l.76908",
-                            "league_id": "76908",
+                            "league_key": "418.l.100007",
+                            "league_id": "100007",
                             "name": "League-28",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -444,8 +444,8 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "410_173510",
-                            "renewed": "428_71209",
+                            "renew": "410_100010",
+                            "renewed": "428_100012",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -471,8 +471,8 @@
                       "1": {
                         "league": [
                           {
-                            "league_key": "418.l.123225",
-                            "league_id": "123225",
+                            "league_key": "418.l.100011",
+                            "league_id": "100011",
                             "name": "League-29",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -488,7 +488,7 @@
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
                             "renew": "",
-                            "renewed": "428_98419",
+                            "renewed": "428_100008",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -534,8 +534,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "428.l.71209",
-                            "league_id": "71209",
+                            "league_key": "428.l.100012",
+                            "league_id": "100012",
                             "name": "League-28",
                             "url": "https://example.invalid/scrubbed",
                             "logo_url": false,
@@ -549,7 +549,7 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "418_76908",
+                            "renew": "418_100007",
                             "renewed": "",
                             "felo_tier": "silver",
                             "is_highscore": false,
@@ -575,8 +575,8 @@
                       "1": {
                         "league": [
                           {
-                            "league_key": "428.l.98419",
-                            "league_id": "98419",
+                            "league_key": "428.l.100008",
+                            "league_id": "100008",
                             "name": "League-29",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -591,8 +591,8 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "418_123225",
-                            "renewed": "454_106219",
+                            "renew": "418_100011",
+                            "renewed": "454_100015",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -617,8 +617,8 @@
                       "2": {
                         "league": [
                           {
-                            "league_key": "428.l.117327",
-                            "league_id": "117327",
+                            "league_key": "428.l.100013",
+                            "league_id": "100013",
                             "name": "League-30",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -634,7 +634,7 @@
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
                             "renew": "",
-                            "renewed": "454_83660",
+                            "renewed": "454_100005",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -660,8 +660,8 @@
                       "3": {
                         "league": [
                           {
-                            "league_key": "428.l.150357",
-                            "league_id": "150357",
+                            "league_key": "428.l.100014",
+                            "league_id": "100014",
                             "name": "League-31",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -677,7 +677,7 @@
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
                             "renew": "",
-                            "renewed": "478_52912",
+                            "renewed": "478_100004",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -723,8 +723,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "454.l.83660",
-                            "league_id": "83660",
+                            "league_key": "454.l.100005",
+                            "league_id": "100005",
                             "name": "League-32",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -739,8 +739,8 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "428_117327",
-                            "renewed": "466_29849",
+                            "renew": "428_100013",
+                            "renewed": "466_100002",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -766,8 +766,8 @@
                       "1": {
                         "league": [
                           {
-                            "league_key": "454.l.106219",
-                            "league_id": "106219",
+                            "league_key": "454.l.100015",
+                            "league_id": "100015",
                             "name": "League-29",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -782,8 +782,8 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "428_98419",
-                            "renewed": "466_45707",
+                            "renew": "428_100008",
+                            "renewed": "466_100025",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -829,8 +829,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "466.l.29849",
-                            "league_id": "29849",
+                            "league_key": "466.l.100002",
+                            "league_id": "100002",
                             "name": "League-33",
                             "url": "https://example.invalid/scrubbed",
                             "recordbook_url": "https://example.invalid/scrubbed",
@@ -845,8 +845,8 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "454_83660",
-                            "renewed": "478_14822",
+                            "renew": "454_100005",
+                            "renewed": "478_100001",
                             "felo_tier": "silver",
                             "is_highscore": false,
                             "is_guillotine": "0",
@@ -894,8 +894,8 @@
                       "0": {
                         "league": [
                           {
-                            "league_key": "478.l.14822",
-                            "league_id": "14822",
+                            "league_key": "478.l.100001",
+                            "league_id": "100001",
                             "name": "League-34",
                             "url": "https://example.invalid/scrubbed",
                             "logo_url": "https://example.invalid/scrubbed",
@@ -909,7 +909,7 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "466_29849",
+                            "renew": "466_100002",
                             "renewed": "",
                             "felo_tier": "silver",
                             "is_highscore": false,
@@ -935,8 +935,8 @@
                       "1": {
                         "league": [
                           {
-                            "league_key": "478.l.52912",
-                            "league_id": "52912",
+                            "league_key": "478.l.100004",
+                            "league_id": "100004",
                             "name": "League-31",
                             "url": "https://example.invalid/scrubbed",
                             "logo_url": "https://example.invalid/scrubbed",
@@ -950,7 +950,7 @@
                             "scoring_type": "head",
                             "scoring_label": "H2H Cat",
                             "league_type": "private",
-                            "renew": "428_150357",
+                            "renew": "428_100014",
                             "renewed": "",
                             "felo_tier": "silver",
                             "is_highscore": false,
