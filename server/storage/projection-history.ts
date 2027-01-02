@@ -56,6 +56,26 @@ export interface HistoryPage<Item> {
   readonly limitReached: boolean;
 }
 
+/** One stored snapshot a read could not use, named so the answer can report it (FAN-262). */
+export interface SkippedSnapshotRecord {
+  /** Null when the stored row's id itself is unreadable. */
+  readonly id: string | null;
+  /** When the collector fetched it (ISO 8601, UTC); null when that is unreadable too. */
+  readonly fetchedAt: string | null;
+  /** Why it was skipped, in words an agent can repeat. */
+  readonly reason: string;
+}
+
+/**
+ * One snapshot read: the usable snapshots, the stored rows skipped as
+ * unreadable, and the fetch time of the last row read (kept or skipped), so
+ * paging follows rows read, not rows kept.
+ */
+export interface SnapshotPage extends HistoryPage<ProjectionSnapshotRecord> {
+  readonly skipped: readonly SkippedSnapshotRecord[];
+  readonly lastReadAt: string | null;
+}
+
 const timestampSchema = z.string().transform((value, context) => {
   const time = Date.parse(value);
   if (Number.isNaN(time)) {
@@ -97,6 +117,34 @@ function checkedRange({ from, to }: HistoryRange): { p_from: string; p_to: strin
   return { p_from: from.toISOString(), p_to: to.toISOString() };
 }
 
+/** A stored row's string field, or null when the row doesn't carry a readable one. */
+function stringField(row: unknown, field: string): string | null {
+  if (typeof row !== "object" || row === null || !(field in row)) {
+    return null;
+  }
+  const value = (row as Record<string, unknown>)[field];
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** The fetch time a paging cursor can advance past, from the last row read. */
+function lastReadAtOf(row: unknown): string | null {
+  const fetchedAt = stringField(row, "fetched_at");
+  if (fetchedAt === null || Number.isNaN(Date.parse(fetchedAt))) {
+    return null;
+  }
+  return new Date(Date.parse(fetchedAt)).toISOString();
+}
+
+/** One unreadable stored row, named by what can still be read from it. */
+function skippedOf(row: unknown, failure: unknown): SkippedSnapshotRecord {
+  const detail = failure instanceof Error ? failure.message : "unreadable stored snapshot";
+  return {
+    id: stringField(row, "id"),
+    fetchedAt: lastReadAtOf(row),
+    reason: `stored snapshot could not be read: ${detail}`,
+  };
+}
+
 /** The file writes an away game as `@BOS` and a home game as `BOS`. */
 function opponentTeam(opponent: string): string {
   return normalizeNbaTeam(opponent.replace(/^@/, ""));
@@ -136,7 +184,7 @@ export class SupabaseProjectionHistory {
   async readSnapshots(
     range: HistoryRange,
     schedule: readonly TeamGameDates[]
-  ): Promise<HistoryPage<ProjectionSnapshotRecord>> {
+  ): Promise<SnapshotPage> {
     const { data, error } = await this.client.rpc("read_projection_snapshots", {
       ...checkedRange(range),
       p_limit: MAX_SNAPSHOTS_PER_READ,
@@ -144,16 +192,22 @@ export class SupabaseProjectionHistory {
     if (error) {
       throw storageFailure("projection snapshots read", error);
     }
-    const rows = z.array(snapshotRowSchema).parse(data);
-    return {
-      items: rows.map((row) => {
+    // Per-row isolation (FAN-262): one unreadable stored snapshot is skipped
+    // and reported, never allowed to fail the whole range. The raw row stays
+    // in storage untouched.
+    const rows = z.array(z.unknown()).parse(data);
+    const items: ProjectionSnapshotRecord[] = [];
+    const skipped: SkippedSnapshotRecord[] = [];
+    for (const raw of rows) {
+      try {
+        const row = snapshotRowSchema.parse(raw);
         const text = gunzipSync(Buffer.from(row.body_gzip_base64, "base64")).toString("utf8");
         const projections = parseDailyProjections(text);
         const matchups = projections.map(({ nbaTeam, opponent }) => ({
           team: nbaTeam,
           opponent: opponentTeam(opponent),
         }));
-        return {
+        items.push({
           id: row.id,
           fetchedAt: row.fetched_at,
           sha256: row.sha256,
@@ -161,8 +215,15 @@ export class SupabaseProjectionHistory {
           rowCount: row.row_count,
           slate: slateDateOf(Date.parse(row.fetched_at), matchups, schedule),
           projections,
-        };
-      }),
+        });
+      } catch (failure) {
+        skipped.push(skippedOf(raw, failure));
+      }
+    }
+    return {
+      items,
+      skipped,
+      lastReadAt: lastReadAtOf(rows.at(-1)),
       limitReached: rows.length >= MAX_SNAPSHOTS_PER_READ,
     };
   }

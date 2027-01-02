@@ -131,20 +131,56 @@ describe("projection history reader", () => {
         { checked_at: "yesterday", outcome: "saved", snapshot_id: null },
       ]).history.readChecks(DEC_1)
     ).rejects.toThrow();
-    await expect(
-      historyAnswering([snapshotRow({ sha256: "not-a-hash" })]).history.readSnapshots(
-        DEC_1,
-        SCHEDULE
-      )
-    ).rejects.toThrow();
+    // A stored snapshot row that isn't what the function returns is skipped
+    // and reported, not allowed to fail the range (FAN-262).
+    const page = await historyAnswering([
+      snapshotRow({ sha256: "not-a-hash" }),
+    ]).history.readSnapshots(DEC_1, SCHEDULE);
+    expect(page.items).toEqual([]);
+    expect(page.skipped).toHaveLength(1);
+    expect(page.skipped[0]).toMatchObject({
+      id: SNAPSHOT_ID,
+      fetchedAt: "2026-12-01T20:00:00.000Z",
+    });
   });
 
-  it("fails rather than read a stored file that no longer parses", async () => {
+  it("skips one unreadable stored file and returns the rest, naming the skipped row (FAN-262)", async () => {
     const broken = gzipSync("id,team\n1,BOS\n").toString("base64");
-    const { history } = historyAnswering([snapshotRow({ body_gzip_base64: broken })]);
+    const badId = "c0000000-0000-4000-8000-000000000002";
+    const { history } = historyAnswering([
+      snapshotRow({ fetched_at: "2026-12-01T15:00:00+00:00" }),
+      snapshotRow({ id: badId, fetched_at: "2026-12-01T18:00:00+00:00", body_gzip_base64: broken }),
+      snapshotRow({
+        id: "c0000000-0000-4000-8000-000000000003",
+        fetched_at: "2026-12-01T22:00:00+00:00",
+      }),
+    ]);
 
-    await expect(history.readSnapshots(DEC_1, SCHEDULE)).rejects.toMatchObject({
-      code: "PROJECTIONS_FORMAT_CHANGED",
-    });
+    const page = await history.readSnapshots(DEC_1, SCHEDULE);
+
+    expect(page.items).toHaveLength(2);
+    expect(page.skipped).toHaveLength(1);
+    expect(page.skipped[0]?.id).toBe(badId);
+    expect(page.skipped[0]?.fetchedAt).toBe("2026-12-01T18:00:00.000Z");
+    expect(page.skipped[0]?.reason).toContain("stored snapshot could not be read");
+    expect(page.lastReadAt).toBe("2026-12-01T22:00:00.000Z");
+  });
+
+  it("all rows bad returns empty with every row named; no rows is empty with none skipped", async () => {
+    const broken = gzipSync("garbage").toString("base64");
+    const allBad = await historyAnswering([
+      snapshotRow({ body_gzip_base64: broken }),
+      snapshotRow({
+        id: "c0000000-0000-4000-8000-000000000002",
+        fetched_at: "2026-12-01T22:00:00+00:00",
+        body_gzip_base64: broken,
+      }),
+    ]).history.readSnapshots(DEC_1, SCHEDULE);
+    expect(allBad.items).toEqual([]);
+    expect(allBad.skipped).toHaveLength(2);
+    expect(allBad.lastReadAt).toBe("2026-12-01T22:00:00.000Z");
+
+    const none = await historyAnswering([]).history.readSnapshots(DEC_1, SCHEDULE);
+    expect(none).toEqual({ items: [], skipped: [], lastReadAt: null, limitReached: false });
   });
 });

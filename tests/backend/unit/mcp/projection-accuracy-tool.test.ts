@@ -134,7 +134,19 @@ function setup() {
       })),
     })),
   };
-  const readSnapshots = vi.fn(async () => ({ items: SNAPSHOTS, limitReached: false }));
+  const readSnapshots = vi.fn<
+    () => Promise<{
+      items: typeof SNAPSHOTS;
+      skipped: { id: string; fetchedAt: string; reason: string }[];
+      lastReadAt: string | null;
+      limitReached: boolean;
+    }>
+  >(async () => ({
+    items: SNAPSHOTS,
+    skipped: [],
+    lastReadAt: SNAPSHOTS.at(-1)?.fetchedAt ?? null,
+    limitReached: false,
+  }));
   const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
   const context: ToolContext = {
     storage,
@@ -166,6 +178,36 @@ async function run(input: Json, context: ToolContext) {
 }
 
 describe("get_projection_history, view accuracy", () => {
+  it("names skipped stored snapshots in the answer (FAN-262)", async () => {
+    const { context, readSnapshots } = setup();
+    readSnapshots.mockResolvedValue({
+      items: SNAPSHOTS,
+      skipped: [
+        {
+          id: "bad-1",
+          fetchedAt: "2026-12-08T18:00:00.000Z",
+          reason: "stored snapshot could not be read: garbage",
+        },
+      ],
+      lastReadAt: SNAPSHOTS.at(-1)?.fetchedAt ?? null,
+      limitReached: false,
+    });
+    const body = await run({ leagueKey: LEAGUE, from: "2026-12-08", to: "2026-12-09" }, context);
+    expect(body).toMatchObject({
+      snapshots: {
+        read: 4,
+        complete: true,
+        skipped: [
+          {
+            id: "bad-1",
+            fetchedAt: "2026-12-08T18:00:00.000Z",
+            reason: "stored snapshot could not be read: garbage",
+          },
+        ],
+      },
+    });
+  });
+
   it("judges each game by the last file before tip-off, never one fetched after", async () => {
     const { context, readSnapshots } = setup();
     const body = await run({ leagueKey: LEAGUE, from: "2026-12-08", to: "2026-12-09" }, context);
@@ -181,7 +223,7 @@ describe("get_projection_history, view accuracy", () => {
       scoredGames: 2,
       smallSample: true,
       players: { rostered: 2, rosterComplete: true, added: 0 },
-      snapshots: { read: 4, undated: 0, complete: true },
+      snapshots: { read: 4, undated: 0, complete: true, skipped: [] },
       datesWithoutSnapshot: [],
     });
     // Ann: 22 projected, 20 scored; Bo: 10 and 10.
@@ -281,19 +323,67 @@ describe("readSnapshotsIn", () => {
   it("reads again after the last snapshot of each full page", async () => {
     const readSnapshots = vi
       .fn()
-      .mockResolvedValueOnce({ items: SNAPSHOTS.slice(0, 2), limitReached: true })
-      .mockResolvedValueOnce({ items: SNAPSHOTS.slice(2), limitReached: false });
+      .mockResolvedValueOnce({
+        items: SNAPSHOTS.slice(0, 2),
+        skipped: [],
+        lastReadAt: SNAPSHOTS[1]?.fetchedAt ?? null,
+        limitReached: true,
+      })
+      .mockResolvedValueOnce({
+        items: SNAPSHOTS.slice(2),
+        skipped: [],
+        lastReadAt: SNAPSHOTS.at(-1)?.fetchedAt ?? null,
+        limitReached: false,
+      });
     const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
     const read = await readSnapshotsIn(history, range, []);
-    expect(read).toEqual({ snapshots: SNAPSHOTS, complete: true });
+    expect(read).toEqual({ snapshots: SNAPSHOTS, skipped: [], complete: true });
     expect(readSnapshots).toHaveBeenLastCalledWith(
       { from: new Date("2026-12-08T22:00:00.001Z"), to: range.to },
       []
     );
   });
 
+  it("pages past a full page of skipped rows to the good rows after it (FAN-262)", async () => {
+    const skipped = [
+      {
+        id: "bad-1",
+        fetchedAt: "2026-12-05T00:00:00.000Z",
+        reason: "stored snapshot could not be read: garbage",
+      },
+    ];
+    const readSnapshots = vi
+      .fn()
+      .mockResolvedValueOnce({
+        items: [],
+        skipped,
+        lastReadAt: "2026-12-05T00:00:00.000Z",
+        limitReached: true,
+      })
+      .mockResolvedValueOnce({
+        items: SNAPSHOTS,
+        skipped: [],
+        lastReadAt: SNAPSHOTS.at(-1)?.fetchedAt ?? null,
+        limitReached: false,
+      });
+    const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
+    const read = await readSnapshotsIn(history, range, []);
+    expect(read.snapshots).toEqual(SNAPSHOTS);
+    expect(read.skipped).toEqual(skipped);
+    expect(read.complete).toBe(true);
+    expect(readSnapshots).toHaveBeenLastCalledWith(
+      { from: new Date("2026-12-05T00:00:00.001Z"), to: range.to },
+      []
+    );
+  });
+
   it("stops after 5 full pages and says the read is incomplete", async () => {
-    const readSnapshots = vi.fn(async () => ({ items: SNAPSHOTS.slice(0, 1), limitReached: true }));
+    const readSnapshots = vi.fn(async () => ({
+      items: SNAPSHOTS.slice(0, 1),
+      skipped: [],
+      lastReadAt: SNAPSHOTS[0]?.fetchedAt ?? null,
+      limitReached: true,
+    }));
     const history = { readChecks: vi.fn(), readSnapshots } as unknown as SupabaseProjectionHistory;
     const read = await readSnapshotsIn(history, range, []);
     expect(readSnapshots).toHaveBeenCalledTimes(5);

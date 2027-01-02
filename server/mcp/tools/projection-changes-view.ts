@@ -280,10 +280,11 @@ export async function projectionChangesReport(
     to: new Date(end),
   };
   const schedule = await slateSchedule(context.dailyStats(), leagueKey, addDays(from, -2));
-  const [checks, snapshots] = await Promise.all([
+  const [checks, read] = await Promise.all([
     readAllChecks(projectionHistory, range),
     readAllSnapshots(projectionHistory, range, schedule.teams),
   ]);
+  const { snapshots, skipped } = read;
   const start = easternStartOf(from);
   const timeline = snapshots.map(timelineSnapshot);
   const before = timeline.filter((snapshot) => Date.parse(snapshot.fetchedAt) < start);
@@ -309,6 +310,16 @@ export async function projectionChangesReport(
     precision:
       "A change happened somewhere in its window, not at its end: the window's minutes are the precision. " +
       `Checks run every 10 to 30 minutes; a stretch over ${MAX_CHECK_INTERVAL_MINUTES} minutes with none is a gap`,
+    // Stored snapshots that could not be read, named so missing days never
+    // look complete (FAN-262). Empty when every stored row was readable;
+    // an all-unreadable range is this list full and no changes, which is
+    // not the same as no history.
+    skippedSnapshots: skipped.map((row) => ({
+      id: row.id,
+      fetchedAt: row.fetchedAt === null ? null : eastern(row.fetchedAt),
+      date: row.fetchedAt === null ? null : easternDayOf(row.fetchedAt),
+      reason: row.reason,
+    })),
     days,
   });
 }
@@ -335,5 +346,8 @@ export const CHANGES_VIEW =
   "once, under the day it starts on, whole even past midnight. The precision is each " +
   "window's length: a change happened somewhere in its window, not at its end. kind is update, new-slate, undated (a version's night couldn't be " +
   "dated, so it isn't known whether the slate switched) or first-seen (no earlier copy). A " +
-  "projection that is absent in one version is null, never 0. Stats go by short names (PTS, " +
+  "projection that is absent in one version is null, never 0. skippedSnapshots names every " +
+  "stored snapshot that could not be read (its fetch time and why), so a day with missing " +
+  "versions never looks complete; it is empty when all stored rows were readable. Stats go " +
+  "by short names (PTS, " +
   "REB), not stat ids. ";

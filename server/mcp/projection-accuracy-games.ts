@@ -16,6 +16,7 @@ import { projectionMatcher, type ProjectionMatch } from "../services/projections
 import type {
   HistoryRange,
   ProjectionSnapshotRecord,
+  SkippedSnapshotRecord,
   SupabaseProjectionHistory,
 } from "../storage/projection-history";
 
@@ -37,9 +38,10 @@ export interface JudgedPlayer {
   readonly seasonNow: PeriodTotals | null;
 }
 
-/** The snapshots read, and whether the reads stopped before the end of the range. */
+/** The snapshots read, the stored rows skipped, and whether the reads stopped early. */
 export interface SnapshotsRead {
   readonly snapshots: readonly ProjectionSnapshotRecord[];
+  readonly skipped: readonly SkippedSnapshotRecord[];
   readonly complete: boolean;
 }
 
@@ -63,20 +65,26 @@ export async function readSnapshotsIn(
   schedule: readonly TeamGameDates[]
 ): Promise<SnapshotsRead> {
   const snapshots: ProjectionSnapshotRecord[] = [];
+  const skipped: SkippedSnapshotRecord[] = [];
   let from = range.from;
   for (let read = 0; read < MAX_SNAPSHOT_READS; read += 1) {
     const page = await history.readSnapshots({ from, to: range.to }, schedule);
     snapshots.push(...page.items);
-    const last = page.items.at(-1);
-    if (!page.limitReached || last === undefined) {
-      return { snapshots, complete: true };
+    skipped.push(...page.skipped);
+    // The cursor follows rows read, not rows kept: a full page of skipped
+    // rows is not the end of the range (FAN-262).
+    if (!page.limitReached) {
+      return { snapshots, skipped, complete: true };
     }
-    from = new Date(Date.parse(last.fetchedAt) + 1);
+    if (page.lastReadAt === null) {
+      return { snapshots, skipped, complete: false };
+    }
+    from = new Date(Date.parse(page.lastReadAt) + 1);
     if (from >= range.to) {
-      return { snapshots, complete: true };
+      return { snapshots, skipped, complete: true };
     }
   }
-  return { snapshots, complete: false };
+  return { snapshots, skipped, complete: false };
 }
 
 /** Each NBA team's games once, from the players' logs, for dating the snapshots' slates. */
