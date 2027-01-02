@@ -289,7 +289,7 @@ export async function projectionChangesReport(
   const timeline = snapshots.map(timelineSnapshot);
   const before = timeline.filter((snapshot) => Date.parse(snapshot.fetchedAt) < start);
   const inRange = timeline.filter((snapshot) => Date.parse(snapshot.fetchedAt) >= start);
-  const changes = projectionChanges(checks, inRange, before.at(-1) ?? null);
+  const changes = projectionChanges(checks, inRange, before.at(-1) ?? null, skipped);
   const timings = tipOffTimings(
     changes,
     schedule.games.filter((game) => game.date >= from && game.date <= to)

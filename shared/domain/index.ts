@@ -202,6 +202,7 @@ export type {
   CheckOutcome,
   GameTiming,
   ProjectionChange,
+  SkippedTimelineSnapshot,
   SlateGame,
   TimelineCheck,
   TimelineSnapshot,

@@ -137,7 +137,11 @@ function lastReadAtOf(row: unknown): string | null {
 
 /** One unreadable stored row, named by what can still be read from it. */
 function skippedOf(row: unknown, failure: unknown): SkippedSnapshotRecord {
-  const detail = failure instanceof Error ? failure.message : "unreadable stored snapshot";
+  // The parser words a current format change as the file having changed; a
+  // stored row failing to read back is not that, so drop the middle part.
+  const detail = (
+    failure instanceof Error ? failure.message : "unreadable stored snapshot"
+  ).replace(/^Basketball Monster's file changed: /, "");
   return {
     id: stringField(row, "id"),
     fetchedAt: lastReadAtOf(row),
