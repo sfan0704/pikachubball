@@ -36,6 +36,8 @@ function owner() {
         projections: parseDailyProjections(CSV),
       },
     ],
+    skipped: [],
+    lastReadAt: "2026-11-07T15:00:00.000Z",
     limitReached: false,
   }));
   const clients: SupabaseClient[] = [];

@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2027-01-01 · One unreadable stored projection snapshot is skipped on read and named in both history views' answers instead of failing the whole range; paging follows rows read, raw rows retained · FAN-262
 - 2027-01-01 · Direct-open and refresh work for every client route, `/admin` included: the SPA fallback rewrites are checked against the router's own route list, and the deployment assumption behind them is recorded · FAN-260
 - 2027-01-01 · Agent tool inputs are strict: an unknown or misspelled field is refused by name instead of silently stripped, at registration, in nested inputs and in the tool runner · FAN-259
 - 2027-01-01 · Each category's forecast is worked out once for the weekly outlook, the streaming order and the agent report, and a chance that isn't settled never reads 100%, at exactly 99.5% too; the order is unchanged · FAN-253

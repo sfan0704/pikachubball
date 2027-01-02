@@ -77,6 +77,16 @@ async function playersRead(access: DailyStatsAccess, leagueKey: string, listed: 
   };
 }
 
+/**
+ * Stored snapshots that could not be read, named so judged games with missing
+ * files never look complete (FAN-262).
+ */
+function skippedOut(
+  skipped: readonly { id: string | null; fetchedAt: string | null; reason: string }[]
+) {
+  return skipped.map((row) => ({ id: row.id, fetchedAt: row.fetchedAt, reason: row.reason }));
+}
+
 /** How close the owner's saved Basketball Monster projections came to what happened (FAN-196). */
 export async function projectionAccuracy(input: AccuracyInput, context: ToolContext) {
   const { from, to } = datesOf(input, context.today());
@@ -133,6 +143,7 @@ export async function projectionAccuracy(input: AccuracyInput, context: ToolCont
       read: snapshotsRead.snapshots.length,
       undated: snapshotsRead.snapshots.filter((snapshot) => snapshot.slate.date === null).length,
       complete: snapshotsRead.complete,
+      skipped: skippedOut(snapshotsRead.skipped),
     },
     ...accuracyOut(judgeProjections(games, categories), nameOf),
   });
@@ -157,6 +168,8 @@ export const ACCURACY_VIEW =
   "out, never scored as zeros, with the rate by Basketball Monster's injury word at the " +
   "time; unprojected lists games played without a projection to play (zero-minutes, " +
   `not-in-basketball-monster, unmatched); both list at most ${MAX_LISTED_GAMES} games. ` +
-  "datesWithoutSnapshot are dates with games but no saved file from before tip-off " +
+  "snapshots.skipped names every stored snapshot that could not be read (fetch time and " +
+  "why), so missing files never look complete. datesWithoutSnapshot are dates with games " +
+  "but no saved file from before tip-off " +
   "(before the history began, or the collector missed them). smallSample is true under " +
   `${SMALL_SAMPLE_GAMES} scored games: treat the numbers as rough. `;
