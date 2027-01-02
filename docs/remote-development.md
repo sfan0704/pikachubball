@@ -26,7 +26,7 @@ Feature-branch Vercel previews are build checks only. There is no hosted dev; th
 One command is the contract, for people, agents and CI alike:
 
 ```text
-npm run validate                 # review: everything CI requires before a merge
+npm run validate                 # review: the repo checks CI requires (not CodeQL or platform gates)
 npm run validate -- static unit  # named profiles: static, unit, build, database, browser
 npm run validate -- iterate      # lint, types and tests while working; never enough for review
 ```
