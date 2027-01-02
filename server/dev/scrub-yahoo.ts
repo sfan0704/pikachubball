@@ -36,16 +36,19 @@ class Pseudonyms {
    * so distinct leagues stay distinct and references stay linked. Synthetic
    * IDs (examples, the seed league, small test numbers) pass through.
    */
-  league(id: string): string {
+  league(game: string | undefined, id: string): string {
     if (isAllowlistedLeagueId(id)) {
       return id;
     }
-    const existing = this.leagues.get(id);
+    // Keyed by the full identity: the same numeric ID under two games is two
+    // leagues and must not collapse to one synthetic ID.
+    const key = `${game ?? ""}:${id}`;
+    const existing = this.leagues.get(key);
     if (existing) {
       return existing;
     }
     const created = String(100001 + this.leagues.size);
-    this.leagues.set(id, created);
+    this.leagues.set(key, created);
     return created;
   }
 
@@ -53,15 +56,15 @@ class Pseudonyms {
   renumberText(text: string): string {
     return text
       .replace(/\b(\d{3})\.l\.(\d+)\b/g, (_, game: string, id: string) => {
-        return `${game}.l.${this.league(id)}`;
+        return `${game}.l.${this.league(game, id)}`;
       })
       .replace(
-        /(\brenewe?d?["'`]?\s*(?::\s*string\s*)?[:=]\s*\\?["'`]?\d{3})_(\d+)/g,
-        (_, head: string, id: string) => {
-          return `${head}_${this.league(id)}`;
+        /(\brenewe?d?["'`]?\s*(?::\s*string\s*)?[:=]\s*\\?["'`]?(\d{3}))_(\d+)/g,
+        (_, head: string, game: string, id: string) => {
+          return `${head}_${this.league(game, id)}`;
         }
       )
-      .replace(/\/nba\/(\d+)\//g, (_, id: string) => `/nba/${this.league(id)}/`);
+      .replace(/\/nba\/(\d+)\//g, (_, id: string) => `/nba/${this.league(undefined, id)}/`);
   }
 
   /** The same input always maps to the same placeholder, so references stay linked. */
@@ -99,12 +102,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** The renumbered league identifier a field holds, or undefined for other fields. */
-function scrubLeagueField(key: string, value: string, names: Pseudonyms): string | undefined {
+function scrubLeagueField(
+  key: string,
+  value: string,
+  game: string | undefined,
+  names: Pseudonyms
+): string | undefined {
   if (key === "league_id" && /^\d+$/.test(value)) {
-    return names.league(value);
+    return names.league(game, value);
   }
   const renew = /^(?:renew|renewed)$/.test(key) && /^(\d{3})_(\d+)$/.exec(value);
-  return renew ? `${renew[1]}_${names.league(renew[2] as string)}` : undefined;
+  return renew ? `${renew[1]}_${names.league(renew[1], renew[2] as string)}` : undefined;
 }
 
 /** The placeholder for a personal string, or undefined when the string can stay. */
@@ -112,6 +120,7 @@ function scrubString(
   key: string,
   value: string,
   label: string | undefined,
+  game: string | undefined,
   names: Pseudonyms
 ): string | undefined {
   if (OPAQUE_ID_KEYS.has(key)) {
@@ -120,7 +129,7 @@ function scrubString(
   if (TEAM_NAME_KEYS.has(key)) {
     return names.of("Team", value);
   }
-  const league = scrubLeagueField(key, value, names);
+  const league = scrubLeagueField(key, value, game, names);
   if (league !== undefined) {
     return league;
   }
@@ -138,29 +147,40 @@ function scrubString(
 function scrubRecord(
   record: Record<string, unknown>,
   label: string | undefined,
+  game: string | undefined,
   names: Pseudonyms
 ): Record<string, unknown> {
+  const own =
+    typeof record.league_key === "string" ? /^(\d{3})\.l\./.exec(record.league_key) : null;
+  const leagueGame = own?.[1] ?? game;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(record)) {
-    const replaced = typeof value === "string" ? scrubString(key, value, label, names) : undefined;
+    const replaced =
+      typeof value === "string" ? scrubString(key, value, label, leagueGame, names) : undefined;
     if (DROPPED_KEYS.has(key)) {
       out[key] = names.drop(value);
     } else if (key === "league_id" && typeof value === "number") {
-      out[key] = Number(names.league(String(value)));
+      out[key] = Number(names.league(leagueGame, String(value)));
     } else {
-      out[key] = replaced ?? scrubValue(value, names);
+      out[key] = replaced ?? scrubValue(value, names, label, leagueGame);
     }
   }
   return out;
 }
 
-function scrubValue(value: unknown, names: Pseudonyms, label?: string): unknown {
+function scrubValue(value: unknown, names: Pseudonyms, label?: string, game?: string): unknown {
   if (Array.isArray(value)) {
-    const siblingLabel = resourceLabel(value.flat());
-    return value.map((item) => scrubValue(item, names, siblingLabel ?? label));
+    const siblings = value.flat();
+    const siblingLabel = resourceLabel(siblings);
+    // A league resource lists league_key and league_id as siblings; the key's
+    // game is the context that keeps league_id renumbering collision-free.
+    const keyed = siblings.find((item) => isRecord(item) && typeof item.league_key === "string") as
+      Record<string, string> | undefined;
+    const siblingGame = keyed ? /^(\d{3})\.l\./.exec(keyed.league_key)?.[1] : undefined;
+    return value.map((item) => scrubValue(item, names, siblingLabel ?? label, siblingGame ?? game));
   }
   if (isRecord(value)) {
-    return scrubRecord(value, label, names);
+    return scrubRecord(value, label, game, names);
   }
   return value;
 }

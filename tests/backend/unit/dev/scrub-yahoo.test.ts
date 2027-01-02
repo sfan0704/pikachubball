@@ -129,6 +129,23 @@ describe("YahooScrubber", () => {
     );
   });
 
+  it("keeps the same numeric id under different games distinct", () => {
+    const id = ["424", "242"].join("");
+    const scrubbed = new YahooScrubber().scrub({
+      leagues: [
+        [{ league_key: `466.l.${id}` }, { league_id: id }],
+        [{ league_key: `478.l.${id}` }, { league_id: id }, { renew: `466_${id}` }],
+      ],
+    }) as { leagues: Record<string, string>[][] };
+
+    expect(scrubbed.leagues[0]).toEqual([{ league_key: "466.l.100001" }, { league_id: "100001" }]);
+    expect(scrubbed.leagues[1]).toEqual([
+      { league_key: "478.l.100002" },
+      { league_id: "100002" },
+      { renew: "466_100001" },
+    ]);
+  });
+
   it("refuses to write a recording with a non-allowlisted league identifier", async () => {
     const outputDir = join(mkdtempSync(join(tmpdir(), "capture-")), "out");
     await expect(
