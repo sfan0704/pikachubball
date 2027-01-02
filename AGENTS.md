@@ -22,7 +22,7 @@ npm run doctor     # read-only: tools, which integrations this environment reach
 npm ci             # install (versions pinned in .nvmrc and packageManager)
 npm run dev        # run locally against a throwaway Supabase stack and the Yahoo stand-in (needs Docker)
 npm run review:start # the review environment: this commit, signed-in, on this checkout (review:status, review:stop)
-npm run validate   # every check CI requires (needs Docker and Chromium); profiles: static (incl. audit), unit, build, database, browser
+npm run validate   # the repo checks CI requires (needs Docker and Chromium); profiles: static (incl. audit), unit, build, database, browser. Does not cover CodeQL or platform-side checks
 npm run validate -- iterate # lint, types and tests: fast while working, never enough for review
 npm run lint       # ESLint, including the import-boundary, size and code-smell (sonarjs) rules
 npm run format     # Prettier (format:check only checks)
@@ -37,7 +37,7 @@ npm run load       # 14 simultaneous users against the stand-in, before a releas
 npm run test:browser # browser tests of the main flows with accessibility checks (needs Docker and a build)
 ```
 
-Run `npm run validate` before opening a pull request or asking for a code review (approving a look comes earlier and needs no checks; see [Pull requests](#pull-requests)): it runs exactly what CI requires and fails if any check fails or can't run. Don't call a change done until it passes. A check reported `unavailable` (no Docker or Chromium) is a failure, not a pass; say so in the pull request.
+Run `npm run validate` before opening a pull request or asking for a code review (approving a look comes earlier and needs no checks; see [Pull requests](#pull-requests)): it runs the repo checks CI requires — not CodeQL code scanning or the platform-side merge gates recorded in the target state — and fails if any check fails or can't run. Don't call a change done until it passes. A check reported `unavailable` (no Docker or Chromium) is a failure, not a pass; say so in the pull request.
 
 Hosted configuration evidence uses `npm run config:baseline`, `npm run config:capture` and `npm run config:check`; follow the [configuration-check runbook](docs/runbooks/configuration-checks.md). They compare non-secret metadata and never repair hosted settings. Missing metadata is a failed/unavailable check, not a pass.
 
