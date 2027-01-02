@@ -258,6 +258,19 @@ describe("loadConfig", () => {
       });
       expect(config.nodeEnv).toBe("development");
     });
+
+    it.each(["https://[::1]:5000", "https://127.0.0.2:5000"])(
+      "still starts as development against the loopback origin %s",
+      (appOrigin) => {
+        expect(() =>
+          loadConfig({
+            ENCRYPTION_KEY: VALID_KEY,
+            SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+            APP_ORIGIN: appOrigin,
+          })
+        ).not.toThrow();
+      }
+    );
   });
 
   describe("production", () => {

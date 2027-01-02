@@ -182,7 +182,9 @@ function isHostedOrigin(value: string | undefined): boolean {
   }
   try {
     const { hostname } = new URL(value);
-    return hostname !== "localhost" && hostname !== "127.0.0.1" && hostname !== "::1";
+    const loopback =
+      hostname === "localhost" || hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(hostname);
+    return !loopback;
   } catch {
     return false; // parseOrigin reports the malformed value by name.
   }
