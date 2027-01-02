@@ -36,7 +36,9 @@ const dependencies: AgentToolDependencies = {
     ownerUserId: "user-1",
     source: {} as never,
     callLimit: new AgentCallLimit(() => 0),
-    check: { run: async () => ({}) as never },
+    check: {
+      run: async () => ({ ran: false, outcome: "checked-recently", retryAfterSeconds: 300 }),
+    },
   },
 };
 
@@ -104,11 +106,11 @@ describe("unknown MCP tool input fields (FAN-259)", () => {
   it("lets a valid call through to the tool instead of refusing its fields", async () => {
     const client = await connectedClient();
     const result = await client.callTool({
-      name: "get_nba_schedule",
-      arguments: { leagueKey: "466.l.100000", from: "2027-01-03" },
+      name: "check_basketball_monster_projections",
+      arguments: {},
     });
-    // The fake storage fails downstream; what matters is the fields were accepted.
-    expect(textOf(result)).not.toContain("Unrecognized key");
+    expect(result.isError).not.toBe(true);
+    expect(textOf(result)).toContain("checked-recently");
   });
 
   it("refuses an unknown key when runTool is called directly, without the SDK", async () => {
