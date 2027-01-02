@@ -119,6 +119,20 @@ describe("sign-in failure classification (FAN-257)", () => {
     expect(errors).toHaveLength(0);
   });
 
+  it("no session at all is still 401, not 500", async () => {
+    const { req, res, next, errors } = browserRequest();
+    const middleware = createRequireAuth(
+      buildTestDependencies({
+        createSupabaseClient: () => claimsClient({ data: null, error: null }),
+      })
+    );
+
+    await middleware(req, res, next);
+
+    expect(passedError(next)).toBeInstanceOf(UnauthorizedError);
+    expect(errors).toHaveLength(0);
+  });
+
   it("a verified token with no subject is 500, not 401", async () => {
     const { req, res, next } = browserRequest();
     const middleware = createRequireAuth(

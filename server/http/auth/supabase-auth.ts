@@ -197,7 +197,11 @@ export async function readSignedClaims(
   if (error) {
     throw classifyClaimsError(error);
   }
-  const sub: unknown = data?.claims?.sub;
+  if (!data?.claims) {
+    // No session at all: getClaims reports neither data nor error.
+    throw new UnauthorizedError("Authentication required");
+  }
+  const sub: unknown = data.claims.sub;
   if (typeof sub !== "string" || !sub.trim()) {
     // A verified token with no subject is issuer misconfiguration; signing
     // in again reproduces it, so it is not a 401.

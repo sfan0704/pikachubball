@@ -8,9 +8,11 @@ function safeFields(prefix: string, value: unknown): Record<string, unknown> {
     return {};
   }
   const record = value as Record<string, unknown>;
+  const code = typeof record.code === "string" ? record.code : undefined;
   return {
     [`${prefix}Name`]: value instanceof Error ? value.name : undefined,
-    [`${prefix}Code`]: typeof record.code === "string" ? record.code : undefined,
+    // Bounded identifier charset only, so a hostile code cannot forge log lines.
+    [`${prefix}Code`]: code !== undefined && /^[\w.-]{1,64}$/.test(code) ? code : undefined,
     [`${prefix}Status`]: typeof record.status === "number" ? record.status : undefined,
   };
 }
