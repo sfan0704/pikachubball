@@ -3,6 +3,7 @@
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
 - 2027-01-02 · Anything-agnostic stated as the constraint (Vercel/Supabase/GitHub demoted to current choices); merge gates and deployment assumptions recorded; deploy-on-merge stated as current reality · FAN-263
+- 2027-01-01 · Sign-in failures are classified: auth/database outages answer 503 (`AUTH_UNAVAILABLE`, no `invalid_token` challenge), auth rate limiting 429, deployment skew 500, each logged with its cause; only a genuinely dead session is 401 · FAN-257
 - 2027-01-01 · One unreadable stored projection snapshot is skipped on read and named in both history views' answers instead of failing the whole range; paging follows rows read, raw rows retained · FAN-262
 - 2027-01-01 · Direct-open and refresh work for every client route, `/admin` included: the SPA fallback rewrites are checked against the router's own route list, and the deployment assumption behind them is recorded · FAN-260
 - 2027-01-01 · Agent tool inputs are strict: an unknown or misspelled field is refused by name instead of silently stripped, at registration, in nested inputs and in the tool runner · FAN-259
