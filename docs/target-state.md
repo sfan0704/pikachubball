@@ -556,7 +556,7 @@ One set of codes in `shared/api`, turned into HTTP responses in one place on the
 | `VALIDATION_ERROR` | 400 | A generic error |
 | `RATE_LIMITED`, `YAHOO_RATE_LIMITED` | 429 | "Too many refreshes, try again in a minute" |
 | `YAHOO_UNAVAILABLE` | 503 | "Yahoo isn't responding" with a retry button; data already on screen stays |
-| `AUTH_UNAVAILABLE` | 503 | "Sign-in isn't responding" with a retry button; never the sign-in page, because the session may be fine |
+| `AUTH_UNAVAILABLE` | 503 | "Sign-in isn't working right now" with a retry button and the code, server message and reference id behind a collapsed "See more"; never the sign-in page, because the session may be fine. The same state covers `/`, `/admin` and the consent page, where it adds "Nothing was approved" and never restarts Yahoo sign-in (FAN-272) |
 | `INTERNAL_ERROR` | 500 | A generic error with the request id |
 
 ## Agent connector

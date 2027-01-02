@@ -113,6 +113,7 @@ describe("the screen for each error code", () => {
     ["RATE_LIMITED", "Too many refreshes", /Try again/],
     ["YAHOO_RATE_LIMITED", "Too many refreshes", /Try again/],
     ["YAHOO_UNAVAILABLE", "Yahoo isn't responding", /Try again/],
+    ["AUTH_UNAVAILABLE", "Sign-in isn't working right now", /Try again/],
     ["INTERNAL_ERROR", "Something went wrong", /Try again/],
     ["CONFLICT", "That changed while you were working", /Try again/],
     ["NETWORK_ERROR", "Can't reach the server", /Try again/],
@@ -153,6 +154,14 @@ describe("the screen for each error code", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledOnce();
     expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps technical details behind a collapsed See more", () => {
+    show(query({ error: API_ERROR("AUTH_UNAVAILABLE") }));
+
+    const summary = screen.getByText("See more");
+    expect(summary.closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText(/AUTH_UNAVAILABLE/)).toBeInTheDocument();
   });
 
   it("treats a non-API error as a generic failure without a reference", () => {

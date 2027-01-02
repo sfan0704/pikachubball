@@ -62,6 +62,29 @@ describe("useAuth", () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.user).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
+  it("reports a failed sign-in check as an error, and retry recovers", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        ++calls === 1
+          ? jsonResponse({ code: "AUTH_UNAVAILABLE", message: "x", requestId: "r" }, 503)
+          : jsonResponse(ME)
+      )
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.user).toBeNull();
+
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(result.current.user).not.toBeNull());
+    expect(result.current.error).toBeNull();
   });
 });
 

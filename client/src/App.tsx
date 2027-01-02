@@ -13,9 +13,10 @@ import ConsentPage from "@/pages/ConsentPage";
 import NotFound from "@/pages/NotFoundPage";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorScreen } from "@/features/league/ErrorScreen";
 
 function ProtectedRoute({ component: Component }: { component: () => ReactElement }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, error, retry } = useAuth();
 
   if (isLoading) {
     return (
@@ -23,6 +24,17 @@ function ProtectedRoute({ component: Component }: { component: () => ReactElemen
         <div className="w-full max-w-md space-y-4">
           <Skeleton className="h-8 w-48 mx-auto" />
           <Skeleton className="h-4 w-32 mx-auto" />
+        </div>
+      </div>
+    );
+  }
+
+  // A failed sign-in check is not a sign-out: say so instead of redirecting.
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <ErrorScreen error={error} onRetry={retry} onPickLeague={retry} />
         </div>
       </div>
     );

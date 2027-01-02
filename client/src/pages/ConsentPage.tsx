@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeError } from "@/features/league/error-screens";
+import { ErrorDetails } from "@/features/league/ErrorScreen";
 import { useAuth } from "@/lib/auth";
 
 /** The agent sign-in this page was opened for, or null when the link is incomplete. */
@@ -197,10 +198,10 @@ function SignedInConsent({
  * token: the server answers Supabase and returns where to go next.
  */
 export default function ConsentPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, error, retry } = useAuth();
   const authorizationId = authorizationIdFrom(window.location.search);
   const signIn =
-    !isLoading && user === null && authorizationId !== null
+    !isLoading && !error && user === null && authorizationId !== null
       ? `/api/auth/yahoo?next=${encodeURIComponent(`/oauth/consent?authorization_id=${authorizationId}`)}`
       : null;
   useLeaveFor(signIn);
@@ -211,6 +212,21 @@ export default function ConsentPage() {
         <p role="alert" className="text-sm">
           Start connecting again from your agent.
         </p>
+      </ConsentCard>
+    );
+  }
+  // A failed sign-in check stays here; restarting Yahoo sign-in would loop the prompt.
+  if (error) {
+    const screen = describeError(error);
+    return (
+      <ConsentCard title={screen.title}>
+        <p role="alert" className="text-sm text-muted-foreground">
+          Nothing was approved. {screen.message}
+        </p>
+        <ErrorDetails screen={screen} />
+        <Button variant="outline" onClick={retry}>
+          Try again
+        </Button>
       </ConsentCard>
     );
   }

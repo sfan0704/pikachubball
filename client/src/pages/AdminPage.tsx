@@ -9,6 +9,8 @@ import { resolveSelection } from "@/features/league/selection";
 import { AppShell } from "@/features/shell/AppShell";
 import { ShellSlot } from "@/features/shell/shell-slots";
 import NotFound from "./NotFoundPage";
+import { ErrorScreen } from "@/features/league/ErrorScreen";
+import { isApiError } from "@/api/errors";
 
 /** From md, the screen tabs lead back to the admin's league; a phone has none here. */
 function BackToScreens() {
@@ -35,6 +37,17 @@ export default function AdminPage({ tab }: { tab: AdminTab }) {
   const leagues = useLeagues();
   if (me.isPending) {
     return <Skeleton className="m-4 h-8 w-48" />;
+  }
+  if (me.error && !isApiError(me.error, "UNAUTHORIZED")) {
+    return (
+      <div className="mx-auto w-full max-w-md p-4">
+        <ErrorScreen
+          error={me.error}
+          onRetry={() => void me.refetch()}
+          onPickLeague={() => void me.refetch()}
+        />
+      </div>
+    );
   }
   if (!me.data?.isAdmin) {
     return <NotFound />;

@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { signOut } from "@/api/endpoints";
 import type { Feature } from "@shared/api/admin";
 import { useMe } from "@/api/hooks";
+import { isApiError } from "@/api/errors";
 
 interface User {
   id: string;
@@ -15,12 +16,16 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  /** Why the sign-in check failed, when it was not a plain signed-out 401; null otherwise. */
+  error: Error | null;
+  /** Rechecks who is signed in after a failed check. */
+  retry: () => void;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/** Who is signed in, from `GET /api/me`; a 401 means nobody. Signing out starts the page afresh. */
+/** Who is signed in, from `GET /api/me`; a 401 means nobody, any other failure is an error, not a sign-out. Signing out starts the page afresh. */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const logoutMutation = useMutation({
@@ -31,6 +36,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthContextType = {
     user: me.data ? { ...me.data.user, access: me.data.access } : null,
     isLoading: me.isPending,
+    error: me.error && !isApiError(me.error, "UNAUTHORIZED") ? me.error : null,
+    retry: () => void me.refetch(),
     logout: async () => {
       await logoutMutation.mutateAsync();
     },
