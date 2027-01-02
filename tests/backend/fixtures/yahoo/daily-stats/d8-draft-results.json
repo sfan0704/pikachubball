@@ -1,11 +1,11 @@
 {
   "fantasy_content": {
     "xml:lang": "en-US",
-    "yahoo:uri": "/fantasy/v2/league/478.l.14822/draftresults",
+    "yahoo:uri": "/fantasy/v2/league/478.l.100001/draftresults",
     "league": [
       {
-        "league_key": "478.l.14822",
-        "league_id": "14822",
+        "league_key": "478.l.100001",
+        "league_id": "100001",
         "name": "League-1",
         "url": "https://example.invalid/scrubbed",
         "recordbook_url": "https://example.invalid/scrubbed",
@@ -20,7 +20,7 @@
         "scoring_type": "head",
         "scoring_label": "H2H Cat",
         "league_type": "private",
-        "renew": "466_29849",
+        "renew": "466_100002",
         "renewed": "",
         "felo_tier": "silver",
         "is_highscore": false,
@@ -48,7 +48,7 @@
               "pick": 1,
               "round": 1,
               "cost": 21,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.10592"
             }
           },
@@ -57,7 +57,7 @@
               "pick": 2,
               "round": 1,
               "cost": 90,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.5352"
             }
           },
@@ -66,7 +66,7 @@
               "pick": 3,
               "round": 1,
               "cost": 80,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.6014"
             }
           },
@@ -75,7 +75,7 @@
               "pick": 4,
               "round": 1,
               "cost": 100,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.10094"
             }
           },
@@ -84,7 +84,7 @@
               "pick": 5,
               "round": 1,
               "cost": 79,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6022"
             }
           },
@@ -93,7 +93,7 @@
               "pick": 6,
               "round": 1,
               "cost": 20,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.5601"
             }
           },
@@ -102,7 +102,7 @@
               "pick": 7,
               "round": 1,
               "cost": 22,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.10467"
             }
           },
@@ -111,7 +111,7 @@
               "pick": 8,
               "round": 1,
               "cost": 38,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.5007"
             }
           },
@@ -120,7 +120,7 @@
               "pick": 9,
               "round": 1,
               "cost": 59,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6512"
             }
           },
@@ -129,7 +129,7 @@
               "pick": 10,
               "round": 1,
               "cost": 53,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.6413"
             }
           },
@@ -138,7 +138,7 @@
               "pick": 11,
               "round": 1,
               "cost": 59,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.5185"
             }
           },
@@ -147,7 +147,7 @@
               "pick": 12,
               "round": 1,
               "cost": 53,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.5765"
             }
           },
@@ -156,7 +156,7 @@
               "pick": 13,
               "round": 1,
               "cost": 11,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.10599"
             }
           },
@@ -165,7 +165,7 @@
               "pick": 14,
               "round": 1,
               "cost": 37,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.4896"
             }
           },
@@ -174,7 +174,7 @@
               "pick": 15,
               "round": 2,
               "cost": 40,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.5638"
             }
           },
@@ -183,7 +183,7 @@
               "pick": 16,
               "round": 2,
               "cost": 53,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.6355"
             }
           },
@@ -192,7 +192,7 @@
               "pick": 17,
               "round": 2,
               "cost": 49,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.6562"
             }
           },
@@ -201,7 +201,7 @@
               "pick": 18,
               "round": 2,
               "cost": 45,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.5826"
             }
           },
@@ -210,7 +210,7 @@
               "pick": 19,
               "round": 2,
               "cost": 48,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.6404"
             }
           },
@@ -219,7 +219,7 @@
               "pick": 20,
               "round": 2,
               "cost": 54,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.10468"
             }
           },
@@ -228,7 +228,7 @@
               "pick": 21,
               "round": 2,
               "cost": 20,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.5836"
             }
           },
@@ -237,7 +237,7 @@
               "pick": 22,
               "round": 2,
               "cost": 28,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6703"
             }
           },
@@ -246,7 +246,7 @@
               "pick": 23,
               "round": 2,
               "cost": 21,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6025"
             }
           },
@@ -255,7 +255,7 @@
               "pick": 24,
               "round": 2,
               "cost": 37,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6692"
             }
           },
@@ -264,7 +264,7 @@
               "pick": 25,
               "round": 2,
               "cost": 40,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.4244"
             }
           },
@@ -273,7 +273,7 @@
               "pick": 26,
               "round": 2,
               "cost": 44,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.6515"
             }
           },
@@ -282,7 +282,7 @@
               "pick": 27,
               "round": 2,
               "cost": 39,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.6606"
             }
           },
@@ -291,7 +291,7 @@
               "pick": 28,
               "round": 2,
               "cost": 31,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.6395"
             }
           },
@@ -300,7 +300,7 @@
               "pick": 29,
               "round": 3,
               "cost": 34,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.6559"
             }
           },
@@ -309,7 +309,7 @@
               "pick": 30,
               "round": 3,
               "cost": 47,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.5432"
             }
           },
@@ -318,7 +318,7 @@
               "pick": 31,
               "round": 3,
               "cost": 29,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.6016"
             }
           },
@@ -327,7 +327,7 @@
               "pick": 32,
               "round": 3,
               "cost": 22,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.6044"
             }
           },
@@ -336,7 +336,7 @@
               "pick": 33,
               "round": 3,
               "cost": 29,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.6558"
             }
           },
@@ -345,7 +345,7 @@
               "pick": 34,
               "round": 3,
               "cost": 36,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.4612"
             }
           },
@@ -354,7 +354,7 @@
               "pick": 35,
               "round": 3,
               "cost": 22,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.3704"
             }
           },
@@ -363,7 +363,7 @@
               "pick": 36,
               "round": 3,
               "cost": 21,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.6167"
             }
           },
@@ -372,7 +372,7 @@
               "pick": 37,
               "round": 3,
               "cost": 26,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.6712"
             }
           },
@@ -381,7 +381,7 @@
               "pick": 38,
               "round": 3,
               "cost": 26,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.6548"
             }
           },
@@ -390,7 +390,7 @@
               "pick": 39,
               "round": 3,
               "cost": 32,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.10108"
             }
           },
@@ -399,7 +399,7 @@
               "pick": 40,
               "round": 3,
               "cost": 37,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.5473"
             }
           },
@@ -408,7 +408,7 @@
               "pick": 41,
               "round": 3,
               "cost": 22,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.10450"
             }
           },
@@ -417,7 +417,7 @@
               "pick": 42,
               "round": 3,
               "cost": 35,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6514"
             }
           },
@@ -426,7 +426,7 @@
               "pick": 43,
               "round": 4,
               "cost": 22,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.10100"
             }
           },
@@ -435,7 +435,7 @@
               "pick": 44,
               "round": 4,
               "cost": 31,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.5827"
             }
           },
@@ -444,7 +444,7 @@
               "pick": 45,
               "round": 4,
               "cost": 31,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.5842"
             }
           },
@@ -453,7 +453,7 @@
               "pick": 46,
               "round": 4,
               "cost": 29,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.4563"
             }
           },
@@ -462,7 +462,7 @@
               "pick": 47,
               "round": 4,
               "cost": 17,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.10287"
             }
           },
@@ -471,7 +471,7 @@
               "pick": 48,
               "round": 4,
               "cost": 31,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.5294"
             }
           },
@@ -480,7 +480,7 @@
               "pick": 49,
               "round": 4,
               "cost": 27,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.5602"
             }
           },
@@ -489,7 +489,7 @@
               "pick": 50,
               "round": 4,
               "cost": 28,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.4840"
             }
           },
@@ -498,7 +498,7 @@
               "pick": 51,
               "round": 4,
               "cost": 26,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.5642"
             }
           },
@@ -507,7 +507,7 @@
               "pick": 52,
               "round": 4,
               "cost": 23,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.10285"
             }
           },
@@ -516,7 +516,7 @@
               "pick": 53,
               "round": 4,
               "cost": 19,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.6401"
             }
           },
@@ -525,7 +525,7 @@
               "pick": 54,
               "round": 4,
               "cost": 33,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.5769"
             }
           },
@@ -534,7 +534,7 @@
               "pick": 55,
               "round": 4,
               "cost": 17,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.10595"
             }
           },
@@ -543,7 +543,7 @@
               "pick": 56,
               "round": 4,
               "cost": 28,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.10104"
             }
           },
@@ -552,7 +552,7 @@
               "pick": 57,
               "round": 5,
               "cost": 27,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6015"
             }
           },
@@ -561,7 +561,7 @@
               "pick": 58,
               "round": 5,
               "cost": 21,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.6550"
             }
           },
@@ -570,7 +570,7 @@
               "pick": 59,
               "round": 5,
               "cost": 25,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.6702"
             }
           },
@@ -579,7 +579,7 @@
               "pick": 60,
               "round": 5,
               "cost": 17,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.5318"
             }
           },
@@ -588,7 +588,7 @@
               "pick": 61,
               "round": 5,
               "cost": 22,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.6422"
             }
           },
@@ -597,7 +597,7 @@
               "pick": 62,
               "round": 5,
               "cost": 14,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.5012"
             }
           },
@@ -606,7 +606,7 @@
               "pick": 63,
               "round": 5,
               "cost": 16,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.5658"
             }
           },
@@ -615,7 +615,7 @@
               "pick": 64,
               "round": 5,
               "cost": 16,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.6163"
             }
           },
@@ -624,7 +624,7 @@
               "pick": 65,
               "round": 5,
               "cost": 17,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6691"
             }
           },
@@ -633,7 +633,7 @@
               "pick": 66,
               "round": 5,
               "cost": 23,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.6205"
             }
           },
@@ -642,7 +642,7 @@
               "pick": 67,
               "round": 5,
               "cost": 9,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.10290"
             }
           },
@@ -651,7 +651,7 @@
               "pick": 68,
               "round": 5,
               "cost": 15,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.10294"
             }
           },
@@ -660,7 +660,7 @@
               "pick": 69,
               "round": 5,
               "cost": 13,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.5197"
             }
           },
@@ -669,7 +669,7 @@
               "pick": 70,
               "round": 5,
               "cost": 7,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6418"
             }
           },
@@ -678,7 +678,7 @@
               "pick": 71,
               "round": 6,
               "cost": 4,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.10447"
             }
           },
@@ -687,7 +687,7 @@
               "pick": 72,
               "round": 6,
               "cost": 12,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.6021"
             }
           },
@@ -696,7 +696,7 @@
               "pick": 73,
               "round": 6,
               "cost": 18,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6398"
             }
           },
@@ -705,7 +705,7 @@
               "pick": 74,
               "round": 6,
               "cost": 10,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.10590"
             }
           },
@@ -714,7 +714,7 @@
               "pick": 75,
               "round": 6,
               "cost": 15,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6175"
             }
           },
@@ -723,7 +723,7 @@
               "pick": 76,
               "round": 6,
               "cost": 11,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.5506"
             }
           },
@@ -732,7 +732,7 @@
               "pick": 77,
               "round": 6,
               "cost": 1,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.6018"
             }
           },
@@ -741,7 +741,7 @@
               "pick": 78,
               "round": 6,
               "cost": 13,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.5660"
             }
           },
@@ -750,7 +750,7 @@
               "pick": 79,
               "round": 6,
               "cost": 12,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.6253"
             }
           },
@@ -759,7 +759,7 @@
               "pick": 80,
               "round": 6,
               "cost": 9,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.10454"
             }
           },
@@ -768,7 +768,7 @@
               "pick": 81,
               "round": 6,
               "cost": 13,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.4725"
             }
           },
@@ -777,7 +777,7 @@
               "pick": 82,
               "round": 6,
               "cost": 23,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.6698"
             }
           },
@@ -786,7 +786,7 @@
               "pick": 83,
               "round": 6,
               "cost": 4,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.5856"
             }
           },
@@ -795,7 +795,7 @@
               "pick": 84,
               "round": 6,
               "cost": 9,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.5767"
             }
           },
@@ -804,7 +804,7 @@
               "pick": 85,
               "round": 7,
               "cost": 2,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.10313"
             }
           },
@@ -813,7 +813,7 @@
               "pick": 86,
               "round": 7,
               "cost": 8,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.6212"
             }
           },
@@ -822,7 +822,7 @@
               "pick": 87,
               "round": 7,
               "cost": 6,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.6734"
             }
           },
@@ -831,7 +831,7 @@
               "pick": 88,
               "round": 7,
               "cost": 8,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.5663"
             }
           },
@@ -840,7 +840,7 @@
               "pick": 89,
               "round": 7,
               "cost": 20,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.10265"
             }
           },
@@ -849,7 +849,7 @@
               "pick": 90,
               "round": 7,
               "cost": 6,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.10444"
             }
           },
@@ -858,7 +858,7 @@
               "pick": 91,
               "round": 7,
               "cost": 9,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.5835"
             }
           },
@@ -867,7 +867,7 @@
               "pick": 92,
               "round": 7,
               "cost": 2,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.10288"
             }
           },
@@ -876,7 +876,7 @@
               "pick": 93,
               "round": 7,
               "cost": 16,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6420"
             }
           },
@@ -885,7 +885,7 @@
               "pick": 94,
               "round": 7,
               "cost": 4,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.10465"
             }
           },
@@ -894,7 +894,7 @@
               "pick": 95,
               "round": 7,
               "cost": 3,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.6164"
             }
           },
@@ -903,7 +903,7 @@
               "pick": 96,
               "round": 7,
               "cost": 11,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.6169"
             }
           },
@@ -912,7 +912,7 @@
               "pick": 97,
               "round": 7,
               "cost": 9,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.10274"
             }
           },
@@ -921,7 +921,7 @@
               "pick": 98,
               "round": 7,
               "cost": 9,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.5324"
             }
           },
@@ -930,7 +930,7 @@
               "pick": 99,
               "round": 8,
               "cost": 3,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.6720"
             }
           },
@@ -939,7 +939,7 @@
               "pick": 100,
               "round": 8,
               "cost": 5,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.6023"
             }
           },
@@ -948,7 +948,7 @@
               "pick": 101,
               "round": 8,
               "cost": 13,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.6417"
             }
           },
@@ -957,7 +957,7 @@
               "pick": 102,
               "round": 8,
               "cost": 2,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.10571"
             }
           },
@@ -966,7 +966,7 @@
               "pick": 103,
               "round": 8,
               "cost": 5,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.5471"
             }
           },
@@ -975,7 +975,7 @@
               "pick": 104,
               "round": 8,
               "cost": 5,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.5843"
             }
           },
@@ -984,7 +984,7 @@
               "pick": 105,
               "round": 8,
               "cost": 14,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.10096"
             }
           },
@@ -993,7 +993,7 @@
               "pick": 106,
               "round": 8,
               "cost": 3,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.6165"
             }
           },
@@ -1002,7 +1002,7 @@
               "pick": 107,
               "round": 8,
               "cost": 7,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6571"
             }
           },
@@ -1011,7 +1011,7 @@
               "pick": 108,
               "round": 8,
               "cost": 2,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.10065"
             }
           },
@@ -1020,7 +1020,7 @@
               "pick": 109,
               "round": 8,
               "cost": 6,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.6516"
             }
           },
@@ -1029,7 +1029,7 @@
               "pick": 110,
               "round": 8,
               "cost": 7,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.4614"
             }
           },
@@ -1038,7 +1038,7 @@
               "pick": 111,
               "round": 8,
               "cost": 6,
-              "team_key": "478.l.14822.t.10",
+              "team_key": "478.l.100001.t.10",
               "player_key": "478.p.10107"
             }
           },
@@ -1047,7 +1047,7 @@
               "pick": 112,
               "round": 8,
               "cost": 1,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.10304"
             }
           },
@@ -1056,7 +1056,7 @@
               "pick": 113,
               "round": 9,
               "cost": 6,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.5161"
             }
           },
@@ -1065,7 +1065,7 @@
               "pick": 114,
               "round": 9,
               "cost": 4,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.5464"
             }
           },
@@ -1074,7 +1074,7 @@
               "pick": 115,
               "round": 9,
               "cost": 1,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6577"
             }
           },
@@ -1083,7 +1083,7 @@
               "pick": 116,
               "round": 9,
               "cost": 8,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.6693"
             }
           },
@@ -1092,7 +1092,7 @@
               "pick": 117,
               "round": 9,
               "cost": 1,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.5357"
             }
           },
@@ -1101,7 +1101,7 @@
               "pick": 118,
               "round": 9,
               "cost": 2,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6403"
             }
           },
@@ -1110,7 +1110,7 @@
               "pick": 119,
               "round": 9,
               "cost": 6,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.10582"
             }
           },
@@ -1119,7 +1119,7 @@
               "pick": 120,
               "round": 9,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6705"
             }
           },
@@ -1128,7 +1128,7 @@
               "pick": 121,
               "round": 9,
               "cost": 3,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.10115"
             }
           },
@@ -1137,7 +1137,7 @@
               "pick": 122,
               "round": 9,
               "cost": 3,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.10092"
             }
           },
@@ -1146,7 +1146,7 @@
               "pick": 123,
               "round": 9,
               "cost": 8,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6513"
             }
           },
@@ -1155,7 +1155,7 @@
               "pick": 124,
               "round": 9,
               "cost": 4,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6580"
             }
           },
@@ -1164,7 +1164,7 @@
               "pick": 125,
               "round": 9,
               "cost": 3,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.5292"
             }
           },
@@ -1173,7 +1173,7 @@
               "pick": 126,
               "round": 9,
               "cost": 2,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.10445"
             }
           },
@@ -1182,7 +1182,7 @@
               "pick": 127,
               "round": 10,
               "cost": 2,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.4897"
             }
           },
@@ -1191,7 +1191,7 @@
               "pick": 128,
               "round": 10,
               "cost": 3,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6707"
             }
           },
@@ -1200,7 +1200,7 @@
               "pick": 129,
               "round": 10,
               "cost": 4,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.6219"
             }
           },
@@ -1209,7 +1209,7 @@
               "pick": 130,
               "round": 10,
               "cost": 1,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.4912"
             }
           },
@@ -1218,7 +1218,7 @@
               "pick": 131,
               "round": 10,
               "cost": 3,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.5858"
             }
           },
@@ -1227,7 +1227,7 @@
               "pick": 132,
               "round": 10,
               "cost": 3,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.10462"
             }
           },
@@ -1236,7 +1236,7 @@
               "pick": 133,
               "round": 10,
               "cost": 2,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6581"
             }
           },
@@ -1245,7 +1245,7 @@
               "pick": 134,
               "round": 10,
               "cost": 3,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.10272"
             }
           },
@@ -1254,7 +1254,7 @@
               "pick": 135,
               "round": 10,
               "cost": 4,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.6694"
             }
           },
@@ -1263,7 +1263,7 @@
               "pick": 136,
               "round": 10,
               "cost": 2,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6218"
             }
           },
@@ -1272,7 +1272,7 @@
               "pick": 137,
               "round": 10,
               "cost": 3,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.5350"
             }
           },
@@ -1281,7 +1281,7 @@
               "pick": 138,
               "round": 10,
               "cost": 3,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.5727"
             }
           },
@@ -1290,7 +1290,7 @@
               "pick": 139,
               "round": 10,
               "cost": 2,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.5295"
             }
           },
@@ -1299,7 +1299,7 @@
               "pick": 140,
               "round": 10,
               "cost": 1,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.5015"
             }
           },
@@ -1308,7 +1308,7 @@
               "pick": 141,
               "round": 11,
               "cost": 1,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.4901"
             }
           },
@@ -1317,7 +1317,7 @@
               "pick": 142,
               "round": 11,
               "cost": 4,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.5832"
             }
           },
@@ -1326,7 +1326,7 @@
               "pick": 143,
               "round": 11,
               "cost": 1,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.4892"
             }
           },
@@ -1335,7 +1335,7 @@
               "pick": 144,
               "round": 11,
               "cost": 3,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.5475"
             }
           },
@@ -1344,7 +1344,7 @@
               "pick": 145,
               "round": 11,
               "cost": 2,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.6567"
             }
           },
@@ -1353,7 +1353,7 @@
               "pick": 146,
               "round": 11,
               "cost": 2,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.6596"
             }
           },
@@ -1362,7 +1362,7 @@
               "pick": 147,
               "round": 11,
               "cost": 1,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.6711"
             }
           },
@@ -1371,7 +1371,7 @@
               "pick": 148,
               "round": 11,
               "cost": 3,
-              "team_key": "478.l.14822.t.2",
+              "team_key": "478.l.100001.t.2",
               "player_key": "478.p.6173"
             }
           },
@@ -1380,7 +1380,7 @@
               "pick": 149,
               "round": 11,
               "cost": 2,
-              "team_key": "478.l.14822.t.12",
+              "team_key": "478.l.100001.t.12",
               "player_key": "478.p.6411"
             }
           },
@@ -1389,7 +1389,7 @@
               "pick": 150,
               "round": 11,
               "cost": 1,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.6406"
             }
           },
@@ -1398,7 +1398,7 @@
               "pick": 151,
               "round": 11,
               "cost": 2,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.6171"
             }
           },
@@ -1407,7 +1407,7 @@
               "pick": 152,
               "round": 11,
               "cost": 1,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.6745"
             }
           },
@@ -1416,7 +1416,7 @@
               "pick": 153,
               "round": 11,
               "cost": 1,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.5073"
             }
           },
@@ -1425,7 +1425,7 @@
               "pick": 154,
               "round": 11,
               "cost": 2,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.10443"
             }
           },
@@ -1434,7 +1434,7 @@
               "pick": 155,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.4622"
             }
           },
@@ -1443,7 +1443,7 @@
               "pick": 156,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.10095"
             }
           },
@@ -1452,7 +1452,7 @@
               "pick": 157,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.10574"
             }
           },
@@ -1461,7 +1461,7 @@
               "pick": 158,
               "round": 12,
               "cost": 2,
-              "team_key": "478.l.14822.t.14",
+              "team_key": "478.l.100001.t.14",
               "player_key": "478.p.5327"
             }
           },
@@ -1470,7 +1470,7 @@
               "pick": 159,
               "round": 12,
               "cost": 4,
-              "team_key": "478.l.14822.t.13",
+              "team_key": "478.l.100001.t.13",
               "player_key": "478.p.6753"
             }
           },
@@ -1479,7 +1479,7 @@
               "pick": 160,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.9",
+              "team_key": "478.l.100001.t.9",
               "player_key": "478.p.6019"
             }
           },
@@ -1488,7 +1488,7 @@
               "pick": 161,
               "round": 12,
               "cost": 3,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.6166"
             }
           },
@@ -1497,7 +1497,7 @@
               "pick": 162,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.4",
+              "team_key": "478.l.100001.t.4",
               "player_key": "478.p.10588"
             }
           },
@@ -1506,7 +1506,7 @@
               "pick": 163,
               "round": 12,
               "cost": 2,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.5640"
             }
           },
@@ -1515,7 +1515,7 @@
               "pick": 164,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.5009"
             }
           },
@@ -1524,7 +1524,7 @@
               "pick": 165,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6174"
             }
           },
@@ -1533,7 +1533,7 @@
               "pick": 166,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.7",
+              "team_key": "478.l.100001.t.7",
               "player_key": "478.p.5482"
             }
           },
@@ -1542,7 +1542,7 @@
               "pick": 167,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.11",
+              "team_key": "478.l.100001.t.11",
               "player_key": "478.p.10496"
             }
           },
@@ -1551,7 +1551,7 @@
               "pick": 168,
               "round": 12,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6721"
             }
           },
@@ -1560,7 +1560,7 @@
               "pick": 169,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.6549"
             }
           },
@@ -1569,7 +1569,7 @@
               "pick": 170,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.10097"
             }
           },
@@ -1578,7 +1578,7 @@
               "pick": 171,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.8",
+              "team_key": "478.l.100001.t.8",
               "player_key": "478.p.4472"
             }
           },
@@ -1587,7 +1587,7 @@
               "pick": 172,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.3",
+              "team_key": "478.l.100001.t.3",
               "player_key": "478.p.6073"
             }
           },
@@ -1596,7 +1596,7 @@
               "pick": 173,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6751"
             }
           },
@@ -1605,7 +1605,7 @@
               "pick": 174,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.5",
+              "team_key": "478.l.100001.t.5",
               "player_key": "478.p.10278"
             }
           },
@@ -1614,7 +1614,7 @@
               "pick": 175,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.1",
+              "team_key": "478.l.100001.t.1",
               "player_key": "478.p.10459"
             }
           },
@@ -1623,7 +1623,7 @@
               "pick": 176,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6226"
             }
           },
@@ -1632,7 +1632,7 @@
               "pick": 177,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6551"
             }
           },
@@ -1641,7 +1641,7 @@
               "pick": 178,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6450"
             }
           },
@@ -1650,7 +1650,7 @@
               "pick": 179,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.5069"
             }
           },
@@ -1659,7 +1659,7 @@
               "pick": 180,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6697"
             }
           },
@@ -1668,7 +1668,7 @@
               "pick": 181,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.10585"
             }
           },
@@ -1677,7 +1677,7 @@
               "pick": 182,
               "round": 13,
               "cost": 1,
-              "team_key": "478.l.14822.t.6",
+              "team_key": "478.l.100001.t.6",
               "player_key": "478.p.6754"
             }
           },

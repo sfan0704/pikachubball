@@ -6,7 +6,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const DRAFT_PATH = `/league/${LEAGUE}/draftresults`;
 const transactionsPath = (teamKey: string) =>
   `/league/${LEAGUE}/transactions;types=add,drop,trade;team_key=${teamKey}`;

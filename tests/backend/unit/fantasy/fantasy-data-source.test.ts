@@ -69,7 +69,7 @@ describe("YahooFantasyDataSource", () => {
 
     const leagues = await atNow.listLeagues();
 
-    expect(leagues.find((league) => league.leagueKey === "478.l.14822")?.status).toBe(status);
+    expect(leagues.find((league) => league.leagueKey === "478.l.100001")?.status).toBe(status);
   });
 });
 

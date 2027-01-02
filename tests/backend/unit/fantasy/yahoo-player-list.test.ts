@@ -6,7 +6,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const OUT = "out=ownership,percent_owned,ranks";
 const FIRST_AVAILABLE = `/league/${LEAGUE}/players;status=A;sort=AR;start=0;count=25;${OUT}`;
 
