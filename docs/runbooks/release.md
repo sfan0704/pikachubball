@@ -1,6 +1,6 @@
 # Release and scheduled jobs
 
-There is no hosted dev and no release step: a change is checked on its pull request (CI and the review environment), and merging it to `main` takes it to production once CI passes on the merged commit. A weekly job keeps the free production database awake and keeps a dump of its schema. The workflows are in `.github/workflows` and stay switched off until the one-time setup below is done.
+There is no hosted dev and no release step: a change is checked on its pull request (CI and the review environment), and merging it to `main` takes it to production once CI passes on the merged commit. A weekly job keeps the free production database awake and keeps a dump of its schema. The workflows are in `.github/workflows` and stay switched off until the one-time setup below is done; for the current production project that setup is already complete and the workflows are on, so the steps below are the record of how it was switched on (and how to redo it for a new project), not a to-do list.
 
 The production project ref (`fpdwtpwpmxsbgjxizuxa`), its session pooler host and the Vercel project and team IDs are written in the workflows and `config/hosted-contract.json`; they are not secrets. The only credentials GitHub holds are below.
 

@@ -64,6 +64,9 @@ const checks = [
         "/admin",
         "/admin/activity",
         "/leagues/466.l.1/teams/466.l.1.t.1/season",
+        "/leagues/466.l.1/teams/466.l.1.t.1/analytics/weekly",
+        "/leagues/466.l.1/teams/466.l.1.t.1/matchup/today",
+        "/leagues/466.l.1/teams/466.l.1.t.1/matchup/week/4",
       ]) {
         const response = await get(path);
         const html = await response.text();
