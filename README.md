@@ -23,9 +23,9 @@ The supported development path is the disposable stack and Yahoo stand-in, on a 
 | --- | --- | --- |
 | Local / CI | Disposable Supabase, recorded Yahoo responses, synthetic managers | No hosted credentials or real Yahoo calls |
 | Preview | Feature-branch build check only | No Supabase/Yahoo credentials or sign-in |
-| Prod | Vercel production, deployed by the *Deploy* workflow once it is switched on (CAR-139) | Production Supabase and Vercel Production variables |
+| Prod | Vercel production, deployed by the *Deploy* workflow on merge (on since CAR-139, 2026-10-19) | Production Supabase and Vercel Production variables |
 
-The model is deploy on merge: pull requests run checks only, and when CI passes on a `main` commit the *Deploy* workflow checks production for drift, migrates it, deploys that exact commit with the Vercel CLI and smoke checks it. Deploys stay off until the owner finishes the hosted setup in CAR-139; see the [release runbook](docs/runbooks/release.md).
+The model is deploy on merge: pull requests run checks only, and when CI passes on a `main` commit the *Deploy* workflow checks production for drift, migrates it, deploys that exact commit with the Vercel CLI and smoke checks it. Merge = deploy, with no staging; see the [release runbook](docs/runbooks/release.md).
 
 One Yahoo sign-in does everything in production: Supabase's `custom:yahoo` provider requests Fantasy read scope (`fspt-r`), and `/api/auth/callback` stores the session's Yahoo tokens and syncs leagues. Production uses the Fantasy-enabled Yahoo app, `PikachuBball`. Local/CI uses the stand-in and synthetic login instead of a Yahoo provider.
 
