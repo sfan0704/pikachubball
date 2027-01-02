@@ -7,7 +7,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 /** The FAN-102 game-log body: 25 rostered players on 17 NBA teams, captured on 2026-11-10. */
 const RECORDING = "daily-stats/d3-game-logs-by-key";
 /** The 13 NBA teams the recording has no player for. */

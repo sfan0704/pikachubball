@@ -3,7 +3,7 @@ import type { DailyStatsSource } from "../../../server/fantasy/daily-stats-sourc
 import { getFoulsAndStarts } from "../../../server/services/daily-stats-service";
 import { fixedClock } from "../../support/clock";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const NOW = "2026-12-30T15:00:00.000Z";
 
 function accessFor(owned: boolean) {

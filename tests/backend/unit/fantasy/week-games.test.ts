@@ -7,7 +7,7 @@ import { parseSeasonTable, parseWeekTable } from "../../../../server/fantasy/lea
 import { YahooResponseError } from "../../../../server/fantasy/yahoo-shapes";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const NOW = Date.parse("2026-11-08T03:00:00.000Z");
 const WEEK_2 = "daily-stats/d1-week-2-final";
 const WEEK_3 = "daily-stats/d1-week-3-midweek";

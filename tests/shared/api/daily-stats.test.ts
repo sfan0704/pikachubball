@@ -21,8 +21,8 @@ import { buildStatLine, buildTeamTable, STAT } from "../../support/builders";
 
 const FETCHED_AT = "2026-11-08T21:55:00.000Z";
 const TIP_OFF = "2026-11-08T23:00:00.000Z";
-const LEAGUE = "478.l.14822";
-const TEAM = "478.l.14822.t.10";
+const LEAGUE = "478.l.100001";
+const TEAM = "478.l.100001.t.10";
 
 const player = {
   playerKey: "478.p.6014",
@@ -247,7 +247,7 @@ describe("daily-stats response schemas", () => {
       teamKey: TEAM,
       transactions: [
         {
-          transactionKey: "478.l.14822.tr.159",
+          transactionKey: "478.l.100001.tr.159",
           kind: "addDrop",
           at: "2026-11-07T09:09:00.000Z",
           waiverBid: 3,
