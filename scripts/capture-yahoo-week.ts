@@ -17,7 +17,7 @@ import { recordWeek } from "./yahoo-research/week";
 
 /** Scrubs every file with one set of placeholders and fails before writing if a personal value is left. */
 function scrubbed(files: Map<string, unknown>): Map<string, string> {
-  const scrubber = new YahooScrubber();
+  const scrubber = new YahooScrubber({ renumberLeagues: false });
   const texts = new Map(
     [...files].map(([file, raw]) => [file, `${JSON.stringify(scrubber.scrub(raw), null, 2)}\n`])
   );

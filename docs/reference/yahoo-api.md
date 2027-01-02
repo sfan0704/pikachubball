@@ -116,8 +116,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -129,7 +129,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -146,7 +146,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
         "pick": 1,
         "round": 1,
         "cost": 88,
-        "team_key": "466.l.29849.t.9",
+        "team_key": "466.l.100002.t.9",
         "player_key": "466.p.5352"
       }
     },
@@ -155,7 +155,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
         "pick": 2,
         "round": 1,
         "cost": 37,
-        "team_key": "466.l.29849.t.1",
+        "team_key": "466.l.100002.t.1",
         "player_key": "466.p.4612"
       }
     },
@@ -164,7 +164,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
         "pick": 3,
         "round": 1,
         "cost": 86,
-        "team_key": "466.l.29849.t.2",
+        "team_key": "466.l.100002.t.2",
         "player_key": "466.p.10094"
       }
     },
@@ -173,7 +173,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
         "pick": 4,
         "round": 1,
         "cost": 69,
-        "team_key": "466.l.29849.t.11",
+        "team_key": "466.l.100002.t.11",
         "player_key": "466.p.5185"
       }
     },
@@ -182,7 +182,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
         "pick": 5,
         "round": 1,
         "cost": 74,
-        "team_key": "466.l.29849.t.12",
+        "team_key": "466.l.100002.t.12",
         "player_key": "466.p.6014"
       }
     },
@@ -219,8 +219,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -232,7 +232,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -315,8 +315,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -328,7 +328,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -362,8 +362,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -375,7 +375,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -456,8 +456,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -469,7 +469,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -491,7 +491,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
                   "team": [
                     [
                       {
-                        "team_key": "466.l.29849.t.1"
+                        "team_key": "466.l.100002.t.1"
                       },
                       {
                         "team_id": "1"
@@ -501,7 +501,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
                       },
                       [],
                       {
-                        "url": "https://basketball.fantasysports.yahoo.com/nba/29849/1"
+                        "url": "https://basketball.fantasysports.yahoo.com/nba/100002/1"
                       },
                       {
                         "team_logos": [
@@ -538,8 +538,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -551,7 +551,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -573,7 +573,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
                   "team": [
                     [
                       {
-                        "team_key": "466.l.29849.t.1"
+                        "team_key": "466.l.100002.t.1"
                       },
                       {
                         "team_id": "1"
@@ -583,7 +583,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
                       },
                       [],
                       {
-                        "url": "https://basketball.fantasysports.yahoo.com/nba/29849/1"
+                        "url": "https://basketball.fantasysports.yahoo.com/nba/100002/1"
                       },
                       {
                         "team_logos": [
@@ -620,8 +620,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -633,7 +633,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -717,8 +717,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -730,7 +730,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -748,7 +748,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
           "team": [
             [
               {
-                "team_key": "466.l.29849.t.11"
+                "team_key": "466.l.100002.t.11"
               },
               {
                 "team_id": "11"
@@ -758,7 +758,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
               },
               [],
               {
-                "url": "https://basketball.fantasysports.yahoo.com/nba/29849/11"
+                "url": "https://basketball.fantasysports.yahoo.com/nba/100002/11"
               },
               {
                 "team_logos": [
@@ -806,8 +806,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -819,7 +819,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -835,7 +835,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
       "team": [
         [
           {
-            "team_key": "466.l.29849.t.1"
+            "team_key": "466.l.100002.t.1"
           },
           {
             "team_id": "1"
@@ -845,7 +845,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
           },
           [],
           {
-            "url": "https://basketball.fantasysports.yahoo.com/nba/29849/1"
+            "url": "https://basketball.fantasysports.yahoo.com/nba/100002/1"
           },
           {
             "team_logos": [
@@ -901,8 +901,8 @@ All Yahoo Fantasy Sports API responses follow this structure:
 ```
 
 **League Properties Available:**
-- `league_key`: string = "466.l.29849"
-- `league_id`: string = "29849"
+- `league_key`: string = "466.l.100002"
+- `league_id`: string = "100002"
 - `name`: string = "皮卡丘打籃球 season 3"
 - `url`: string
 - `logo_url`: string
@@ -914,7 +914,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
 - `league_update_timestamp`: string = "1765443166"
 - `scoring_type`: string = "head"
 - `league_type`: string = "private"
-- `renew`: string = "454_83660"
+- `renew`: string = "454_100005"
 - `renewed`: string = ""
 - `felo_tier`: string = "silver"
 - `is_highscore`: boolean
@@ -929,7 +929,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
     "0": {
       "transaction": [
         {
-          "transaction_key": "466.l.29849.tr.447",
+          "transaction_key": "466.l.100002.tr.447",
           "transaction_id": "447",
           "type": "drop",
           "status": "successful",
@@ -1013,7 +1013,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
               "team": [
                 [
                   {
-                    "team_key": "466.l.29849.t.3"
+                    "team_key": "466.l.100002.t.3"
                   },
                   {
                     "team_id": "3"
@@ -1023,7 +1023,7 @@ All Yahoo Fantasy Sports API responses follow this structure:
                   },
                   [],
                   {
-                    "url": "https://basketball.fantasysports.yahoo.com/nba/29849/3"
+                    "url": "https://basketball.fantasysports.yahoo.com/nba/100002/3"
                   },
                   {
                     "team_logos": [
@@ -1653,8 +1653,8 @@ Yahoo API uses arrays where:
   "fantasy_content": {
     "league": [
       [
-        { "league_key": "466.l.29849" },
-        { "league_id": "29849" },
+        { "league_key": "466.l.100002" },
+        { "league_id": "100002" },
         { "name": "..." },
         { "current_week": 8 },
         // ... more property objects
@@ -1689,7 +1689,7 @@ Properties are stored as individual objects in an array:
 
 ```json
 [
-  { "team_key": "466.l.29849.t.3" },
+  { "team_key": "466.l.100002.t.3" },
   { "team_id": "3" },
   { "name": "JC醫🐲" },
   [],  // Empty arrays are used as placeholders
