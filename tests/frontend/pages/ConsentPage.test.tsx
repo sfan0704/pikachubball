@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ConsentPage from "../../../client/src/pages/ConsentPage";
+import { ApiError } from "../../../client/src/api/errors";
 import { jsonResponse } from "../../support/fetch";
 
 const ID = "4xtrupa6wugcofkvd2bhefcdy5p2fju3";
@@ -17,6 +18,8 @@ const auth = vi.hoisted(() => ({
       access: string[];
     } | null,
     isLoading: false,
+    error: null as Error | null,
+    retry: vi.fn(),
   },
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth.state }));
@@ -51,6 +54,8 @@ beforeEach(() => {
   auth.state = {
     user: { id: "u1", displayName: "Howard", access: ["agent_connector"] },
     isLoading: false,
+    error: null,
+    retry: vi.fn(),
   };
   assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
 });
@@ -100,6 +105,8 @@ describe("ConsentPage", () => {
     auth.state = {
       user: { id: "u1", displayName: null, access: ["agent_connector"] },
       isLoading: false,
+      error: null,
+      retry: vi.fn(),
     };
     serve(PENDING);
     open();
@@ -131,8 +138,43 @@ describe("ConsentPage", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=c"));
   });
 
+  it("stays on the card with a retry when the sign-in check fails, without restarting Yahoo", async () => {
+    auth.state = {
+      user: null,
+      isLoading: false,
+      error: new ApiError("AUTH_UNAVAILABLE", "Sign-in isn't responding right now.", 503, "req-9"),
+      retry: vi.fn(),
+    };
+    serve(PENDING);
+    open();
+
+    expect(
+      await screen.findByRole("heading", { name: "Sign-in isn't working right now" })
+    ).toBeVisible();
+    expect(screen.getByText(/Nothing was approved/)).toBeInTheDocument();
+    expect(screen.getByText("See more")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("shows a generic retry, never league wording, when the check is refused", async () => {
+    auth.state = {
+      user: null,
+      isLoading: false,
+      error: new ApiError("FORBIDDEN", "no", 403, "req-9"),
+      retry: vi.fn(),
+    };
+    serve(PENDING);
+    open();
+
+    expect(await screen.findByRole("heading", { name: "Something went wrong" })).toBeVisible();
+    expect(screen.getByText(/Nothing was approved/)).toBeInTheDocument();
+    expect(screen.queryByText(/isn't available/)).not.toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it("starts Yahoo sign-in and comes back here when nobody is signed in", async () => {
-    auth.state = { user: null, isLoading: false };
+    auth.state = { user: null, isLoading: false, error: null, retry: vi.fn() };
     const fetch = serve(PENDING);
     open();
 
@@ -145,7 +187,7 @@ describe("ConsentPage", () => {
   });
 
   it("waits while the session loads", () => {
-    auth.state = { user: null, isLoading: true };
+    auth.state = { user: null, isLoading: true, error: null, retry: vi.fn() };
     serve(PENDING);
     open();
     expect(screen.getByText("Loading the agent's request")).toBeVisible();
@@ -187,7 +229,12 @@ describe("ConsentPage", () => {
 
   describe("without agent access (FAN-211)", () => {
     beforeEach(() => {
-      auth.state = { user: { id: "u1", displayName: "Alex Kim", access: [] }, isLoading: false };
+      auth.state = {
+        user: { id: "u1", displayName: "Alex Kim", access: [] },
+        isLoading: false,
+        error: null,
+        retry: vi.fn(),
+      };
     });
 
     it("says agent access is invite-only, names the Yahoo account, and offers no Allow", async () => {
@@ -204,7 +251,12 @@ describe("ConsentPage", () => {
     });
 
     it("leaves the name out when Yahoo gave none", async () => {
-      auth.state = { user: { id: "u1", displayName: null, access: [] }, isLoading: false };
+      auth.state = {
+        user: { id: "u1", displayName: null, access: [] },
+        isLoading: false,
+        error: null,
+        retry: vi.fn(),
+      };
       serve(PENDING);
       open();
 

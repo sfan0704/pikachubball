@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useLeagues, useMe } from "@/api/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminConsole, type AdminTab } from "@/features/admin/AdminConsole";
@@ -9,6 +9,8 @@ import { resolveSelection } from "@/features/league/selection";
 import { AppShell } from "@/features/shell/AppShell";
 import { ShellSlot } from "@/features/shell/shell-slots";
 import NotFound from "./NotFoundPage";
+import { SignInErrorScreen } from "@/features/league/ErrorScreen";
+import { isApiError } from "@/api/errors";
 
 /** From md, the screen tabs lead back to the admin's league; a phone has none here. */
 function BackToScreens() {
@@ -35,6 +37,17 @@ export default function AdminPage({ tab }: { tab: AdminTab }) {
   const leagues = useLeagues();
   if (me.isPending) {
     return <Skeleton className="m-4 h-8 w-48" />;
+  }
+  // Cached data outlives a failed refetch; never act on stale admin status.
+  if (isApiError(me.error, "UNAUTHORIZED")) {
+    return <Redirect to="/auth" />;
+  }
+  if (me.error) {
+    return (
+      <div className="mx-auto w-full max-w-md p-4">
+        <SignInErrorScreen error={me.error} onRetry={() => void me.refetch()} />
+      </div>
+    );
   }
   if (!me.data?.isAdmin) {
     return <NotFound />;

@@ -5,10 +5,13 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../client/src/App";
+import { ApiError } from "../../client/src/api/errors";
 
 const authState = vi.hoisted(() => ({
   user: null as { id: string; displayName: string | null; email: string | null } | null,
   isLoading: false,
+  error: null as Error | null,
+  retry: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -16,6 +19,8 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     user: authState.user,
     isLoading: authState.isLoading,
+    error: authState.error,
+    retry: authState.retry,
     logout: async () => {},
   }),
 }));
@@ -38,6 +43,7 @@ describe("App routing", () => {
   beforeEach(() => {
     authState.user = null;
     authState.isLoading = false;
+    authState.error = null;
   });
 
   it("shows loading skeletons while the session is being read", () => {
@@ -108,6 +114,37 @@ describe("App routing", () => {
     renderApp(url);
 
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it.each(["/", "/admin", "/admin/activity"])(
+    "shows a retryable error, not sign-in or not-found, at %s when the sign-in check fails",
+    (url) => {
+      authState.error = new ApiError(
+        "AUTH_UNAVAILABLE",
+        "Sign-in isn't responding right now.",
+        503,
+        "req-9"
+      );
+
+      renderApp(url);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Sign-in isn't working right now");
+      expect(screen.getByText("Wait a moment and try again.")).toBeInTheDocument();
+      expect(screen.getByText("See more")).toBeInTheDocument();
+      expect(screen.queryByText("auth-page")).not.toBeInTheDocument();
+      expect(screen.queryByText("not-found-page")).not.toBeInTheDocument();
+      expect(window.location.pathname).toBe(url);
+    }
+  );
+
+  it("shows a generic retry, never a league picker, when the check is refused", () => {
+    authState.error = new ApiError("FORBIDDEN", "no", 403, "req-9");
+
+    renderApp("/");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(screen.queryByText(/league/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("shows the not-found page for an unknown route", () => {

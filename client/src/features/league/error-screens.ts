@@ -11,6 +11,10 @@ export interface ErrorScreenContent {
   readonly action: ErrorAction;
   /** Quote this when asking for help; null when the failure never reached the server. */
   readonly requestId: string | null;
+  /** The server's own message, for the collapsed details; null when it never answered. */
+  readonly detail: string | null;
+  /** HTTP status when the server answered; null otherwise. */
+  readonly status: number | null;
 }
 
 const GENERIC_TITLE = "Something went wrong";
@@ -22,7 +26,10 @@ const AGENT_ONLY = {
   action: "retry",
 } as const;
 
-const SCREENS: Record<ApiErrorCode, Omit<ErrorScreenContent, "code" | "requestId">> = {
+const SCREENS: Record<
+  ApiErrorCode,
+  Omit<ErrorScreenContent, "code" | "requestId" | "detail" | "status">
+> = {
   UNAUTHORIZED: {
     title: "Please sign in",
     message: "Your session has ended.",
@@ -69,8 +76,8 @@ const SCREENS: Record<ApiErrorCode, Omit<ErrorScreenContent, "code" | "requestId
     action: "retry",
   },
   AUTH_UNAVAILABLE: {
-    title: "Sign-in isn't responding",
-    message: "Sign-in isn't responding right now. Try again shortly.",
+    title: "Sign-in isn't working right now",
+    message: "Wait a moment and try again.",
     action: "retry",
   },
   PROJECTIONS_LINK_REJECTED: AGENT_ONLY,
@@ -96,7 +103,35 @@ const SCREENS: Record<ApiErrorCode, Omit<ErrorScreenContent, "code" | "requestId
 /** The screen for any error: an ApiError by its code, anything else as a generic failure. */
 export function describeError(error: unknown): ErrorScreenContent {
   if (error instanceof ApiError) {
-    return { code: error.code, ...SCREENS[error.code], requestId: error.requestId };
+    return {
+      code: error.code,
+      ...SCREENS[error.code],
+      requestId: error.requestId,
+      detail: error.message,
+      status: error.status,
+    };
   }
-  return { code: "UNKNOWN", ...SCREENS.INTERNAL_ERROR, requestId: null };
+  return {
+    code: "UNKNOWN",
+    ...SCREENS.INTERNAL_ERROR,
+    requestId: null,
+    detail: null,
+    status: null,
+  };
+}
+
+/**
+ * The screen for a failed sign-in check: the approved copy for an outage, a
+ * truthful generic retry for anything else. League wording never applies —
+ * no league was requested.
+ */
+export function describeSignInError(error: unknown): ErrorScreenContent {
+  const screen = describeError(error);
+  if (screen.code === "AUTH_UNAVAILABLE") return screen;
+  return {
+    ...screen,
+    title: GENERIC_TITLE,
+    message: "Wait a moment and try again.",
+    action: "retry",
+  };
 }

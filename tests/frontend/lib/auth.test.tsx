@@ -62,6 +62,56 @@ describe("useAuth", () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.user).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
+  it("reports a failed sign-in check as an error, and retry recovers", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        ++calls === 1
+          ? jsonResponse({ code: "AUTH_UNAVAILABLE", message: "x", requestId: "r" }, 503)
+          : jsonResponse(ME)
+      )
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.user).toBeNull();
+
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(result.current.user).not.toBeNull());
+    expect(result.current.error).toBeNull();
+  });
+});
+
+describe("a check that turns into a genuine sign-out", () => {
+  it("drops the cached user when retry after a 503 answers 401", async () => {
+    const answers = [
+      () => jsonResponse(ME),
+      () => jsonResponse({ code: "AUTH_UNAVAILABLE", message: "x", requestId: "r" }, 503),
+      () => jsonResponse({ code: "UNAUTHORIZED", message: "x", requestId: "r" }, 401),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const answer = answers.shift();
+        if (!answer) throw new Error("no answer queued");
+        return answer();
+      })
+    );
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user).not.toBeNull());
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(result.current.user).toBeNull();
   });
 });
 
