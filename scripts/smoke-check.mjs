@@ -57,7 +57,14 @@ const checks = [
   [
     "deep links load the app",
     async () => {
-      for (const path of ["/auth", "/leagues/466.l.1/teams/466.l.1.t.1/season"]) {
+      for (const path of [
+        "/",
+        "/auth",
+        "/oauth/consent",
+        "/admin",
+        "/admin/activity",
+        "/leagues/466.l.1/teams/466.l.1.t.1/season",
+      ]) {
         const response = await get(path);
         const html = await response.text();
         if (response.status !== 200 || !html.includes('id="root"')) {
@@ -69,7 +76,7 @@ const checks = [
   [
     "security headers are present",
     async () => {
-      for (const path of ["/auth", "/api/health"]) {
+      for (const path of ["/auth", "/admin", "/api/health"]) {
         const response = await get(path);
         const missing = SECURITY_HEADERS.filter((name) => !response.headers.has(name));
         if (missing.length > 0) {
