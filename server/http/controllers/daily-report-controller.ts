@@ -14,6 +14,7 @@ import { actionsSection } from "../../mcp/tools/report-actions";
 import { myPlayersSection, opponentPlayersSection } from "../../mcp/tools/report-players";
 import type { ServerDependencies } from "../dependencies";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput } from "./client-input";
 import { getRequestContext } from "../request-context";
 
 /** The section a name stands for. A switch, so a name from a request never picks what is called. */
@@ -52,7 +53,7 @@ export function createDailyReportController(
   return {
     /** `GET /api/leagues/:key/teams/:team/report/:section?punts=` */
     getDailyReport: asyncHandler(async (req: Request, res: Response) => {
-      const request = dailyReportRequestSchema.parse({ ...req.query, ...req.params });
+      const request = parseClientInput(dailyReportRequestSchema, { ...req.query, ...req.params });
       const { key: leagueKey, team: teamKey, section, punts = [] } = request;
       const context = toolContext(getRequestContext(req), dependencies);
       if (!(await context.storage.ownsLeague(leagueKey))) {

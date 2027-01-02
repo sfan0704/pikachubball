@@ -3,6 +3,7 @@ import { leaguesQuerySchema, leaguesResponseSchema } from "../../../shared/api/l
 import { leagueScopeParamsSchema } from "../../../shared/api/league-scope";
 import { teamTableSchema } from "../../../shared/api/team-table";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput } from "./client-input";
 import type { ServerDependencies } from "../dependencies";
 import { getRequestContext } from "../request-context";
 import { getLeagueScope } from "../../services/league-scope-service";
@@ -15,7 +16,7 @@ export function createLeagueController({
   return {
     /** `GET /api/leagues`: the stored leagues, synced from Yahoo first on `refresh=true` or when due. */
     listLeagues: asyncHandler(async (req: Request, res: Response) => {
-      const query = leaguesQuerySchema.parse(req.query);
+      const query = parseClientInput(leaguesQuerySchema, req.query);
       const context = getRequestContext(req);
       const leagues = await listLeagues(
         context.storage,
@@ -28,7 +29,7 @@ export function createLeagueController({
 
     /** `GET /api/leagues/:key/:scope`: the team table for a season or week. */
     getLeagueScope: asyncHandler(async (req: Request, res: Response) => {
-      const { key, scope } = leagueScopeParamsSchema.parse(req.params);
+      const { key, scope } = parseClientInput(leagueScopeParamsSchema, req.params);
       const context = getRequestContext(req);
       const table = await getLeagueScope(
         context.storage,

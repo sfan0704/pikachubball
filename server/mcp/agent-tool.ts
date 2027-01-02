@@ -1,8 +1,14 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z, ZodError } from "zod";
-import { AppError, ForbiddenError, NotFoundError, type ErrorCode } from "../../shared/api/errors";
+import {
+  AppError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+  type ErrorCode,
+} from "../../shared/api/errors";
 import { nbaDateOf } from "../../shared/domain";
-import { failureLogFields } from "../http/failure-log-fields";
+import { failureLogFields, parseFailureLogFields } from "../http/failure-log-fields";
 import type { ServerDependencies } from "../http/dependencies";
 import type { RequestContext } from "../http/request-context";
 import type { DailyStatsAccess } from "../services/daily-stats-service";
@@ -158,11 +164,14 @@ function messageFor(error: AppError, appOrigin: string): string {
 function failureOf(error: unknown, request: RequestContext, appOrigin: string): ToolFailure {
   const { requestId } = request;
   if (error instanceof ZodError) {
-    const details = error.issues.map((issue) => ({
-      path: issue.path.join("."),
-      message: issue.message,
-    }));
-    return { code: "VALIDATION_ERROR", message: "Invalid input", requestId, details };
+    // Tool input is parsed in runTool and arrives as a ValidationError; a
+    // bare ZodError is a server or upstream payload failing its schema.
+    request.logger.error("Server-side parse failed", parseFailureLogFields(error));
+    return {
+      code: "INTERNAL_ERROR",
+      message: `Something failed on Pikachu's side (request ${requestId}).`,
+      requestId,
+    };
   }
   if (error instanceof AppError) {
     request.failure.fields = failureLogFields(error);
@@ -183,6 +192,21 @@ function failureOf(error: unknown, request: RequestContext, appOrigin: string): 
     message: `Something failed on Pikachu's side (request ${requestId}).`,
     requestId,
   };
+}
+
+/** The tool's input, checked against its schema; a refusal names the fields. */
+function parseToolInput(tool: AgentTool, input: unknown): z.infer<z.ZodObject<z.ZodRawShape>> {
+  try {
+    return z.strictObject(tool.input).parse(input);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw new ValidationError(
+        "Invalid input",
+        error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }))
+      );
+    }
+    throw error;
+  }
 }
 
 /**
@@ -209,10 +233,7 @@ export async function runTool(
     if (retryAfterSeconds !== null) {
       throw new AppError("RATE_LIMITED", "Too many tool calls", { retryAfterSeconds });
     }
-    const result = await tool.run(
-      z.strictObject(tool.input).parse(input),
-      toolContext(request, dependencies)
-    );
+    const result = await tool.run(parseToolInput(tool, input), toolContext(request, dependencies));
     const body = { othersText: OTHERS_TEXT_NOTICE, ...(cleanToolValue(result) as object) };
     return {
       content: [{ type: "text", text: JSON.stringify(body) }],

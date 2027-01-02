@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { z } from "zod";
+import { z, ZodError } from "zod";
 import { AgentCallLimit } from "../../../../server/mcp/agent-call-limit";
 import { defineTool, INVITE_ONLY_TOOL_MESSAGE, runTool } from "../../../../server/mcp/agent-tool";
 import type { RequestContext } from "../../../../server/http/request-context";
 import { NotFoundError } from "../../../../shared/api/errors";
 import { findOwnTeamKey } from "../../../../server/services/leagues-service";
+import { YahooLeagueResources } from "../../../../server/fantasy/league-resources";
 import { silentLogger } from "../../../support/dependencies";
 
 function request(features: RequestContext["features"] = ["agent_connector"]): RequestContext {
@@ -78,6 +79,58 @@ describe("a tool call that fails", () => {
       requestId: "req-1",
     });
     expect(context.logger.error).toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, "YAHOO_UNAVAILABLE"],
+    [404, "NOT_FOUND"],
+  ])("answers %s, not INTERNAL_ERROR, for a Yahoo refusal (FAN-264)", async (status, code) => {
+    const resources = new YahooLeagueResources(async () => ({
+      get: async () => {
+        throw { response: { status } };
+      },
+    }));
+    const { body } = await failureOf(async () => {
+      await resources.getUserLeagues();
+      return {};
+    });
+    expect(body).toMatchObject({ code });
+  });
+
+  it("answers INTERNAL_ERROR when the tool itself hits a server-side parse failure (FAN-265)", async () => {
+    const { body, context } = await failureOf(async () => {
+      throw new ZodError([
+        {
+          path: ["leagues"],
+          message: "Required",
+          code: "invalid_type",
+          expected: "array",
+          input: undefined,
+        },
+      ]);
+    });
+    expect(body).toMatchObject({ code: "INTERNAL_ERROR" });
+    expect(context.logger.error).toHaveBeenCalledWith(
+      "Server-side parse failed",
+      expect.objectContaining({ problems: ["leagues: invalid_type"] })
+    );
+  });
+
+  it("never logs a value quoted in a Zod issue message (FAN-265 review)", async () => {
+    const { context } = await failureOf(async () => {
+      const zodError = z
+        .object({
+          token: z.string().refine((value) => value === "a", {
+            message: "rejected sentinel-private-value",
+          }),
+        })
+        .safeParse({ token: "b" }).error as ZodError;
+      expect(zodError.message).toContain("sentinel-private-value");
+      throw zodError;
+    });
+    expect(JSON.stringify(vi.mocked(context.logger.error).mock.calls)).not.toContain(
+      "sentinel-private-value"
+    );
   });
 
   it("answers VALIDATION_ERROR with the field for input the schema refuses", async () => {

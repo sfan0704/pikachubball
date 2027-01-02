@@ -1,7 +1,7 @@
-import { AppError, NotFoundError } from "../../../shared/api/errors";
+import { AppError } from "../../../shared/api/errors";
 import type { Logger } from "../../utils/logger";
 import type { YahooRequester } from "../league-resources";
-import { providerStatus, YahooUnavailableError } from "./yahoo-request-policy";
+import { mapYahooRefusal, providerStatus, YahooUnavailableError } from "./yahoo-request-policy";
 
 /** Yahoo lists at most 25 players a call. */
 export const PLAYER_KEYS_PER_CALL = 25;
@@ -24,10 +24,7 @@ function asAppError(error: unknown): AppError {
   if (error instanceof AppError) {
     return error;
   }
-  const status = providerStatus(error);
-  return status === 400 || status === 404
-    ? new NotFoundError("Yahoo resource")
-    : new YahooUnavailableError();
+  return mapYahooRefusal(error) ?? new YahooUnavailableError({ cause: error });
 }
 
 /**

@@ -12,6 +12,7 @@ import {
 } from "../../../shared/api/admin";
 import { ValidationError } from "../../../shared/api/errors";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput } from "./client-input";
 import type { ServerDependencies } from "../dependencies";
 import { getRequestContext } from "../request-context";
 import { listAdminPeople } from "../../services/admin-service";
@@ -47,7 +48,7 @@ export function createAdminController({
   return {
     /** `GET /api/admin/people?league=` */
     listPeople: asyncHandler(async (req: Request, res: Response) => {
-      const { league } = peopleQuerySchema.parse(req.query);
+      const { league } = parseClientInput(peopleQuerySchema, req.query);
       const context = getRequestContext(req);
       const body = await listAdminPeople(
         {
@@ -62,7 +63,7 @@ export function createAdminController({
 
     /** `POST /api/admin/access` */
     grantAccess: asyncHandler(async (req: Request, res: Response) => {
-      const request = grantAccessRequestSchema.parse(req.body);
+      const request = parseClientInput(grantAccessRequestSchema, req.body);
       const granted = await admin(req, res).grant(request);
       res.json(grantAccessResponseSchema.parse({ granted }));
     }),
@@ -70,7 +71,7 @@ export function createAdminController({
     /** `PATCH /api/admin/access/:userId` */
     changeAccessEnd: asyncHandler(async (req: Request, res: Response) => {
       const userId = personId(req);
-      const request = changeAccessEndRequestSchema.parse(req.body);
+      const request = parseClientInput(changeAccessEndRequestSchema, req.body);
       await admin(req, res).changeEnd(userId, request);
       res.json(accessChangedResponseSchema.parse({ changed: true }));
     }),
@@ -78,7 +79,7 @@ export function createAdminController({
     /** `DELETE /api/admin/access/:userId?feature=` */
     revokeAccess: asyncHandler(async (req: Request, res: Response) => {
       const userId = personId(req);
-      const { feature } = revokeQuerySchema.parse(req.query);
+      const { feature } = parseClientInput(revokeQuerySchema, req.query);
       await admin(req, res).revoke(feature, userId);
       res.json(accessChangedResponseSchema.parse({ changed: true }));
     }),

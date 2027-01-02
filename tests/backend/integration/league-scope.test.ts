@@ -5,7 +5,10 @@ import { teamTableSchema } from "../../../shared/api/team-table";
 import { createApp } from "../../../server/http/app";
 import { createAppErrorHandler } from "../../../server/http/composition-root";
 import { YahooFantasyDataSource } from "../../../server/fantasy/fantasy-data-source";
-import type { LeagueResources } from "../../../server/fantasy/league-resources";
+import {
+  YahooLeagueResources,
+  type LeagueResources,
+} from "../../../server/fantasy/league-resources";
 import {
   YahooRateLimitedError,
   YahooReconnectRequiredError,
@@ -105,6 +108,37 @@ describe("GET /api/leagues/:key/:scope", () => {
     expect(response.status).toBe(status);
     expect(response.body).toMatchObject({ code });
   });
+
+  it.each([
+    [403, 503, "YAHOO_UNAVAILABLE"],
+    [404, 404, "NOT_FOUND"],
+  ])(
+    "maps a Yahoo %i to %s through the real resources (FAN-264)",
+    async (yahooStatus, status, code) => {
+      const resources = new YahooLeagueResources(async () => ({
+        get: async () => {
+          throw { response: { status: yahooStatus } };
+        },
+      }));
+      const storage = {
+        openRequest: openedRequest,
+        ownsLeague: vi.fn().mockResolvedValue(true),
+      } as unknown as OwnerScopedStorage;
+      const dependencies = buildTestDependencies({
+        createSupabaseClient: () => signedInSupabaseClient,
+        createOwnerStorage: () => storage,
+        createFantasyDataSource: () =>
+          new YahooFantasyDataSource(resources, { now: () => Date.parse("2025-12-11T18:00:00Z") }),
+      });
+      const app = createApp(dependencies);
+      app.use(createAppErrorHandler(dependencies));
+
+      const response = await request(app).get(`/api/leagues/${LEAGUE}/season`);
+
+      expect(response.status).toBe(status);
+      expect(response.body.code).toBe(code);
+    }
+  );
 
   it("returns YAHOO_UNAVAILABLE when Yahoo's data cannot be read", async () => {
     const { app } = buildApp({

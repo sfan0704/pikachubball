@@ -53,8 +53,8 @@ export class ValidationError extends AppError {
 
 /** A resource that doesn't exist. */
 export class NotFoundError extends AppError {
-  constructor(resource = "Resource") {
-    super("NOT_FOUND", `${resource} not found`);
+  constructor(resource = "Resource", options?: { cause?: unknown }) {
+    super("NOT_FOUND", `${resource} not found`, undefined, options);
     this.name = "NotFoundError";
   }
 }

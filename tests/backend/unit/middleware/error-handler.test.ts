@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Request, Response, NextFunction } from "express";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
+import { parseClientInput } from "../../../../server/http/controllers/client-input";
 import {
   createErrorHandler,
   asyncHandler,
@@ -39,7 +40,7 @@ describe("errorHandler middleware", () => {
     vi.clearAllMocks();
     mockReq = {
       ...createMockRequest(),
-      scope: buildRequestScope({ requestId: "req-123" }),
+      scope: { ...buildRequestScope({ requestId: "req-123" }), logger },
     } as unknown as Request;
     mockRes = createMockResponse() as Response;
     mockNext = createMockNext();
@@ -119,7 +120,7 @@ describe("errorHandler middleware", () => {
       expect(mockRes.setHeader).toHaveBeenCalledWith("Retry-After", "30");
     });
 
-    it("turns a ZodError into VALIDATION_ERROR with the failing paths", () => {
+    it("turns a bare ZodError into INTERNAL_ERROR and logs the failing paths (FAN-265)", () => {
       const zodError = new ZodError([
         {
           path: ["username"],
@@ -132,12 +133,53 @@ describe("errorHandler middleware", () => {
 
       errorHandler(zodError, mockReq, mockRes, mockNext);
 
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        code: "INTERNAL_ERROR",
+        message: "Internal server error",
+        requestId: "req-123",
+      });
+      expect(logger.error).toHaveBeenCalledWith(
+        "Server-side parse failed",
+        expect.objectContaining({ problems: ["username: invalid_type"] })
+      );
+    });
+
+    it("never logs a value quoted in a Zod issue message (FAN-265 review)", () => {
+      const zodError = z
+        .object({
+          token: z.string().refine((value) => value === "a", {
+            message: "rejected sentinel-private-value",
+          }),
+        })
+        .safeParse({ token: "b" }).error as ZodError;
+      expect(zodError.message).toContain("sentinel-private-value");
+
+      errorHandler(zodError, mockReq, mockRes, mockNext);
+
+      expect(JSON.stringify(vi.mocked(logger.error).mock.calls)).not.toContain(
+        "sentinel-private-value"
+      );
+    });
+
+    it("still answers VALIDATION_ERROR for client input refused by parseClientInput", () => {
+      const refusal = (() => {
+        try {
+          parseClientInput(z.object({ username: z.string() }), {});
+        } catch (error) {
+          return error as Error;
+        }
+        throw new Error("parseClientInput did not refuse");
+      })();
+
+      errorHandler(refusal, mockReq, mockRes, mockNext);
+
       expect(mockRes.status).toHaveBeenCalledWith(400);
       expect(mockRes.json).toHaveBeenCalledWith({
         code: "VALIDATION_ERROR",
         message: "Validation error",
         requestId: "req-123",
-        details: [{ path: "username", message: "Required" }],
+        details: [{ path: "username", message: expect.any(String) }],
       });
     });
 
