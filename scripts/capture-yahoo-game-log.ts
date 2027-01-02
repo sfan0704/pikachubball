@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   const chosen = options(process.argv.slice(2));
   const token = await accessToken();
   const { leagueKey } = ownTeam(await fetchJson(USER_TEAMS_PATH, token), chosen.league);
-  const scrubber = new YahooScrubber();
+  const scrubber = new YahooScrubber({ renumberLeagues: false });
   const texts = new Map<string, string>();
   const rows: { file: string; path: string; status: number; at: string }[] = [];
   for (let round = 1; round <= chosen.rounds; round += 1) {
@@ -59,14 +59,8 @@ async function main(): Promise<void> {
       rows.push({ ...call, status, at });
     }
   }
-  texts.set(
-    "README.md",
-    gameLogReadme(
-      scrubber.renumberText(leagueKey),
-      rows.map((r) => ({ ...r, path: scrubber.renumberText(r.path) }))
-    )
-  );
-  checkLeaks(scrubber, texts, { committed: true });
+  texts.set("README.md", gameLogReadme(leagueKey, rows));
+  checkLeaks(scrubber, texts);
   await rm(OUTPUT_DIR, { recursive: true, force: true });
   await mkdir(OUTPUT_DIR, { recursive: true });
   for (const [file, text] of texts) {

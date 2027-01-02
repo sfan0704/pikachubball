@@ -146,6 +146,37 @@ describe("YahooScrubber", () => {
     ]);
   });
 
+  it("scrubs the league name but preserves nested public stat names", () => {
+    const scrubbed = new YahooScrubber().scrub({
+      league: [
+        { league_key: "466.l.12345" },
+        { name: "Real League Name" },
+        {
+          settings: {
+            stat_categories: { stats: [{ stat: { name: "Field Goal Percentage" } }] },
+          },
+        },
+      ],
+    }) as { league: Record<string, unknown>[] };
+
+    expect(scrubbed.league[1]).toEqual({ name: "League-1" });
+    expect(JSON.stringify(scrubbed)).toContain("Field Goal Percentage");
+  });
+
+  it("keeps real league ids for private captures that opt out of renumbering", () => {
+    const id = ["424", "242"].join("");
+    const scrubber = new YahooScrubber({ renumberLeagues: false });
+    const scrubbed = scrubber.scrub({ league_key: `478.l.${id}`, league_id: id }) as Record<
+      string,
+      string
+    >;
+
+    expect(scrubbed).toEqual({ league_key: `478.l.${id}`, league_id: id });
+    expect(scrubber.renumberText(`/league/478.l.${id}/players`)).toBe(
+      `/league/478.l.${id}/players`
+    );
+  });
+
   it("refuses to write a recording with a non-allowlisted league identifier", async () => {
     const outputDir = join(mkdtempSync(join(tmpdir(), "capture-")), "out");
     await expect(

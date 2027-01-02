@@ -27,6 +27,8 @@ const NAMED_RESOURCE_KEYS = [
 ] as const;
 
 class Pseudonyms {
+  constructor(private readonly renumberLeagues: boolean) {}
+
   private readonly seen = new Map<string, string>();
   private readonly leagues = new Map<string, string>();
   readonly removed = new Set<string>();
@@ -37,7 +39,7 @@ class Pseudonyms {
    * IDs (examples, the seed league, small test numbers) pass through.
    */
   league(game: string | undefined, id: string): string {
-    if (isAllowlistedLeagueId(id)) {
+    if (!this.renumberLeagues || isAllowlistedLeagueId(id)) {
       return id;
     }
     // Keyed by the full identity: the same numeric ID under two games is two
@@ -162,7 +164,7 @@ function scrubRecord(
     } else if (key === "league_id" && typeof value === "number") {
       out[key] = Number(names.league(leagueGame, String(value)));
     } else {
-      out[key] = replaced ?? scrubValue(value, names, label, leagueGame);
+      out[key] = replaced ?? scrubValue(value, names, undefined, leagueGame);
     }
   }
   return out;
@@ -190,7 +192,16 @@ function scrubValue(value: unknown, names: Pseudonyms, label?: string, game?: st
  * manager has the same placeholder in every file of a capture.
  */
 export class YahooScrubber {
-  private readonly names = new Pseudonyms();
+  private readonly names: Pseudonyms;
+
+  /**
+   * Committed recordings renumber league IDs by default. Private captures
+   * (gitignored, shared by hand) pass `renumberLeagues: false` so their
+   * request paths and context still match the real league.
+   */
+  constructor(options: { renumberLeagues?: boolean } = {}) {
+    this.names = new Pseudonyms(options.renumberLeagues ?? true);
+  }
 
   /** A copy of the response with names, identifiers, emails and links replaced. */
   scrub(response: unknown): unknown {
