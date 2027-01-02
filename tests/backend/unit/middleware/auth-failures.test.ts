@@ -142,7 +142,9 @@ describe("sign-in failure classification (FAN-257)", () => {
             openRequest: async () => ({ yahooGuid: "g", displayName: null, features: [] }),
           }) as never,
         createProjectionHistory: () => {
-          throw new Error("wiring broke");
+          const wiring = new Error("wiring broke") as Error & { code?: string };
+          wiring.code = "WIRING_BROKE";
+          throw wiring;
         },
       })
     );
@@ -154,6 +156,12 @@ describe("sign-in failure classification (FAN-257)", () => {
     expect(error.message).toBe("wiring broke");
     expect(res.set).not.toHaveBeenCalledWith("WWW-Authenticate", expect.anything());
     expect(errors).toHaveLength(1);
+    expect(errors[0]?.[1]).toMatchObject({
+      code: "UNEXPECTED",
+      errorName: "Error",
+      errorCode: "WIRING_BROKE",
+    });
+    expect(JSON.stringify(errors[0])).not.toContain("wiring broke");
   });
 });
 

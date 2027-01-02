@@ -2,17 +2,16 @@ import type { NextFunction, Response } from "express";
 import { AppError, UnauthorizedError } from "../../../shared/api/errors";
 import type { RequestScope } from "../request-context";
 
-/** Safe fields naming an underlying cause: class, code and status, never values. */
-function causeFields(error: unknown): Record<string, unknown> {
-  const cause = error instanceof Error ? error.cause : undefined;
-  if (typeof cause !== "object" || cause === null) {
+/** Safe fields naming a failure: class, code and status, never values. */
+function safeFields(prefix: string, value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null) {
     return {};
   }
-  const record = cause as Record<string, unknown>;
+  const record = value as Record<string, unknown>;
   return {
-    causeName: cause instanceof Error ? cause.name : undefined,
-    causeCode: typeof record.code === "string" ? record.code : undefined,
-    causeStatus: typeof record.status === "number" ? record.status : undefined,
+    [`${prefix}Name`]: value instanceof Error ? value.name : undefined,
+    [`${prefix}Code`]: typeof record.code === "string" ? record.code : undefined,
+    [`${prefix}Status`]: typeof record.status === "number" ? record.status : undefined,
   };
 }
 
@@ -43,7 +42,8 @@ export function passAuthFailure(
   }
   scope.logger.error("sign-in failure", {
     code: error instanceof AppError ? error.code : "UNEXPECTED",
-    ...causeFields(error),
+    ...safeFields("error", error),
+    ...safeFields("cause", error instanceof Error ? error.cause : undefined),
   });
   next(error instanceof Error ? error : new Error("Sign-in failed", { cause: error }));
 }
