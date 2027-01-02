@@ -111,6 +111,8 @@ function history(): SupabaseProjectionHistory {
     })),
     readSnapshots: vi.fn(async (range: HistoryRange) => ({
       items: inRange(SNAPSHOTS, (item) => item.fetchedAt, range),
+      skipped: [],
+      lastReadAt: SNAPSHOTS.at(-1)?.fetchedAt ?? null,
       limitReached: false,
     })),
   } as unknown as SupabaseProjectionHistory;
@@ -210,6 +212,38 @@ describe("get_projection_history, view changes", () => {
             },
           },
         ],
+      },
+    ]);
+  });
+
+  it("names skipped stored snapshots in the answer, so missing days never look complete (FAN-262)", async () => {
+    const base = history();
+    const withSkipped = {
+      readChecks: base.readChecks,
+      readSnapshots: vi.fn(async (range: HistoryRange) => ({
+        items: inRange(SNAPSHOTS, (item) => item.fetchedAt, range),
+        skipped: [
+          {
+            id: "bad-1",
+            fetchedAt: "2026-12-01T18:00:00.000Z",
+            reason: "stored snapshot could not be read: garbage",
+          },
+        ],
+        lastReadAt: SNAPSHOTS.at(-1)?.fetchedAt ?? null,
+        limitReached: false,
+      })),
+    } as unknown as SupabaseProjectionHistory;
+    const { tool } = context(withSkipped);
+    const result = (await runReport(
+      { leagueKey: LEAGUE, from: "2026-12-01", to: "2026-12-01" },
+      tool
+    )) as { skippedSnapshots: unknown[] };
+    expect(result.skippedSnapshots).toEqual([
+      {
+        id: "bad-1",
+        fetchedAt: "2026-12-01 13:00",
+        date: "2026-12-01",
+        reason: "stored snapshot could not be read: garbage",
       },
     ]);
   });
