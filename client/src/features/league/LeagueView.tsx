@@ -169,7 +169,9 @@ export function LeagueView({ league, screens, ...rest }: LeagueViewProps) {
         />
       </ShellSlot>
       <div className="space-y-4">
-        <ScreenBody {...rest} query={query} myTeamKey={league.teamKey} />
+        {/* A new league starts afresh: no Players cursor or pick, Matchup or League
+            selection carried over from the previous league's screen state. */}
+        <ScreenBody key={selection.leagueKey} {...rest} query={query} myTeamKey={league.teamKey} />
       </div>
       {screens.length > 1 && <ScreenNav selection={selection} screens={screens} />}
     </>
