@@ -1,6 +1,6 @@
 # Pikachu Basketball target state
 
-**As of 2027-01-01.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2027-01-02.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
 Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
 
@@ -138,7 +138,7 @@ This table is the agreed destination. There is no hosted dev (owner decision, 20
 - `npm ci` and `npm run dev` run the whole app on a laptop or a remote worker with Docker against the throwaway Supabase stack and the Yahoo stand-in. No hosted credentials are needed or kept locally.
 - The local server (`npm run dev`, `npm start`) listens on `127.0.0.1` only, and Vite's dev middleware answers only to `localhost` and `127.0.0.1`. Reaching it from another device (a phone on the same Wi-Fi) is an explicit opt-in: `LISTEN_HOST` names the address to listen on, and a host name given there is also allowed. Vercel never runs this server.
 - **The Yahoo stand-in** replays recorded responses through the real transport, and can also simulate timeouts, 429s, 5xx errors and expired tokens.
-- **Recorded responses** are captured by the owner with a repo script against real Yahoo, scrubbed of names and personal details, and refreshed each season.
+- **Recorded responses** are captured by the owner with a repo script against real Yahoo, scrubbed of names and personal details, and refreshed each season. League identifiers are renumbered to synthetic IDs during scrubbing (distinct leagues stay distinct), the capture refuses to write a recording that still carries a non-allowlisted identifier, and a repo-wide scan guards every tracked text file against real league IDs in any form.
 - **A seed script** creates two synthetic users with leagues; the browser tests use the same seed.
 
 #### Separation

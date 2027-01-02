@@ -1,11 +1,11 @@
 {
   "fantasy_content": {
     "xml:lang": "en-US",
-    "yahoo:uri": "/fantasy/v2/league/466.l.29849;out=settings,standings",
+    "yahoo:uri": "/fantasy/v2/league/466.l.100002;out=settings,standings",
     "league": [
       {
-        "league_key": "466.l.29849",
-        "league_id": "29849",
+        "league_key": "466.l.100002",
+        "league_id": "100002",
         "name": "League-33",
         "url": "https://example.invalid/scrubbed",
         "recordbook_url": "https://example.invalid/scrubbed",
@@ -20,8 +20,8 @@
         "scoring_type": "head",
         "scoring_label": "H2H Cat",
         "league_type": "private",
-        "renew": "454_83660",
-        "renewed": "478_14822",
+        "renew": "454_100005",
+        "renewed": "478_100001",
         "felo_tier": "silver",
         "is_highscore": false,
         "is_guillotine": "0",
@@ -425,7 +425,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.9"
+                      "team_key": "466.l.100002.t.9"
                     },
                     {
                       "team_id": "9"
@@ -604,7 +604,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.14"
+                      "team_key": "466.l.100002.t.14"
                     },
                     {
                       "team_id": "14"
@@ -792,7 +792,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.3"
+                      "team_key": "466.l.100002.t.3"
                     },
                     {
                       "team_id": "3"
@@ -971,7 +971,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.6"
+                      "team_key": "466.l.100002.t.6"
                     },
                     {
                       "team_id": "6"
@@ -1150,7 +1150,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.1"
+                      "team_key": "466.l.100002.t.1"
                     },
                     {
                       "team_id": "1"
@@ -1330,7 +1330,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.2"
+                      "team_key": "466.l.100002.t.2"
                     },
                     {
                       "team_id": "2"
@@ -1509,7 +1509,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.11"
+                      "team_key": "466.l.100002.t.11"
                     },
                     {
                       "team_id": "11"
@@ -1688,7 +1688,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.4"
+                      "team_key": "466.l.100002.t.4"
                     },
                     {
                       "team_id": "4"
@@ -1867,7 +1867,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.8"
+                      "team_key": "466.l.100002.t.8"
                     },
                     {
                       "team_id": "8"
@@ -2043,7 +2043,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.13"
+                      "team_key": "466.l.100002.t.13"
                     },
                     {
                       "team_id": "13"
@@ -2219,7 +2219,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.5"
+                      "team_key": "466.l.100002.t.5"
                     },
                     {
                       "team_id": "5"
@@ -2395,7 +2395,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.12"
+                      "team_key": "466.l.100002.t.12"
                     },
                     {
                       "team_id": "12"
@@ -2571,7 +2571,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.7"
+                      "team_key": "466.l.100002.t.7"
                     },
                     {
                       "team_id": "7"
@@ -2747,7 +2747,7 @@
                 "team": [
                   [
                     {
-                      "team_key": "466.l.29849.t.10"
+                      "team_key": "466.l.100002.t.10"
                     },
                     {
                       "team_id": "10"

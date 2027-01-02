@@ -59,8 +59,14 @@ async function main(): Promise<void> {
       rows.push({ ...call, status, at });
     }
   }
-  checkLeaks(scrubber, texts);
-  texts.set("README.md", gameLogReadme(leagueKey, rows));
+  texts.set(
+    "README.md",
+    gameLogReadme(
+      scrubber.renumberText(leagueKey),
+      rows.map((r) => ({ ...r, path: scrubber.renumberText(r.path) }))
+    )
+  );
+  checkLeaks(scrubber, texts, { committed: true });
   await rm(OUTPUT_DIR, { recursive: true, force: true });
   await mkdir(OUTPUT_DIR, { recursive: true });
   for (const [file, text] of texts) {

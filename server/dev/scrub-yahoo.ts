@@ -4,6 +4,8 @@
  * has the shape the parsers must handle.
  */
 
+import { isAllowlistedLeagueId } from "./league-id-scan";
+
 const OPAQUE_ID_KEYS = new Set(["guid", "manager_id"]);
 // The chat identifiers lead to the league's group chat.
 const DROPPED_KEYS = new Set(["email", "nickname", "sendbird_channel_url", "iris_group_chat_id"]);
@@ -26,7 +28,41 @@ const NAMED_RESOURCE_KEYS = [
 
 class Pseudonyms {
   private readonly seen = new Map<string, string>();
+  private readonly leagues = new Map<string, string>();
   readonly removed = new Set<string>();
+
+  /**
+   * The synthetic ID for a real league: 100001, 100002, … in first-seen order,
+   * so distinct leagues stay distinct and references stay linked. Synthetic
+   * IDs (examples, the seed league, small test numbers) pass through.
+   */
+  league(id: string): string {
+    if (isAllowlistedLeagueId(id)) {
+      return id;
+    }
+    const existing = this.leagues.get(id);
+    if (existing) {
+      return existing;
+    }
+    const created = String(100001 + this.leagues.size);
+    this.leagues.set(id, created);
+    return created;
+  }
+
+  /** Text with every league identifier renumbered: keys, renew fields and page URLs. */
+  renumberText(text: string): string {
+    return text
+      .replace(/\b(\d{3})\.l\.(\d+)\b/g, (_, game: string, id: string) => {
+        return `${game}.l.${this.league(id)}`;
+      })
+      .replace(
+        /(\brenewe?d?["'`]?\s*(?::\s*string\s*)?[:=]\s*\\?["'`]?\d{3})_(\d+)/g,
+        (_, head: string, id: string) => {
+          return `${head}_${this.league(id)}`;
+        }
+      )
+      .replace(/\/nba\/(\d+)\//g, (_, id: string) => `/nba/${this.league(id)}/`);
+  }
 
   /** The same input always maps to the same placeholder, so references stay linked. */
   of(prefix: string, value: string): string {
@@ -62,6 +98,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** The renumbered league identifier a field holds, or undefined for other fields. */
+function scrubLeagueField(key: string, value: string, names: Pseudonyms): string | undefined {
+  if (key === "league_id" && /^\d+$/.test(value)) {
+    return names.league(value);
+  }
+  const renew = /^(?:renew|renewed)$/.test(key) && /^(\d{3})_(\d+)$/.exec(value);
+  return renew ? `${renew[1]}_${names.league(renew[2] as string)}` : undefined;
+}
+
 /** The placeholder for a personal string, or undefined when the string can stay. */
 function scrubString(
   key: string,
@@ -75,9 +120,17 @@ function scrubString(
   if (TEAM_NAME_KEYS.has(key)) {
     return names.of("Team", value);
   }
+  const league = scrubLeagueField(key, value, names);
+  if (league !== undefined) {
+    return league;
+  }
   if (URL.test(value)) {
     names.drop(value);
     return "https://example.invalid/scrubbed";
+  }
+  const renumbered = names.renumberText(value);
+  if (renumbered !== value) {
+    return renumbered;
   }
   return key === "name" && label ? names.of(label, value) : undefined;
 }
@@ -92,6 +145,8 @@ function scrubRecord(
     const replaced = typeof value === "string" ? scrubString(key, value, label, names) : undefined;
     if (DROPPED_KEYS.has(key)) {
       out[key] = names.drop(value);
+    } else if (key === "league_id" && typeof value === "number") {
+      out[key] = Number(names.league(String(value)));
     } else {
       out[key] = replaced ?? scrubValue(value, names);
     }
@@ -120,6 +175,11 @@ export class YahooScrubber {
   /** A copy of the response with names, identifiers, emails and links replaced. */
   scrub(response: unknown): unknown {
     return scrubValue(response, this.names);
+  }
+
+  /** Text (a request path, a README line) with league identifiers renumbered to match. */
+  renumberText(text: string): string {
+    return this.names.renumberText(text);
   }
 
   /** Personal values removed so far that still appear in the text, for a final check. */
