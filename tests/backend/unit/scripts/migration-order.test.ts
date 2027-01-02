@@ -5,22 +5,44 @@ import {
   outOfOrderMigrations,
 } from "../../../../scripts/release/migration-order.mts";
 
-const main = ["20261019000000", "20261101000000"];
+const main = ["20261019000000_baseline.sql", "20261101000000_seed.sql"];
 
 describe("migration order check", () => {
   it("passes a migration with a later timestamp than main's newest", () => {
-    expect(outOfOrderMigrations(main, [...main, "20261102000000"])).toEqual([]);
+    expect(outOfOrderMigrations(main, [...main, "20261102000000_more.sql"])).toEqual([]);
   });
 
   it("fails a migration with an earlier timestamp than main's newest", () => {
-    expect(outOfOrderMigrations(main, [...main, "20261020000000"])).toEqual([
-      { version: "20261020000000", newestOnBase: "20261101000000" },
+    expect(outOfOrderMigrations(main, [...main, "20261020000000_late.sql"])).toEqual([
+      {
+        name: "20261020000000_late.sql",
+        version: "20261020000000",
+        newestOnBase: "20261101000000",
+      },
     ]);
+  });
+
+  it("fails a new file reusing an existing version while the original stays", () => {
+    expect(outOfOrderMigrations(main, [...main, "20261019000000_more.sql"])).toEqual([
+      {
+        name: "20261019000000_more.sql",
+        version: "20261019000000",
+        newestOnBase: "20261101000000",
+      },
+    ]);
+  });
+
+  it("fails two added migrations sharing one version", () => {
+    expect(
+      outOfOrderMigrations(main, [...main, "20261102000000_one.sql", "20261102000000_two.sql"]).map(
+        (problem) => problem.name
+      )
+    ).toEqual(["20261102000000_one.sql", "20261102000000_two.sql"]);
   });
 
   it("passes a change that adds no migration, and any migration when main has none", () => {
     expect(outOfOrderMigrations(main, main)).toEqual([]);
-    expect(outOfOrderMigrations([], ["20261019000000"])).toEqual([]);
+    expect(outOfOrderMigrations([], ["20261019000000_baseline.sql"])).toEqual([]);
   });
 
   it("reads versions from migration file names the way supabase db push does", () => {

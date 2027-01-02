@@ -16,22 +16,35 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** A migration this change adds that doesn't sort after the base's newest one. */
+/** A migration this change adds that isn't a fresh append after the base's newest one. */
 export interface OutOfOrderMigration {
+  readonly name: string;
   readonly version: string;
   readonly newestOnBase: string;
 }
 
-/** The versions in `head` but not in `base` that don't sort after every version in `base`. */
+/**
+ * Added migrations (head filenames not on the base) that don't sort after
+ * every base version. Determined by filename, not version: a new file
+ * reusing an existing version is still an addition, and the version-based
+ * ledger cannot apply it as a separate append. Two added files sharing a
+ * version are likewise not appends.
+ */
 export function outOfOrderMigrations(
-  base: readonly string[],
-  head: readonly string[]
+  baseNames: readonly string[],
+  headNames: readonly string[]
 ): OutOfOrderMigration[] {
-  const newestOnBase = [...base].sort().at(-1);
+  const baseVersions = migrationVersions(baseNames);
+  const newestOnBase = [...baseVersions].sort().at(-1);
   if (newestOnBase === undefined) return [];
-  return head
-    .filter((version) => !base.includes(version) && version <= newestOnBase)
-    .map((version) => ({ version, newestOnBase }));
+  const added = headNames.filter((name) => name.endsWith(".sql") && !baseNames.includes(name));
+  const addedVersions = migrationVersions(added);
+  return added
+    .map((name, index) => ({ name, version: addedVersions[index], newestOnBase }))
+    .filter(
+      ({ version }) =>
+        version <= newestOnBase || addedVersions.filter((other) => other === version).length > 1
+    );
 }
 
 /** The version of each migration file name, as `supabase db push` reads it. */
@@ -112,11 +125,11 @@ function main(ref: string): void {
     process.exitCode = 1;
     return;
   }
-  const head = migrationVersions(readdirSync(join(root, "supabase", "migrations")));
-  const problems = outOfOrderMigrations(migrationVersions(baseNames), head);
+  const headNames = readdirSync(join(root, "supabase", "migrations"));
+  const problems = outOfOrderMigrations(baseNames, headNames);
   for (const problem of problems) {
     console.error(
-      `out of order  ${problem.version} is not after ${problem.newestOnBase}, the newest on ${ref}; rename it with a later timestamp`
+      `out of order  supabase/migrations/${problem.name} does not sort after ${problem.newestOnBase}, the newest on ${ref}, or reuses a version; rename it with a fresh later timestamp`
     );
   }
   const changed = changedMigrations(
