@@ -210,7 +210,7 @@ export async function runTool(
       throw new AppError("RATE_LIMITED", "Too many tool calls", { retryAfterSeconds });
     }
     const result = await tool.run(
-      z.object(tool.input).parse(input),
+      z.strictObject(tool.input).parse(input),
       toolContext(request, dependencies)
     );
     const body = { othersText: OTHERS_TEXT_NOTICE, ...(cleanToolValue(result) as object) };
