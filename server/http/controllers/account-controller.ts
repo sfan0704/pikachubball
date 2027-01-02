@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { meResponseSchema, preferencesSchema } from "../../../shared/api/account";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput } from "./client-input";
 import type { ServerDependencies } from "../dependencies";
 import { getRequestContext } from "../request-context";
 import { deleteAccount } from "../../services/account-service";
@@ -40,7 +41,7 @@ export function createAccountController({
 
     /** `PUT /api/me/preferences` */
     savePreferences: asyncHandler(async (req: Request, res: Response) => {
-      const preferences = preferencesSchema.parse(req.body);
+      const preferences = parseClientInput(preferencesSchema, req.body);
       res.json(await savePreferences(getRequestContext(req), preferences));
     }),
 

@@ -381,7 +381,7 @@ Yahoo data is grouped by how often it changes. Data that changes about once a se
 
 - **Time limits:** 8 seconds per attempt and 20 seconds for the whole request, inside Vercel's 30-second function limit.
 - **Retries:** up to 3 attempts for timeouts, network errors and Yahoo 5xx responses, with exponential backoff from 250 ms. A 429 waits for Yahoo's `Retry-After` when it fits the budget.
-- **Outcomes:** a rejected token becomes `YAHOO_RECONNECT_REQUIRED`; a 429 that doesn't fit becomes `YAHOO_RATE_LIMITED`; anything else that fails becomes `YAHOO_UNAVAILABLE`.
+- **Outcomes:** a rejected token becomes `YAHOO_RECONNECT_REQUIRED`; a 429 that doesn't fit becomes `YAHOO_RATE_LIMITED`; a Yahoo 400/404 becomes `NOT_FOUND` and every other Yahoo 4xx (403 included — only a 401 proves the grant is dead) becomes `YAHOO_UNAVAILABLE`, mapped once at the shared resources boundary so routes and tools agree, with Yahoo's status kept on the log line (FAN-264); anything else that fails becomes `YAHOO_UNAVAILABLE`.
 
 ### Stored data
 
@@ -546,7 +546,7 @@ sequenceDiagram
 
 ### Errors
 
-One set of codes in `shared/api`, turned into HTTP responses in one place on the server and into screens in one place on the client.
+One set of codes in `shared/api`, turned into HTTP responses in one place on the server and into screens in one place on the client. Errors are classified by whose fault they are: client input refused by its schema is `VALIDATION_ERROR`; our own response or an upstream (Yahoo, database) payload failing its schema is `INTERNAL_ERROR`, logged with the failing paths (FAN-265).
 
 | Code | HTTP | The user sees |
 |---|---|---|

@@ -4,6 +4,8 @@ import { AppError, type ErrorCode } from "../../shared/api/errors";
 export interface FailureLogFields {
   readonly code: ErrorCode | "UNEXPECTED";
   readonly problems?: readonly string[];
+  /** Yahoo's HTTP status when the failure came from Yahoo refusing a call. */
+  readonly providerStatus?: number;
 }
 
 function problemsOf(details: unknown): readonly string[] | undefined {
@@ -16,6 +18,12 @@ function problemsOf(details: unknown): readonly string[] | undefined {
     : undefined;
 }
 
+/** Yahoo's status, when the app error wraps a Yahoo refusal as its cause. */
+function providerStatusOf(error: AppError): number | undefined {
+  const cause = error.cause as { response?: { status?: unknown } } | undefined;
+  return typeof cause?.response?.status === "number" ? cause.response.status : undefined;
+}
+
 /**
  * The log fields for an error. The problems list holds schema paths and zod
  * messages, never values from Yahoo, so it is safe to log; without it an
@@ -26,5 +34,10 @@ export function failureLogFields(error: unknown): FailureLogFields {
     return { code: "UNEXPECTED" };
   }
   const problems = problemsOf(error.details);
-  return problems === undefined ? { code: error.code } : { code: error.code, problems };
+  const providerStatus = providerStatusOf(error);
+  return {
+    code: error.code,
+    ...(problems === undefined ? {} : { problems }),
+    ...(providerStatus === undefined ? {} : { providerStatus }),
+  };
 }

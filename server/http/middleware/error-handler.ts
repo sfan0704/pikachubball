@@ -74,12 +74,20 @@ export function createErrorHandler({ logger, exposeErrorDetails }: ErrorHandlerO
     _next: NextFunction
   ): void {
     if (err instanceof ZodError) {
+      // Client input is parsed through parseClientInput and arrives as a
+      // ValidationError; a bare ZodError is our own response or an upstream
+      // payload failing its schema — the server's fault, not the client's.
+      // Paths and codes only: issue messages can quote the failing value.
+      logger.error("Server-side parse failed", {
+        problems: err.issues.map((e) => `${e.path.join(".") || "(root)"}: ${e.code}`),
+        stack: err.stack,
+      });
       sendError(
         req,
         res,
-        "VALIDATION_ERROR",
-        "Validation error",
-        err.issues.map((e) => ({ path: e.path.join("."), message: e.message }))
+        "INTERNAL_ERROR",
+        "Internal server error",
+        exposeErrorDetails ? { message: err.message, stack: err.stack } : undefined
       );
       return;
     }

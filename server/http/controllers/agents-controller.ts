@@ -7,6 +7,7 @@ import {
 } from "../../../shared/api/agents";
 import { ForbiddenError, ValidationError } from "../../../shared/api/errors";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput } from "./client-input";
 import { getRequestContext } from "../request-context";
 import type { ServerDependencies } from "../dependencies";
 
@@ -57,7 +58,7 @@ export function createAgentsController({
     /** `POST /api/oauth/authorizations/:id` */
     answerSignInRequest: asyncHandler(async (req: Request, res: Response) => {
       const id = signInRequestId(req);
-      const { decision } = authorizationDecisionSchema.parse(req.body);
+      const { decision } = parseClientInput(authorizationDecisionSchema, req.body);
       // Invite-only (FAN-211): without agent access only Deny goes through, so no grant is made.
       if (decision === "approve" && !getRequestContext(req).features.includes("agent_connector")) {
         throw new ForbiddenError("Agent access is invite-only");

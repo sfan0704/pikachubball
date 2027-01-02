@@ -20,6 +20,7 @@ import {
   weeksResponseSchema,
 } from "../../../shared/api/daily-stats";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput as clientInput } from "./client-input";
 import type { ServerDependencies } from "../dependencies";
 import { getRequestContext } from "../request-context";
 import * as dailyStats from "../../services/daily-stats-service";
@@ -50,45 +51,51 @@ export function createDailyStatsController({
   return {
     /** `GET /api/leagues/:key/teams/:team/days/:date` */
     getTeamDay: endpoint(teamDayResponseSchema, (req, access) => {
-      const { key, team, date } = teamDayParamsSchema.parse(req.params);
+      const { key, team, date } = clientInput(teamDayParamsSchema, req.params);
       return dailyStats.getTeamDay(access, key, team, date);
     }),
     /** `GET /api/leagues/:key/teams/:team/days?from=&to=` */
     getTeamDays: endpoint(teamDaysResponseSchema, (req, access) => {
-      const { key, team, ...range } = teamDaysRequestSchema.parse({ ...req.query, ...req.params });
+      const { key, team, ...range } = clientInput(teamDaysRequestSchema, {
+        ...req.query,
+        ...req.params,
+      });
       return dailyStats.getTeamDays(access, key, team, range);
     }),
     /** `GET /api/leagues/:key/games?players=` */
     getGameLogs: endpoint(gameLogsResponseSchema, (req, access) => {
-      const { key, players } = gameLogsRequestSchema.parse({ ...req.params, ...req.query });
+      const { key, players } = clientInput(gameLogsRequestSchema, {
+        ...req.params,
+        ...req.query,
+      });
       return dailyStats.getGameLogs(access, key, players);
     }),
     /** `GET /api/leagues/:key/player-stats/:period?players=` */
     getPlayerStats: endpoint(playerStatsResponseSchema, (req, access) => {
-      const request = playerStatsRequestSchema.parse({ ...req.params, ...req.query });
+      const request = clientInput(playerStatsRequestSchema, { ...req.params, ...req.query });
       return dailyStats.getPlayerStats(access, request.key, request.period, request.players);
     }),
     /** `GET /api/leagues/:key/players` */
     listPlayers: endpoint(playerListResponseSchema, (req, access) => {
-      const { key } = leagueParamsSchema.parse(req.params);
-      return dailyStats.listPlayers(access, key, playerListQuerySchema.parse(req.query));
+      const { key } = clientInput(leagueParamsSchema, req.params);
+      return dailyStats.listPlayers(access, key, clientInput(playerListQuerySchema, req.query));
     }),
     /** `GET /api/leagues/:key/schedule` */
     getSchedule: endpoint(scheduleResponseSchema, (req, access) =>
-      dailyStats.getSchedule(access, leagueParamsSchema.parse(req.params).key)
+      dailyStats.getSchedule(access, clientInput(leagueParamsSchema, req.params).key)
     ),
     /** `GET /api/leagues/:key/teams/:team/transactions` */
     getTransactions: endpoint(transactionsResponseSchema, (req, access) => {
-      const { key, team } = teamParamsSchema.parse(req.params);
+      const { key, team } = clientInput(teamParamsSchema, req.params);
       return dailyStats.getTransactions(access, key, team);
     }),
     /** `GET /api/leagues/:key/draft` */
     getDraft: endpoint(draftResponseSchema, (req, access) =>
-      dailyStats.getDraft(access, leagueParamsSchema.parse(req.params).key)
+      dailyStats.getDraft(access, clientInput(leagueParamsSchema, req.params).key)
     ),
     /** `GET /api/leagues/:key/weeks` */
     getWeeks: endpoint(weeksResponseSchema, (req, access) =>
-      dailyStats.getWeeks(access, leagueParamsSchema.parse(req.params).key)
+      dailyStats.getWeeks(access, clientInput(leagueParamsSchema, req.params).key)
     ),
   };
 }
