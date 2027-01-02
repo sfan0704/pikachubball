@@ -3,6 +3,7 @@ import { UnauthorizedError } from "../../../shared/api/errors";
 import { readSignedClaims, type YahooSessionIdentity } from "../auth/supabase-auth";
 import type { ServerDependencies } from "../dependencies";
 import { createRequestContext } from "../request-context";
+import { passAuthFailure } from "./auth-failure";
 
 /** Collaborators the sign-in check needs. */
 export type RequireAuthDependencies = Pick<
@@ -44,7 +45,7 @@ export function createRequireAuth(dependencies: RequireAuthDependencies) {
       // An agent token works only on /mcp, so a leaked one put in a cookie
       // can't drive the app or call Delete my data (FAN-173).
       if (clientId !== null) {
-        throw new Error("Agent tokens are refused on browser routes");
+        throw new UnauthorizedError("Agent tokens are refused on browser routes");
       }
       const storage = dependencies.createOwnerStorage(client, claims.userId);
       const { features, ...access } = await storage.openRequest(requestedLeagueKey(req));
@@ -58,8 +59,8 @@ export function createRequireAuth(dependencies: RequireAuthDependencies) {
         createYahooClient: dependencies.createYahooClient,
       });
       next();
-    } catch {
-      next(new UnauthorizedError());
+    } catch (error) {
+      passAuthFailure(error, scope, res, next);
     }
   };
 }

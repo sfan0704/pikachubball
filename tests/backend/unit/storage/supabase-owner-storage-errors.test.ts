@@ -109,9 +109,7 @@ describe("openRequest failures", () => {
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
 
-    await expect(storage.openRequest(null)).rejects.toThrow(
-      "Supabase request access read failed (PGRST001)"
-    );
+    await expect(storage.openRequest(null)).rejects.toMatchObject({ code: "AUTH_UNAVAILABLE" });
   });
 
   it("rejects a session that is no longer active", async () => {
@@ -262,9 +260,9 @@ describe("getYahooToken from the database", () => {
     });
     const storage = new SupabaseOwnerStorage(client, OWNER_A, cipher);
 
-    await expect(storage.getYahooToken(OWNER_A)).rejects.toThrow(
-      "Supabase request access read failed (PGRST001)"
-    );
+    await expect(storage.getYahooToken(OWNER_A)).rejects.toMatchObject({
+      code: "AUTH_UNAVAILABLE",
+    });
   });
 
   it("reads no tokens and no league for a session that has ended", async () => {

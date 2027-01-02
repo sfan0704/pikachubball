@@ -1,5 +1,13 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
+import {
+  createClient,
+  isAuthError,
+  isAuthRetryableFetchError,
+  type Session,
+  type SupabaseClient,
+  type User,
+} from "@supabase/supabase-js";
+import { AppError, UnauthorizedError } from "../../../shared/api/errors";
 import { parse, serialize } from "cookie";
 import type { Request, Response } from "express";
 import type { HostedAuthConfig } from "../../config/config";
@@ -146,6 +154,36 @@ export interface SignedClaims {
 }
 
 /**
+ * Classifies a claims failure (FAN-257): a dead auth service is not a dead
+ * session, and telling the caller to sign in again against it helps nobody.
+ */
+function classifyClaimsError(error: Error & { status?: number }): Error {
+  const unavailable =
+    isAuthRetryableFetchError(error) ||
+    error.name === "AuthUnknownError" ||
+    error.status === 0 ||
+    (error.status ?? 0) >= 500;
+  if (unavailable) {
+    return new AppError("AUTH_UNAVAILABLE", "Sign-in isn't responding right now", undefined, {
+      cause: error,
+    });
+  }
+  if (error.status === 429) {
+    return new AppError("RATE_LIMITED", "Too many sign-in attempts", undefined, {
+      cause: error,
+    });
+  }
+  return isAuthError(error)
+    ? new UnauthorizedError("Authentication required", { cause: error })
+    : error;
+}
+
+/** A claim that is a non-empty string, or null. */
+function optionalClaim(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/**
  * Checks the access token's signature and returns its subject: the given
  * bearer token, or the client's own session when none is given. It does not
  * prove the session is still live: the caller must also run the storage's
@@ -156,15 +194,23 @@ export async function readSignedClaims(
   accessToken?: string
 ): Promise<SignedClaims> {
   const { data, error } = await client.auth.getClaims(accessToken);
-  if (error || !data?.claims?.sub) {
-    throw new Error("Supabase session claims are invalid");
+  if (error) {
+    throw classifyClaimsError(error);
   }
-  const { sub, email } = data.claims;
-  const clientId: unknown = data.claims.client_id;
+  if (!data?.claims) {
+    // No session at all: getClaims reports neither data nor error.
+    throw new UnauthorizedError("Authentication required");
+  }
+  const sub: unknown = data.claims.sub;
+  if (typeof sub !== "string" || !sub.trim()) {
+    // A verified token with no subject is issuer misconfiguration; signing
+    // in again reproduces it, so it is not a 401.
+    throw new AppError("INTERNAL_ERROR", "Supabase session claims are invalid");
+  }
   return {
-    userId: requiredString(sub, "Supabase subject"),
-    email: typeof email === "string" && email.length > 0 ? email : null,
-    clientId: typeof clientId === "string" && clientId.length > 0 ? clientId : null,
+    userId: sub,
+    email: optionalClaim(data?.claims?.email),
+    clientId: optionalClaim(data?.claims?.client_id),
   };
 }
 

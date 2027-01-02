@@ -61,6 +61,6 @@ describe("active session boundary", () => {
   it("does not hide a transport failure", async () => {
     const { rpc, storage } = storageFor(null);
     rpc.mockRejectedValue(new Error("transport failed"));
-    await expect(storage.openRequest(null)).rejects.toThrow("transport failed");
+    await expect(storage.openRequest(null)).rejects.toMatchObject({ code: "AUTH_UNAVAILABLE" });
   });
 });

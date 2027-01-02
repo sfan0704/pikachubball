@@ -3,6 +3,7 @@ import { UnauthorizedError } from "../../../shared/api/errors";
 import { readSignedClaims } from "../auth/supabase-auth";
 import type { ServerDependencies } from "../dependencies";
 import { createRequestContext } from "../request-context";
+import { passAuthFailure } from "./auth-failure";
 
 /** Collaborators the agent sign-in check needs. */
 export type RequireAgentAuthDependencies = Pick<
@@ -31,9 +32,11 @@ function bearerToken(req: Request): string | null {
  * issued by Supabase's OAuth server, so it has a `client_id`) in the
  * Authorization header, whose session is still live. A browser session's
  * token is refused, and so is a token whose agent the user disconnected.
- * Failures answer 401 with the challenge that sends the agent to sign in
- * again; a request with no token gets the challenge without an error, as RFC
- * 6750 asks.
+ * Genuine auth failures answer 401 with the challenge that sends the agent
+ * to sign in again; infrastructure failures keep their real status (503,
+ * 429, 500) with no challenge, so an outage never reads as a dead token
+ * (FAN-257). A request with no token gets the challenge without an error,
+ * as RFC 6750 asks.
  */
 export function createRequireAgentAuth(dependencies: RequireAgentAuthDependencies) {
   const metadata = protectedResourceMetadataUrl(dependencies.config.auth.appOrigin);
@@ -57,7 +60,7 @@ export function createRequireAgentAuth(dependencies: RequireAgentAuthDependencie
       const client = dependencies.createAgentSupabaseClient(token);
       const { clientId, ...claims } = await readSignedClaims(client, token);
       if (clientId === null) {
-        throw new Error("Not an agent token");
+        throw new UnauthorizedError("Not an agent token");
       }
       const storage = dependencies.createOwnerStorage(client, claims.userId);
       const { features, ...access } = await storage.openRequest(null);
@@ -72,9 +75,8 @@ export function createRequireAgentAuth(dependencies: RequireAgentAuthDependencie
         projectionHistory: dependencies.createProjectionHistory(client),
       });
       next();
-    } catch {
-      res.set("WWW-Authenticate", `Bearer error="invalid_token", resource_metadata="${metadata}"`);
-      next(new UnauthorizedError("Agent token is invalid, expired or disconnected"));
+    } catch (error) {
+      passAuthFailure(error, scope, res, next, metadata);
     }
   };
 }

@@ -11,6 +11,7 @@ import {
 } from "../../server/http/auth/supabase-auth";
 import { createSupabaseAuthController } from "../../server/http/controllers/supabase-auth-controller";
 import { createRequireAuth } from "../../server/http/middleware/auth";
+import { createRateLimiters } from "../../server/http/middleware/rate-limiter";
 import { createErrorHandler } from "../../server/http/middleware/error-handler";
 import { AesGcmOwnerTokenCipher } from "../../server/storage/owner-token-cipher";
 import { SupabaseOwnerStorage } from "../../server/storage/supabase-owner-storage";
@@ -145,6 +146,8 @@ export function syntheticAuth() {
     server.post("/logout", controller.logout);
     server.get(
       "/protected",
+      // Same limiter shape as production routes; skipped so tests never throttle.
+      createRateLimiters({ skip: true }).auth,
       createRequireAuth({ ...dependencies, createSupabaseClient: dependencies.createClient }),
       (req, res) => res.json({ userId: req.context?.user.userId })
     );

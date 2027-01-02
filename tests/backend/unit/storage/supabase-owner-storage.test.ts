@@ -131,7 +131,7 @@ describe("league membership", () => {
       OWNER_A,
       cipher
     );
-    await expect(failing.ownsLeague("466.l.2")).rejects.toThrow(/request access read/);
+    await expect(failing.ownsLeague("466.l.2")).rejects.toMatchObject({ code: "AUTH_UNAVAILABLE" });
   });
 });
 
