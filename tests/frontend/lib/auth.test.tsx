@@ -97,7 +97,11 @@ describe("a check that turns into a genuine sign-out", () => {
     ];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => answers.shift()!())
+      vi.fn(async () => {
+        const answer = answers.shift();
+        if (!answer) throw new Error("no answer queued");
+        return answer();
+      })
     );
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(result.current.user).not.toBeNull());
