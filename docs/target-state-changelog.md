@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2027-01-02 · Yahoo 4xx refusals map once at the shared resources boundary (400/404 `NOT_FOUND`, 403 and other 4xx `YAHOO_UNAVAILABLE` with Yahoo's status on the log line), and parse failures are classified by fault: client input `VALIDATION_ERROR`, server/upstream payloads `INTERNAL_ERROR` · FAN-264, FAN-265
 - 2027-01-02 · Real league IDs scrubbed from the public repo: recordings, docs, tests and shipped comments renumbered to synthetic IDs, the scrubber renumbers deterministically, capture refuses non-allowlisted identifiers, and a repo-wide structural scan guards all four identifier forms · FAN-258
 - 2027-01-02 · Signed-in production check designed (option d): the owner's agent makes one scheduled daily `get_standings` read through the sign-in link, retry-once-then-notify, weekly heartbeat as the missed-run signal; the "automation never calls Yahoo" rule is recorded as not covering it, and personal tokens stay unbuilt · FAN-268
 - 2027-01-02 · Anything-agnostic stated as the constraint (Vercel/Supabase/GitHub demoted to current choices); merge gates and deployment assumptions recorded; deploy-on-merge stated as current reality · FAN-263

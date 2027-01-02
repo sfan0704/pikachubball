@@ -3,7 +3,7 @@
  * finite retries, and distinct errors for each provider failure class.
  */
 
-import { AppError } from "../../../shared/api/errors";
+import { AppError, NotFoundError } from "../../../shared/api/errors";
 
 export const YAHOO_CALL_TIMEOUT_MS = 8_000;
 export const YAHOO_TOTAL_BUDGET_MS = 20_000;
@@ -35,10 +35,12 @@ export class YahooRateLimitedError extends AppError {
 
 /** Yahoo timed out, was unreachable, or kept failing within the budget. */
 export class YahooUnavailableError extends AppError {
-  constructor() {
+  constructor(options?: { cause?: unknown }) {
     super(
       "YAHOO_UNAVAILABLE",
-      "Yahoo Fantasy is not responding right now. Please try again shortly."
+      "Yahoo Fantasy is not responding right now. Please try again shortly.",
+      undefined,
+      options
     );
     this.name = "YahooUnavailableError";
   }
@@ -88,6 +90,23 @@ function asFailure(error: unknown): ProviderFailure {
 /** HTTP status of a failed provider call, if Yahoo responded at all. */
 export function providerStatus(error: unknown): number | undefined {
   return asFailure(error).response?.status;
+}
+
+/**
+ * The app error for a Yahoo 4xx refusal, or undefined when the failure is not
+ * one: 400/404 mean the resource isn't there, and every other 4xx (403
+ * included, by owner decision) reads as Yahoo unavailable — only a 401 proves
+ * the grant is dead, and 401/429 already have their own handling upstream.
+ * The original failure rides along as the cause so logs keep Yahoo's status.
+ */
+export function mapYahooRefusal(error: unknown): AppError | undefined {
+  const status = providerStatus(error);
+  if (status === undefined || status < 400 || status >= 500 || status === 401 || status === 429) {
+    return undefined;
+  }
+  return status === 400 || status === 404
+    ? new NotFoundError("Yahoo resource", { cause: error })
+    : new YahooUnavailableError({ cause: error });
 }
 
 function isTransient(error: unknown): boolean {

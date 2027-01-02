@@ -3,10 +3,11 @@ import { teamParamsSchema } from "../../../shared/api/daily-stats";
 import { puntsResponseSchema, savePuntsSchema } from "../../../shared/api/punts";
 import { getPunts, savePunts } from "../../services/punts-service";
 import { asyncHandler } from "../middleware/error-handler";
+import { parseClientInput } from "./client-input";
 import { getRequestContext } from "../request-context";
 
 const teamOf = (req: Request) => {
-  const { key: leagueKey, team: teamKey } = teamParamsSchema.parse(req.params);
+  const { key: leagueKey, team: teamKey } = parseClientInput(teamParamsSchema, req.params);
   return { leagueKey, teamKey };
 };
 
@@ -22,7 +23,7 @@ export function createPuntsController() {
     /** `PUT /api/leagues/:key/teams/:team/punts` */
     savePunts: asyncHandler(async (req: Request, res: Response) => {
       const team = teamOf(req);
-      const { statIds } = savePuntsSchema.parse(req.body);
+      const { statIds } = parseClientInput(savePuntsSchema, req.body);
       const punts = await savePunts(getRequestContext(req).storage, team, statIds);
       res.json(puntsResponseSchema.parse(punts));
     }),

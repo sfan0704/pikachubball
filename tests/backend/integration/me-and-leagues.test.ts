@@ -222,6 +222,20 @@ describe("GET /api/leagues", () => {
     });
   });
 
+  it.each([
+    [403, 503, "YAHOO_UNAVAILABLE"],
+    [404, 404, "NOT_FOUND"],
+    [400, 404, "NOT_FOUND"],
+  ])("maps a Yahoo %i on refresh to %s (FAN-264)", async (yahooStatus, status, code) => {
+    yahooGet.mockRejectedValueOnce({ response: { status: yahooStatus } });
+    const { app } = buildApp();
+
+    const response = await request(app).get("/api/leagues?refresh=true");
+
+    expect(response.status).toBe(status);
+    expect(response.body.code).toBe(code);
+  });
+
   it("keeps the stored leagues when Yahoo fails", async () => {
     yahooGet.mockRejectedValueOnce(new AppError("YAHOO_UNAVAILABLE", "Yahoo is down"));
     const { app, storage } = buildApp();
