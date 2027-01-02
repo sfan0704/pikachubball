@@ -285,7 +285,7 @@ describe("Analytics, weekly outlook", () => {
     expect(await screen.findByTestId("punts-button")).toHaveTextContent("Punting TO");
     unmount();
 
-    const other = showWeekly("466.l.200000");
+    const other = showWeekly("466.l.100006");
     const pickups = within(await card("Available players"));
     await user.click(pickups.getByRole("button", { name: "Choose your punts" }));
     await user.click(await screen.findByRole("button", { name: "No punts" }));

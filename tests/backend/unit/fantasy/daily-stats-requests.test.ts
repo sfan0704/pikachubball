@@ -172,7 +172,7 @@ describe("DailyStatsRequests", () => {
       "478.p.5294",
       "478.p.5295",
       "478.p.5318",
-    ]).replace("478.l.100000", "478.l.14822");
+    ]).replace("478.l.100000", "478.l.100001");
     const yahoo = replayYahoo({ [recorded]: "daily-stats/d3-game-logs-by-key" });
     const playerKeys = recorded
       .slice(recorded.indexOf("=") + 1, recorded.indexOf(";out"))
@@ -181,7 +181,7 @@ describe("DailyStatsRequests", () => {
     const [body] = await requestsOver(yahoo).getForPlayers(
       "gameLogs",
       playerKeys,
-      (chunk) => `/league/478.l.14822/players;player_keys=${chunk.join(",")};out=game_log`
+      (chunk) => `/league/478.l.100001/players;player_keys=${chunk.join(",")};out=game_log`
     );
 
     expect(yahoo.calls).toEqual([recorded]);

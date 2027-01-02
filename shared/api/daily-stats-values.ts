@@ -5,10 +5,10 @@ import type { MissingValue, StatLine, StatValue } from "../domain/stat-value";
 /** A US Eastern date, YYYY-MM-DD, as Yahoo dates fantasy days. */
 export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
 
-/** A Yahoo league key, for example "478.l.14822". */
+/** A Yahoo league key, for example "478.l.100001". */
 export const leagueKeySchema = z.string().regex(/^\d+\.l\.\d+$/, "must be a Yahoo league key");
 
-/** A Yahoo team key, for example "478.l.14822.t.10". */
+/** A Yahoo team key, for example "478.l.100001.t.10". */
 export const teamKeySchema = z.string().regex(/^\d+\.l\.\d+\.t\.\d+$/, "must be a Yahoo team key");
 
 /** A Yahoo player key, for example "478.p.6014". */

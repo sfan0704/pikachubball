@@ -170,15 +170,15 @@ describe("GET /api/leagues", () => {
     const saved = vi.mocked(storage.replaceUserLeagues).mock.calls[0]?.[0];
     expect(saved).toHaveLength(19);
     expect(saved).toContainEqual({
-      leagueKey: "478.l.52912",
-      teamKey: "478.l.52912.t.5",
+      leagueKey: "478.l.100004",
+      teamKey: "478.l.100004.t.5",
       name: "League-31",
       season: 2026,
       status: "preseason",
     });
     expect(saved).toContainEqual({
-      leagueKey: "466.l.29849",
-      teamKey: "466.l.29849.t.10",
+      leagueKey: "466.l.100002",
+      teamKey: "466.l.100002.t.10",
       name: "League-33",
       season: 2025,
       status: "finished",

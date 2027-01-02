@@ -14,7 +14,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 /** The FAN-93 sample players, in the order they were recorded. */
 const RECORDED = ["478.p.10454", "478.p.6417", "478.p.6165"];
 const recordedPath = (type: string) =>

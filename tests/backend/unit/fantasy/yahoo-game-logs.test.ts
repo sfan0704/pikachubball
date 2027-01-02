@@ -17,7 +17,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const RECORDING = "daily-stats/d3-game-logs-by-key";
 /** The 25 players of the FAN-102 recording, in the order they were asked for. */
 const RECORDED_KEYS = [
