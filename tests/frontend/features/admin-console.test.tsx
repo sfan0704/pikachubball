@@ -80,12 +80,14 @@ function serve({
   activity = "some",
   changes = "work",
   meFails = false,
+  meStatus = 503,
 }: {
   isAdmin?: boolean;
   inLeague?: string[];
   activity?: "some" | "none" | "fails";
   changes?: "work" | "fail";
   meFails?: boolean;
+  meStatus?: number;
 } = {}) {
   const calls: Call[] = [];
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -93,7 +95,14 @@ function serve({
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (url === "/api/me")
       return meFails
-        ? jsonResponse({ code: "AUTH_UNAVAILABLE", message: "x", requestId: "r" }, 503)
+        ? jsonResponse(
+            {
+              code: meStatus === 401 ? "UNAUTHORIZED" : "AUTH_UNAVAILABLE",
+              message: "x",
+              requestId: "r",
+            },
+            meStatus
+          )
         : jsonResponse({ ...ME, isAdmin });
     if (url === "/api/leagues") return jsonResponse(LEAGUES);
     if (url === "/api/admin/people") return jsonResponse({ leagueKey: null, people: PEOPLE });
@@ -428,6 +437,16 @@ describe("AdminPage when the sign-in check fails", () => {
     show();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in isn't working right now");
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in isn't working right now");
+  });
+});
+
+describe("AdminPage when the session has ended", () => {
+  it("goes to the sign-in page instead of acting on stale admin status", async () => {
+    serve({ meFails: true, meStatus: 401 });
+    const location = show();
+
+    await waitFor(() => expect(location.history?.at(-1)).toBe("/auth"));
   });
 });
