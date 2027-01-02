@@ -23,9 +23,12 @@ async function serve(app: Express): Promise<string> {
 function healthyApp(): Express {
   const dependencies = buildTestDependencies({ config: buildTestConfig({ buildId: "abc123" }) });
   const app = createApp(dependencies);
-  app.get(["/auth", /^\/leagues\/.*/], (_req, res) => {
-    res.type("html").send('<!doctype html><div id="root"></div>');
-  });
+  app.get(
+    ["/", "/auth", "/oauth/consent", "/admin", "/admin/activity", /^\/leagues\/.*/],
+    (_req, res) => {
+      res.type("html").send('<!doctype html><div id="root"></div>');
+    }
+  );
   app.use(createAppErrorHandler(dependencies));
   return app;
 }
