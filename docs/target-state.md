@@ -1,8 +1,8 @@
 # Pikachu Basketball target state
 
-**As of 2027-01-01.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
+**As of 2027-01-02.** The agreed end state for how Pikachu Basketball is built, run and delivered. It is the single source of truth for the architecture: other docs, `AGENTS.md` and new code follow it. Parts of today's code predate it. Changes to it are made by pull request, with a line added to [the changelog](target-state-changelog.md).
 
-Constraints: React/Vite and Express, Vercel and Supabase, Yahoo-only sign-in, at most 14 concurrent users, free plans.
+Constraints: anything-agnostic — version-control, deployment-platform and CI agnostic. Platform features may be used but must never be load-bearing for correctness or security; every platform guarantee needs an in-repo equivalent or a recorded deployment assumption (see [Deployment assumptions](#deployment-assumptions)). React/Vite and Express, Yahoo-only sign-in, at most 14 concurrent users, free plans. Vercel, Supabase and GitHub are the current choices, not constraints.
 
 ## Overview
 
@@ -32,7 +32,7 @@ Supported leagues are Yahoo head-to-head category leagues, with whatever categor
 
 ### Principles
 
-1. **Git defines the system.** Code, schema, routing and settings are in the repo. Dashboard-only settings are checked against the repo automatically.
+1. **Git defines the system.** Code, schema, routing and settings are in the repo. Dashboard-only settings are checked against the repo automatically or recorded as deployment assumptions; a dashboard change updates the record in the same change.
 2. **Only checked changes reach production.** Every change goes through a pull request with passing checks, and every deploy is verified.
 3. **Environments stay apart.** Each has its own database, users, keys and secrets. The few shared items are named, justified and guarded.
 4. **Yahoo is the source of truth.** Fantasy data is read live. The app stores only tokens, each user's leagues, their preferences and their punts.
@@ -123,7 +123,7 @@ One zod schema parses all configuration once at startup in the composition root;
 
 ### Environments
 
-This table is the agreed destination. There is no hosted dev (owner decision, 2026-10-18): pull request checks and the review environment stand in for it. Until the owner finishes the hosted setup (CAR-139), `RELEASE_AUTOMATION` remains unset and nothing deploys production; a deploy on merge has not been demonstrated. See the [dated inventory](reference/infrastructure-inventory.md#environment-tiers) for current state and the [remote development contract](remote-development.md) for worker authority.
+This table is the agreed destination. There is no hosted dev and no staging (owner decision, 2026-10-18): pull request checks and the review environment stand in for it. Deploys are on (CAR-139, 2026-10-19): merge = deploy — when CI passes on a `main` commit, the *Deploy* workflow migrates and deploys exactly that commit. See the [dated inventory](reference/infrastructure-inventory.md#environment-tiers) for current state and the [remote development contract](remote-development.md) for worker authority.
 
 | Environment | Purpose | Supabase | Yahoo | Who signs in |
 |---|---|---|---|---|
@@ -802,6 +802,7 @@ flowchart LR
 ```
 
 - **Protected main branch.** Changes arrive only through pull requests with every check green and the branch up to date with `main`, so changes that each pass alone are tested together. Squash merges only, no force pushes, and branches are deleted after merge.
+- **Merge gates (recorded 2027-01-02; verified in GitHub settings 2027-01-01).** The `main` ruleset is active with no bypass: pull request required, required approvals 0, branches must be up to date with `main`, only squash merges allowed, force pushes and branch deletion restricted. Required checks: **Build & Test**, **Database migrations & RLS**, **Browser tests**, **Analyze**, plus CodeQL code scanning (high-or-above alerts block). The *Review environment* and *Agent setup* workflows run but are not required. Secret scanning with push protection is on. The ruleset lives in the GitHub dashboard, so it can change silently: anyone changing it updates this record in the same change. It is readable without the dashboard: `gh api repos/sfan0704/pikachubball/rulesets/24756160`.
 - **Checks on every pull request:** lint (including the dependency and code-quality rules), type checking, unit tests with coverage thresholds, database access-rule tests, browser tests of the main flows at phone and desktop widths, a production build, and a migration order check (every added migration sorts after the newest on `main`). Pull request jobs only check: none has a production secret, since the repository is public and a pull request runs its own copy of the workflows. There is no drift check on a pull request; drift is a property of prod that its author can't fix.
 - **One hosted stage, deployed on merge.** When CI passes on a `main` commit, the *Deploy* workflow checks prod for drift, migrates it and deploys exactly that commit. Only commits that passed every check reach production, and there is no manual release step or approval (owner default, CAR-140).
 - **Drift check.** Before anything changes, the release compares prod's public schema with a throwaway replay of exactly the migrations prod records, leaving out Supabase-managed objects (extension objects and the platform's event-trigger functions). A history this commit doesn't have, or any other difference, stops the release. The schema is defined by one baseline migration plus the migrations after it; each migration grants every privilege explicitly, since hosted and local defaults differ.
@@ -830,6 +831,17 @@ flowchart LR
 **Secrets,** all in GitHub environments: the prod database password and a project-scoped Vercel token in `production`, and the `maintenance` role's password. No Supabase access token is needed. There is no scheduled drift check: every deploy checks first. Configuration capture can use a separate read-only, project-scoped `CONFIG_VERCEL_TOKEN` to read variable names and scopes with decryption disabled; it has no deployment authority and never enters the app runtime. Trusted connector-projected metadata works without it. The after-deploy config checks need no further credential.
 
 **Secrets stay away from installs and builds.** No *Deploy* job runs package install scripts (`npm_config_ignore_scripts` for the whole workflow), because its jobs hold production secrets. Each job holds only what it uses: migrating gets the database password, deploying gets the Vercel token (its build step gets neither), and only the configuration check, which builds nothing, gets both. A dependency that needs an install script to work is made to work without one. The *Scheduled* jobs install no packages.
+
+### Deployment assumptions
+
+Platform behaviour the app currently relies on, recorded so a platform change is a checklist instead of a surprise. Silent-and-harmful items (nothing breaks loudly if the platform stops providing them) come first; loud failures need only this record.
+
+- **Merge gates live in the GitHub dashboard** (ruleset above). If the ruleset is weakened or deleted, merges stop being gated with no signal in the repo; the record above plus the `gh api` read are the check.
+- **SPA fallback rewrites and security headers live in `vercel.json`** (FAN-260). Another host must provide equivalents; app-layer equivalence is FAN-274. A unit test derives the client routes from the router so a missing rewrite fails the pull request.
+- **`NODE_ENV` is supplied by the platform** and config currently fails open without it (secure cookies and rate limits depend on it); FAN-267 makes startup refuse instead.
+- **Firewall rate limit:** a dashboard-only Vercel firewall rule caps `/api` and `/mcp` at 300 requests per IP per 60 seconds (FAN-199). It vanishes silently on a platform change; app-level per-instance limits remain, so this is defence in depth, not the only limit.
+- **`maxDuration: 30`** in `vercel.json` is the de-facto request deadline until FAN-270 adds an in-app deadline and Yahoo call budget; exceeding it is a visible 504.
+- **Loud failures, document only:** Supabase types in the HTTP layer (compile errors on removal), the static Vite import in the server entry (startup crash), and the firewall/`maxDuration` items above where noted.
 
 ## Operations
 
