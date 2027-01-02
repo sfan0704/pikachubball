@@ -88,6 +88,29 @@ describe("useAuth", () => {
   });
 });
 
+describe("a check that turns into a genuine sign-out", () => {
+  it("drops the cached user when retry after a 503 answers 401", async () => {
+    const answers = [
+      () => jsonResponse(ME),
+      () => jsonResponse({ code: "AUTH_UNAVAILABLE", message: "x", requestId: "r" }, 503),
+      () => jsonResponse({ code: "UNAUTHORIZED", message: "x", requestId: "r" }, 401),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => answers.shift()!())
+    );
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user).not.toBeNull());
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(result.current.user).toBeNull();
+  });
+});
+
 describe("logout", () => {
   it("signs out through the API and then starts afresh at the sign-in page", async () => {
     const fetchMock = vi.fn(async (url: string) =>

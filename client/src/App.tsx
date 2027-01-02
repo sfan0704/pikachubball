@@ -13,7 +13,7 @@ import ConsentPage from "@/pages/ConsentPage";
 import NotFound from "@/pages/NotFoundPage";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { ErrorScreen } from "@/features/league/ErrorScreen";
+import { SignInErrorScreen } from "@/features/league/ErrorScreen";
 
 function ProtectedRoute({ component: Component }: { component: () => ReactElement }) {
   const { user, isLoading, error, retry } = useAuth();
@@ -34,7 +34,7 @@ function ProtectedRoute({ component: Component }: { component: () => ReactElemen
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md">
-          <ErrorScreen error={error} onRetry={retry} onPickLeague={retry} />
+          <SignInErrorScreen error={error} onRetry={retry} />
         </div>
       </div>
     );

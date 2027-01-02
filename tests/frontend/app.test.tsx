@@ -137,6 +137,16 @@ describe("App routing", () => {
     }
   );
 
+  it("shows a generic retry, never a league picker, when the check is refused", () => {
+    authState.error = new ApiError("FORBIDDEN", "no", 403, "req-9");
+
+    renderApp("/");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(screen.queryByText(/league/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
   it("shows the not-found page for an unknown route", () => {
     authState.user = signedIn;
 

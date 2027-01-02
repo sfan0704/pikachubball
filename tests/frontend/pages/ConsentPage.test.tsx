@@ -157,6 +157,22 @@ describe("ConsentPage", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it("shows a generic retry, never league wording, when the check is refused", async () => {
+    auth.state = {
+      user: null,
+      isLoading: false,
+      error: new ApiError("FORBIDDEN", "no", 403, "req-9"),
+      retry: vi.fn(),
+    };
+    serve(PENDING);
+    open();
+
+    expect(await screen.findByRole("heading", { name: "Something went wrong" })).toBeVisible();
+    expect(screen.getByText(/Nothing was approved/)).toBeInTheDocument();
+    expect(screen.queryByText(/isn't available/)).not.toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it("starts Yahoo sign-in and comes back here when nobody is signed in", async () => {
     auth.state = { user: null, isLoading: false, error: null, retry: vi.fn() };
     const fetch = serve(PENDING);

@@ -119,3 +119,19 @@ export function describeError(error: unknown): ErrorScreenContent {
     status: null,
   };
 }
+
+/**
+ * The screen for a failed sign-in check: the approved copy for an outage, a
+ * truthful generic retry for anything else. League wording never applies —
+ * no league was requested.
+ */
+export function describeSignInError(error: unknown): ErrorScreenContent {
+  const screen = describeError(error);
+  if (screen.code === "AUTH_UNAVAILABLE") return screen;
+  return {
+    ...screen,
+    title: GENERIC_TITLE,
+    message: "Wait a moment and try again.",
+    action: "retry",
+  };
+}

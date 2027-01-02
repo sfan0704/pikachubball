@@ -34,7 +34,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const value: AuthContextType = {
-    user: me.data ? { ...me.data.user, access: me.data.access } : null,
+    // Cached data outlives a failed refetch; a genuine 401 still means signed out.
+    user:
+      me.data && !isApiError(me.error, "UNAUTHORIZED")
+        ? { ...me.data.user, access: me.data.access }
+        : null,
     isLoading: me.isPending,
     error: me.error && !isApiError(me.error, "UNAUTHORIZED") ? me.error : null,
     retry: () => void me.refetch(),

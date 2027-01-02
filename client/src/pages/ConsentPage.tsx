@@ -5,7 +5,7 @@ import { useAuthorization, useDecideAuthorization } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { describeError } from "@/features/league/error-screens";
+import { describeError, describeSignInError } from "@/features/league/error-screens";
 import { ErrorDetails } from "@/features/league/ErrorScreen";
 import { useAuth } from "@/lib/auth";
 
@@ -217,7 +217,7 @@ export default function ConsentPage() {
   }
   // A failed sign-in check stays here; restarting Yahoo sign-in would loop the prompt.
   if (error) {
-    const screen = describeError(error);
+    const screen = describeSignInError(error);
     return (
       <ConsentCard title={screen.title}>
         <p role="alert" className="text-sm text-muted-foreground">

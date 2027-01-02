@@ -2,7 +2,7 @@ import { Redirect } from "wouter";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { describeError, type ErrorScreenContent } from "./error-screens";
+import { describeError, describeSignInError, type ErrorScreenContent } from "./error-screens";
 
 interface ErrorScreenProps {
   error: unknown;
@@ -72,6 +72,24 @@ export function ErrorScreen({ error, onRetry, onPickLeague, inline = false }: Er
             <a href="/api/auth/yahoo">Sign in with Yahoo</a>
           </Button>
         )}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** A failed sign-in check: plain message, collapsed details, a real retry. */
+export function SignInErrorScreen({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const screen = describeSignInError(error);
+  return (
+    <Alert variant="destructive" role="alert" className="my-8">
+      <AlertCircle className="h-4 w-4" />
+      <AlertTitle>{screen.title}</AlertTitle>
+      <AlertDescription className="mt-2 space-y-3">
+        <p>{screen.message}</p>
+        <ErrorDetails screen={screen} />
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
       </AlertDescription>
     </Alert>
   );
