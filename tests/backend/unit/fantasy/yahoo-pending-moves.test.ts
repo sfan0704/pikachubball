@@ -8,7 +8,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const OWN = `${LEAGUE}.t.10`;
 const RECORDING = "daily-stats/d7-pending-moves-own-team";
 const PATH = `/league/${LEAGUE}/transactions;types=waiver,pending_trade;team_key=${OWN}`;

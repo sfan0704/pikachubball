@@ -1,4 +1,8 @@
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { writeScrubbed } from "../../../../scripts/yahoo-capture-client";
 import { YahooScrubber } from "../../../../server/dev/scrub-yahoo";
 
 const response = {
@@ -92,6 +96,48 @@ describe("YahooScrubber", () => {
     for (const personal of ["key=secret", "nba/1/recordbook", "d76c9ff2", "chat-1"]) {
       expect(text).not.toContain(personal);
     }
+  });
+
+  it("renumbers real league ids deterministically in every form", () => {
+    // Built, not written, so planted IDs do not trip the repo-wide scan.
+    const [a, b, c] = [
+      ["424", "242"],
+      ["313", "131"],
+      ["555", "555"],
+    ].map((p) => p.join(""));
+    const scrubber = new YahooScrubber();
+    const scrubbed = scrubber.scrub({
+      leagues: [
+        [{ league_key: `478.l.${a}` }, { league_id: a }, { renew: `466_${b}` }],
+        [{ league_key: `478.l.${c}` }, { league_id: Number(c) }],
+        [{ team_key: `478.l.${a}.t.10` }, { league_key: "466.l.12345" }],
+      ],
+    }) as { leagues: Record<string, string | number>[][] };
+
+    expect(scrubbed.leagues[0]).toEqual([
+      { league_key: "478.l.100001" },
+      { league_id: "100001" },
+      { renew: "466_100002" },
+    ]);
+    expect(scrubbed.leagues[1]).toEqual([{ league_key: "478.l.100003" }, { league_id: 100003 }]);
+    expect(scrubbed.leagues[2]).toEqual([
+      { team_key: "478.l.100001.t.10" },
+      { league_key: "466.l.12345" },
+    ]);
+    expect(scrubber.renumberText(`/league/478.l.${a}/transactions`)).toBe(
+      "/league/478.l.100001/transactions"
+    );
+  });
+
+  it("refuses to write a recording with a non-allowlisted league identifier", async () => {
+    const outputDir = join(mkdtempSync(join(tmpdir(), "capture-")), "out");
+    await expect(
+      writeScrubbed(
+        outputDir,
+        new Map([["recording.json", { note: `league_id: string = "${["424", "242"].join("")}"` }]])
+      )
+    ).rejects.toThrow("nothing was written");
+    expect(existsSync(outputDir)).toBe(false);
   });
 
   it("finds a removed value that survived elsewhere in the text", () => {

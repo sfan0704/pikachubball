@@ -5,7 +5,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 const key = (id: number) => `478.p.${id}`;
 const namesPath = (keys: readonly string[]) =>
   `/league/${LEAGUE}/players;player_keys=${keys.join(",")}`;

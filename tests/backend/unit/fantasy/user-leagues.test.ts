@@ -53,9 +53,9 @@ describe("parseUserLeagues", () => {
 
     expect(leagues).toHaveLength(19);
     expect(leagues.filter((league) => league.status === "finished")).toHaveLength(17);
-    expect(leagues.find((league) => league.leagueKey === "478.l.52912")).toEqual({
-      leagueKey: "478.l.52912",
-      teamKey: "478.l.52912.t.5",
+    expect(leagues.find((league) => league.leagueKey === "478.l.100004")).toEqual({
+      leagueKey: "478.l.100004",
+      teamKey: "478.l.100004.t.5",
       name: "League-31",
       season: 2026,
       status: "preseason",

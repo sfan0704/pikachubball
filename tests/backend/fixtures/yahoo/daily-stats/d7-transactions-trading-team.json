@@ -1,11 +1,11 @@
 {
   "fantasy_content": {
     "xml:lang": "en-US",
-    "yahoo:uri": "/fantasy/v2/league/478.l.14822/transactions;types=add,drop,trade;team_key=478.l.14822.t.7",
+    "yahoo:uri": "/fantasy/v2/league/478.l.100001/transactions;types=add,drop,trade;team_key=478.l.100001.t.7",
     "league": [
       {
-        "league_key": "478.l.14822",
-        "league_id": "14822",
+        "league_key": "478.l.100001",
+        "league_id": "100001",
         "name": "League-1",
         "url": "https://example.invalid/scrubbed",
         "recordbook_url": "https://example.invalid/scrubbed",
@@ -20,7 +20,7 @@
         "scoring_type": "head",
         "scoring_label": "H2H Cat",
         "league_type": "private",
-        "renew": "466_29849",
+        "renew": "466_100002",
         "renewed": "",
         "felo_tier": "silver",
         "is_highscore": false,
@@ -46,7 +46,7 @@
           "0": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.179",
+                "transaction_key": "478.l.100001.tr.179",
                 "transaction_id": "179",
                 "type": "add/drop",
                 "status": "successful",
@@ -88,7 +88,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -127,7 +127,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -142,7 +142,7 @@
           "1": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.144",
+                "transaction_key": "478.l.100001.tr.144",
                 "transaction_id": "144",
                 "type": "add/drop",
                 "status": "successful",
@@ -184,7 +184,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -223,7 +223,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -238,7 +238,7 @@
           "2": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.133",
+                "transaction_key": "478.l.100001.tr.133",
                 "transaction_id": "133",
                 "type": "add/drop",
                 "status": "successful",
@@ -280,7 +280,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -319,7 +319,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -334,7 +334,7 @@
           "3": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.117",
+                "transaction_key": "478.l.100001.tr.117",
                 "transaction_id": "117",
                 "type": "add/drop",
                 "status": "successful",
@@ -376,7 +376,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -415,7 +415,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -430,14 +430,14 @@
           "4": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.109",
+                "transaction_key": "478.l.100001.tr.109",
                 "transaction_id": "109",
                 "type": "trade",
                 "status": "successful",
                 "timestamp": "1793348270",
-                "trader_team_key": "478.l.14822.t.7",
+                "trader_team_key": "478.l.100001.t.7",
                 "trader_team_name": "Team-2",
-                "tradee_team_key": "478.l.14822.t.12",
+                "tradee_team_key": "478.l.100001.t.12",
                 "tradee_team_name": "Team-3"
               },
               {
@@ -475,10 +475,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.7",
+                            "source_team_key": "478.l.100001.t.7",
                             "source_team_name": "Team-2",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.12",
+                            "destination_team_key": "478.l.100001.t.12",
                             "destination_team_name": "Team-3"
                           }
                         ]
@@ -518,10 +518,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.12",
+                            "source_team_key": "478.l.100001.t.12",
                             "source_team_name": "Team-3",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -536,7 +536,7 @@
           "5": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.104",
+                "transaction_key": "478.l.100001.tr.104",
                 "transaction_id": "104",
                 "type": "add/drop",
                 "status": "successful",
@@ -578,7 +578,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -617,7 +617,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -632,7 +632,7 @@
           "6": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.101",
+                "transaction_key": "478.l.100001.tr.101",
                 "transaction_id": "101",
                 "type": "add",
                 "status": "successful",
@@ -674,7 +674,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -689,7 +689,7 @@
           "7": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.100",
+                "transaction_key": "478.l.100001.tr.100",
                 "transaction_id": "100",
                 "type": "drop",
                 "status": "successful",
@@ -729,7 +729,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -744,7 +744,7 @@
           "8": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.91",
+                "transaction_key": "478.l.100001.tr.91",
                 "transaction_id": "91",
                 "type": "add/drop",
                 "status": "successful",
@@ -786,7 +786,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -825,7 +825,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -840,7 +840,7 @@
           "9": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.57",
+                "transaction_key": "478.l.100001.tr.57",
                 "transaction_id": "57",
                 "type": "add",
                 "status": "successful",
@@ -882,7 +882,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -897,7 +897,7 @@
           "10": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.46",
+                "transaction_key": "478.l.100001.tr.46",
                 "transaction_id": "46",
                 "type": "add/drop",
                 "status": "successful",
@@ -939,7 +939,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -978,7 +978,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -993,7 +993,7 @@
           "11": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.37",
+                "transaction_key": "478.l.100001.tr.37",
                 "transaction_id": "37",
                 "type": "add",
                 "status": "successful",
@@ -1035,7 +1035,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -1050,7 +1050,7 @@
           "12": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.30",
+                "transaction_key": "478.l.100001.tr.30",
                 "transaction_id": "30",
                 "type": "add",
                 "status": "successful",
@@ -1092,7 +1092,7 @@
                             "type": "add",
                             "source_type": "freeagents",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -1107,14 +1107,14 @@
           "13": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.29",
+                "transaction_key": "478.l.100001.tr.29",
                 "transaction_id": "29",
                 "type": "trade",
                 "status": "successful",
                 "timestamp": "1790322633",
-                "trader_team_key": "478.l.14822.t.7",
+                "trader_team_key": "478.l.100001.t.7",
                 "trader_team_name": "Team-2",
-                "tradee_team_key": "478.l.14822.t.3",
+                "tradee_team_key": "478.l.100001.t.3",
                 "tradee_team_name": "Team-4"
               },
               {
@@ -1152,10 +1152,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.7",
+                            "source_team_key": "478.l.100001.t.7",
                             "source_team_name": "Team-2",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.3",
+                            "destination_team_key": "478.l.100001.t.3",
                             "destination_team_name": "Team-4"
                           }
                         ]
@@ -1195,10 +1195,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.3",
+                            "source_team_key": "478.l.100001.t.3",
                             "source_team_name": "Team-4",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -1213,14 +1213,14 @@
           "14": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.27",
+                "transaction_key": "478.l.100001.tr.27",
                 "transaction_id": "27",
                 "type": "trade",
                 "status": "vetoed",
                 "timestamp": "1790130841",
-                "trader_team_key": "478.l.14822.t.3",
+                "trader_team_key": "478.l.100001.t.3",
                 "trader_team_name": "Team-4",
-                "tradee_team_key": "478.l.14822.t.7",
+                "tradee_team_key": "478.l.100001.t.7",
                 "tradee_team_name": "Team-2"
               },
               {
@@ -1258,10 +1258,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.3",
+                            "source_team_key": "478.l.100001.t.3",
                             "source_team_name": "Team-4",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -1301,10 +1301,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.7",
+                            "source_team_key": "478.l.100001.t.7",
                             "source_team_name": "Team-2",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.3",
+                            "destination_team_key": "478.l.100001.t.3",
                             "destination_team_name": "Team-4"
                           }
                         ]
@@ -1319,7 +1319,7 @@
           "15": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.25",
+                "transaction_key": "478.l.100001.tr.25",
                 "transaction_id": "25",
                 "type": "drop",
                 "status": "successful",
@@ -1359,7 +1359,7 @@
                         "transaction_data": {
                           "type": "drop",
                           "source_type": "team",
-                          "source_team_key": "478.l.14822.t.7",
+                          "source_team_key": "478.l.100001.t.7",
                           "source_team_name": "Team-2",
                           "destination_type": "waivers"
                         }
@@ -1374,14 +1374,14 @@
           "16": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.23",
+                "transaction_key": "478.l.100001.tr.23",
                 "transaction_id": "23",
                 "type": "trade",
                 "status": "successful",
                 "timestamp": "1790063432",
-                "trader_team_key": "478.l.14822.t.6",
+                "trader_team_key": "478.l.100001.t.6",
                 "trader_team_name": "Team-5",
-                "tradee_team_key": "478.l.14822.t.7",
+                "tradee_team_key": "478.l.100001.t.7",
                 "tradee_team_name": "Team-2"
               },
               {
@@ -1419,10 +1419,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.6",
+                            "source_team_key": "478.l.100001.t.6",
                             "source_team_name": "Team-5",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]
@@ -1462,10 +1462,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.7",
+                            "source_team_key": "478.l.100001.t.7",
                             "source_team_name": "Team-2",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.6",
+                            "destination_team_key": "478.l.100001.t.6",
                             "destination_team_name": "Team-5"
                           }
                         ]
@@ -1480,14 +1480,14 @@
           "17": {
             "transaction": [
               {
-                "transaction_key": "478.l.14822.tr.22",
+                "transaction_key": "478.l.100001.tr.22",
                 "transaction_id": "22",
                 "type": "trade",
                 "status": "successful",
                 "timestamp": "1790063432",
-                "trader_team_key": "478.l.14822.t.7",
+                "trader_team_key": "478.l.100001.t.7",
                 "trader_team_name": "Team-2",
-                "tradee_team_key": "478.l.14822.t.4",
+                "tradee_team_key": "478.l.100001.t.4",
                 "tradee_team_name": "Team-6"
               },
               {
@@ -1525,10 +1525,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.7",
+                            "source_team_key": "478.l.100001.t.7",
                             "source_team_name": "Team-2",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.4",
+                            "destination_team_key": "478.l.100001.t.4",
                             "destination_team_name": "Team-6"
                           }
                         ]
@@ -1568,10 +1568,10 @@
                           {
                             "type": "trade",
                             "source_type": "team",
-                            "source_team_key": "478.l.14822.t.4",
+                            "source_team_key": "478.l.100001.t.4",
                             "source_team_name": "Team-6",
                             "destination_type": "team",
-                            "destination_team_key": "478.l.14822.t.7",
+                            "destination_team_key": "478.l.100001.t.7",
                             "destination_team_name": "Team-2"
                           }
                         ]

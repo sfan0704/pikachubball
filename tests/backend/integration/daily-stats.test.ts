@@ -106,12 +106,12 @@ describe("daily-stats endpoints on the fixture source", () => {
 
   it.each([
     [`/api/leagues/not-a-league/weeks`],
-    [`/api/leagues/${LEAGUE}/teams/466.l.200000.t.1/days/2026-11-11`],
+    [`/api/leagues/${LEAGUE}/teams/466.l.100006.t.1/days/2026-11-11`],
     [`/api/leagues/${LEAGUE}/teams/${TEAM}/days/11-11-2026`],
     [`/api/leagues/${LEAGUE}/teams/${TEAM}/days?from=2026-11-10&to=2026-11-09`],
     [`/api/leagues/${LEAGUE}/teams/${TEAM}/days?from=2026-11-01&to=2026-11-15`],
     [`/api/leagues/${LEAGUE}/teams/${TEAM}/days?from=2026-11-01`],
-    [`/api/leagues/466.l.200000/teams/${TEAM}/days?from=2026-11-01&to=2026-11-02`],
+    [`/api/leagues/466.l.100006/teams/${TEAM}/days?from=2026-11-01&to=2026-11-02`],
     [`/api/leagues/${LEAGUE}/teams/not-a-team/transactions`],
     [`/api/leagues/${LEAGUE}/games?players=478.p.11101`],
     [`/api/leagues/${LEAGUE}/games?players=466.p.11101,466.p.11101`],
