@@ -24,6 +24,13 @@ export interface TimelineCheck {
   readonly snapshotId: string | null;
 }
 
+/** One saved version that couldn't be read back, so its contents are unknown (FAN-262). */
+export interface SkippedTimelineSnapshot {
+  readonly id: string | null;
+  /** ISO 8601; null when even that couldn't be read. */
+  readonly fetchedAt: string | null;
+}
+
 /** One saved version of the file, with the slate its games are for (null when it couldn't be dated). */
 export interface TimelineSnapshot {
   readonly id: string;
@@ -111,10 +118,42 @@ function seenAtOf(snapshot: TimelineSnapshot, checks: readonly TimelineCheck[]):
   return saving?.checkedAt ?? snapshot.fetchedAt;
 }
 
-function windowStartOf(seenAt: string, checks: readonly TimelineCheck[]): string | null {
+/** When an unreadable version was saved: its fetch time or its saving check, whichever is known first. */
+function skippedAtOf(
+  skipped: SkippedTimelineSnapshot,
+  checks: readonly TimelineCheck[]
+): number | null {
+  const times = [
+    skipped.fetchedAt === null ? null : Date.parse(skipped.fetchedAt),
+    skipped.id === null
+      ? null
+      : Date.parse(
+          checks.find((check) => check.outcome === "saved" && check.snapshotId === skipped.id)
+            ?.checkedAt ?? ""
+        ),
+  ].filter((time): time is number => time !== null && !Number.isNaN(time));
+  return times.length === 0 ? null : Math.min(...times);
+}
+
+function windowStartOf(
+  seenAt: string,
+  previous: TimelineSnapshot | null,
+  checks: readonly TimelineCheck[],
+  skipped: readonly SkippedTimelineSnapshot[]
+): string | null {
   const seen = Date.parse(seenAt);
+  // A version saved between the previous readable one and this one that
+  // couldn't be read back (FAN-262) may already have carried part of this
+  // change, and the checks that saved or re-confirmed it prove nothing about
+  // its contents. The window then starts at the last check before the first
+  // such version, not at the last check before this one.
+  const after = previous === null ? Number.NEGATIVE_INFINITY : Date.parse(previous.fetchedAt);
+  const unreadable = skipped
+    .map((row) => skippedAtOf(row, checks))
+    .filter((time): time is number => time !== null && time > after && time < seen);
+  const cutoff = unreadable.length === 0 ? seen : Math.min(...unreadable);
   const earlier = checks.filter(
-    (check) => readTheFile(check.outcome) && Date.parse(check.checkedAt) < seen
+    (check) => readTheFile(check.outcome) && Date.parse(check.checkedAt) < cutoff
   );
   return earlier.at(-1)?.checkedAt ?? null;
 }
@@ -123,12 +162,15 @@ function windowStartOf(seenAt: string, checks: readonly TimelineCheck[]): string
  * Every change among `snapshots` (oldest first), each compared with the
  * version before it; `baseline` is the last version saved before them, if
  * any. `checks` (oldest first) should reach back before the first snapshot so
- * its window has a start.
+ * its window has a start. `skipped` names saved versions that couldn't be
+ * read back; one between two readable versions widens the next window to
+ * before it, since part of the change may have arrived with it.
  */
 export function projectionChanges(
   checks: readonly TimelineCheck[],
   snapshots: readonly TimelineSnapshot[],
-  baseline: TimelineSnapshot | null
+  baseline: TimelineSnapshot | null,
+  skipped: readonly SkippedTimelineSnapshot[] = []
 ): ProjectionChange[] {
   let previous = baseline;
   return snapshots.map((snapshot) => {
@@ -138,7 +180,7 @@ export function projectionChanges(
     const change: ProjectionChange = {
       kind,
       seenAt,
-      windowStart: windowStartOf(seenAt, checks),
+      windowStart: windowStartOf(seenAt, previous, checks, skipped),
       slate: snapshot.slate,
       previousSlate: previous?.slate ?? null,
       diff,

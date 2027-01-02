@@ -83,6 +83,44 @@ describe("projectionChanges", () => {
     expect([...(first?.teams ?? [])].sort()).toEqual(["BOS", "LAL", "NYK"]);
   });
 
+  it("widens the window past an unreadable version between two readable ones", () => {
+    // v1 saved 15:00, v2 saved 16:00 but unreadable, unchanged 17:00, v3
+    // saved 18:00: part of the v1-to-v3 change may have arrived with v2, so
+    // the window starts at 15:00, not at the 17:00 re-confirmation of v2.
+    const v1 = snapshot("v1", "2026-12-01T15:00:00.000Z", "2026-12-01", NIGHT_1);
+    const v3 = snapshot("v3", "2026-12-01T18:00:00.000Z", "2026-12-01", NIGHT_1_UPDATED);
+    const timelineChecks = [
+      check("2026-12-01T15:00:00.000Z", "saved", "v1"),
+      check("2026-12-01T16:00:00.000Z", "saved", "v2"),
+      check("2026-12-01T17:00:00.000Z", "unchanged", "v2"),
+      check("2026-12-01T18:00:00.000Z", "saved", "v3"),
+    ];
+    const [change] = projectionChanges(timelineChecks, [v3], v1, [
+      { id: "v2", fetchedAt: "2026-12-01T16:00:00.000Z" },
+    ]);
+    expect(change).toMatchObject({
+      seenAt: "2026-12-01T18:00:00.000Z",
+      windowStart: "2026-12-01T15:00:00.000Z",
+    });
+  });
+
+  it("widens the first window past an unreadable version right before it", () => {
+    const first = snapshot("v2", "2026-12-01T16:00:00.000Z", "2026-12-01", NIGHT_1);
+    const timelineChecks = [
+      check("2026-12-01T14:00:00.000Z", "unchanged", "v0"),
+      check("2026-12-01T15:00:00.000Z", "saved", "v1"),
+      check("2026-12-01T15:30:00.000Z", "unchanged", "v1"),
+      check("2026-12-01T16:00:00.000Z", "saved", "v2"),
+    ];
+    const [change] = projectionChanges(timelineChecks, [first], null, [
+      { id: "v1", fetchedAt: "2026-12-01T15:00:00.000Z" },
+    ]);
+    expect(change).toMatchObject({
+      kind: "first-seen",
+      windowStart: "2026-12-01T14:00:00.000Z",
+    });
+  });
+
   it("calls a change undated when either version has no slate, and uses the fetch time without its check", () => {
     const undated = snapshot("d", "2026-12-01T21:00:00.000Z", null, NIGHT_1);
     const [change] = projectionChanges([], [undated], update);
