@@ -26,7 +26,7 @@ export const tradeInput = {
     ),
   keeperPrices: z
     .array(
-      z.object({
+      z.strictObject({
         playerKey: playerKeySchema,
         price: z.union([z.number().nonnegative(), z.string().trim().min(1).max(40)]),
       })

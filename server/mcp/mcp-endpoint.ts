@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { getRequestContext, type RequestContext } from "../http/request-context";
@@ -80,7 +81,9 @@ export function createMcpServer(
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.input,
+        // Strict, so a misspelled field is refused by name instead of
+        // silently stripped before the tool runs (FAN-259).
+        inputSchema: z.strictObject(tool.input),
         annotations: {
           readOnlyHint: tool.savesData !== true,
           destructiveHint: false,
