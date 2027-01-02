@@ -6,7 +6,7 @@ import { fixedClock } from "../../../support/clock";
 import { silentLogger } from "../../../support/dependencies";
 import { replayYahoo, yahooRecording } from "../../../support/yahoo-recordings";
 
-const LEAGUE = "478.l.14822";
+const LEAGUE = "478.l.100001";
 /** The FAN-92 status=T pages: 25 rostered players each. */
 const FIRST = "daily-stats/d6-status-t-start-0";
 const SECOND = "daily-stats/d6-status-t-start-25";

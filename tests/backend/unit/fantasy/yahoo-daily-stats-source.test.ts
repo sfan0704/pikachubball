@@ -20,7 +20,7 @@ describe("YahooDailyStatsSource key checks", () => {
     ["a malformed league", (s: YahooDailyStatsSource) => s.getWeeks("478.l.x")],
     [
       "a team of another league",
-      (s: YahooDailyStatsSource) => s.getTransactions(LEAGUE, "478.l.200000.t.1"),
+      (s: YahooDailyStatsSource) => s.getTransactions(LEAGUE, "478.l.100006.t.1"),
     ],
     [
       "a malformed team",

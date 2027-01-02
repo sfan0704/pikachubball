@@ -6,6 +6,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { config } from "dotenv";
+import { leagueIdHits } from "../server/dev/league-id-scan";
 import { YahooScrubber } from "../server/dev/scrub-yahoo";
 
 const AUTH_URL = "https://api.login.yahoo.com/oauth2";
@@ -120,6 +121,14 @@ export async function writeScrubbed(outputDir: string, files: Map<string, unknow
   const leaks = scrubber.leaksIn([...texts.values()].join("\n"));
   if (leaks.length > 0) {
     throw new Error(`${leaks.length} personal values survived scrubbing; nothing was written`);
+  }
+  const leagueIds = [...texts].flatMap(([file, text]) =>
+    leagueIdHits(text).map((hit) => `${file}: ${hit.form}`)
+  );
+  if (leagueIds.length > 0) {
+    throw new Error(
+      `non-allowlisted league identifiers survived scrubbing; nothing was written:\n  ${leagueIds.join("\n  ")}`
+    );
   }
   await rm(outputDir, { recursive: true, force: true });
   await mkdir(outputDir, { recursive: true });

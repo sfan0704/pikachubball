@@ -151,7 +151,7 @@ describe("the report endpoint", () => {
     pathOf("everything"),
     pathOf("actions", "TO"),
     pathOf("actions", "5,,19"),
-    `/api/leagues/466.l.200000/teams/${TEAM}/report/actions`,
+    `/api/leagues/466.l.100006/teams/${TEAM}/report/actions`,
   ])("rejects %s", async (path) => {
     const response = await request(buildFixtureApp()).get(path);
     expect([response.status, response.body.code]).toEqual([400, "VALIDATION_ERROR"]);

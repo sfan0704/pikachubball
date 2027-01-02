@@ -20,7 +20,7 @@ import { resizeTo, START_WIDTH } from "../../support/viewport";
 import { buildLeagueSettings, buildTeamTable } from "../../support/builders";
 
 const LEAGUE_A = "466.l.100000";
-const LEAGUE_B = "466.l.200000";
+const LEAGUE_B = "466.l.100006";
 // 3 pm Eastern on Wednesday, Nov 11.
 const AT = "2026-11-11T20:00:00.000Z";
 const source: DailyStatsSource = new FixtureDailyStatsSource(fixedClock(AT));

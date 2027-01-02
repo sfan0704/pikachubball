@@ -1,11 +1,11 @@
 {
   "fantasy_content": {
     "xml:lang": "en-US",
-    "yahoo:uri": "/fantasy/v2/league/478.l.14822/players;player_keys=478.p.5432,478.p.5471,478.p.5836,478.p.5840,478.p.3704,478.p.4244,478.p.4472,478.p.4563,478.p.4612,478.p.4614,478.p.4622,478.p.4725,478.p.4840,478.p.4892,478.p.4896,478.p.5007,478.p.5012,478.p.5069,478.p.5161,478.p.5185,478.p.5197,478.p.5292,478.p.5294,478.p.5295,478.p.5318;out=game_log",
+    "yahoo:uri": "/fantasy/v2/league/478.l.100001/players;player_keys=478.p.5432,478.p.5471,478.p.5836,478.p.5840,478.p.3704,478.p.4244,478.p.4472,478.p.4563,478.p.4612,478.p.4614,478.p.4622,478.p.4725,478.p.4840,478.p.4892,478.p.4896,478.p.5007,478.p.5012,478.p.5069,478.p.5161,478.p.5185,478.p.5197,478.p.5292,478.p.5294,478.p.5295,478.p.5318;out=game_log",
     "league": [
       {
-        "league_key": "478.l.14822",
-        "league_id": "14822",
+        "league_key": "478.l.100001",
+        "league_id": "100001",
         "name": "League-1",
         "url": "https://example.invalid/scrubbed",
         "recordbook_url": "https://example.invalid/scrubbed",
@@ -20,7 +20,7 @@
         "scoring_type": "head",
         "scoring_label": "H2H Cat",
         "league_type": "private",
-        "renew": "466_29849",
+        "renew": "466_100002",
         "renewed": "",
         "felo_tier": "silver",
         "is_highscore": false,
