@@ -7,6 +7,7 @@ import {
 } from "../../shared/api/leagues";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { AppError, ForbiddenError, UnauthorizedError } from "../../shared/api/errors";
 import type {
   OwnerScopedStorage,
   RequestAccess,
@@ -53,7 +54,44 @@ interface ReadAhead {
 function storageFailure(operation: string, error: unknown): Error {
   const code =
     typeof error === "object" && error !== null && "code" in error ? String(error.code) : "unknown";
-  return new Error(`Supabase ${operation} failed (${code})`);
+  return new Error(`Supabase ${operation} failed (${code})`, { cause: error });
+}
+
+/** Database codes that mean the database itself is unreachable or still starting. */
+const TRANSIENT_DB_CODES = new Set([
+  "",
+  "XX000",
+  "08001",
+  "08006",
+  "57P03",
+  "PGRST000",
+  "PGRST001",
+  "PGRST002",
+  "PGRST003",
+]);
+
+/**
+ * Classifies a failed request-access read (FAN-257): only a known auth code
+ * earns 401, transient infrastructure is 503, and everything else (missing
+ * function/table, permission, deployment skew) is 500 by default.
+ */
+function accessFailure(error: unknown): Error {
+  const code =
+    typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  if (code === "PGRST301") {
+    return new UnauthorizedError("Authentication required", { cause: error });
+  }
+  if (TRANSIENT_DB_CODES.has(code)) {
+    return new AppError("AUTH_UNAVAILABLE", "Sign-in isn't responding right now", undefined, {
+      cause: error,
+    });
+  }
+  return new AppError(
+    "INTERNAL_ERROR",
+    `Supabase request access read failed (${code || "unknown"})`,
+    undefined,
+    { cause: error }
+  );
 }
 
 export class SupabaseOwnerStorage implements OwnerScopedStorage {
@@ -89,23 +127,49 @@ export class SupabaseOwnerStorage implements OwnerScopedStorage {
    * Null once the session has ended, such as when the user deleted their data.
    */
   private async loadAccess(leagueKey: string | null) {
-    const { data, error } = await this.client.rpc("load_request_access", {
-      p_league_key: leagueKey,
-    });
-    if (error) {
-      throw storageFailure("request access read", error);
+    let data: unknown;
+    try {
+      const result = await this.client.rpc("load_request_access", {
+        p_league_key: leagueKey,
+      });
+      if (result.error) {
+        throw accessFailure(result.error);
+      }
+      data = result.data;
+    } catch (error) {
+      // A transport throw never produced a PostgREST code; the database is
+      // unreachable, which is transient, not a dead session.
+      throw error instanceof AppError
+        ? error
+        : new AppError("AUTH_UNAVAILABLE", "Sign-in isn't responding right now", undefined, {
+            cause: error,
+          });
     }
-    const access = requestAccessSchema.parse(data);
+    let access;
+    try {
+      access = requestAccessSchema.parse(data);
+    } catch (error) {
+      // Shape mismatch (unknown enum, blank guid) is deployment skew between
+      // database and code, not a session problem.
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Supabase request access has an unexpected shape",
+        undefined,
+        {
+          cause: error,
+        }
+      );
+    }
     return access.active ? access : null;
   }
 
   async openRequest(leagueKey: string | null): Promise<RequestAccess> {
     const access = await this.loadAccess(leagueKey);
     if (access === null) {
-      throw new Error("Supabase session is no longer active");
+      throw new UnauthorizedError("Supabase session is no longer active");
     }
     if (access.yahoo_guid === null) {
-      throw new Error("Authenticated session is not a Yahoo identity");
+      throw new ForbiddenError("Authenticated session is not a Yahoo identity");
     }
     this.readAhead = {
       league:

@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { AuthInvalidJwtError, type SupabaseClient } from "@supabase/supabase-js";
+import { UnauthorizedError } from "../../../shared/api/errors";
 import { createApp } from "../../../server/http/app";
 import { createAppErrorHandler } from "../../../server/http/composition-root";
 import { AGENT_TOOLS } from "../../../server/mcp/mcp-endpoint";
@@ -30,7 +31,7 @@ function agentClient(token: string) {
     auth: {
       getClaims: vi.fn(async (jwt?: string) =>
         jwt !== token || known === undefined || known === "expired"
-          ? { data: null, error: new Error("JWT expired or invalid") }
+          ? { data: null, error: new AuthInvalidJwtError("JWT expired or invalid") }
           : { data: { claims: known }, error: null }
       ),
     },
@@ -40,7 +41,7 @@ function agentClient(token: string) {
 function buildApp() {
   const openRequest = vi.fn(async function (this: { token: string }) {
     if (this.token === "agent-disconnected")
-      throw new Error("Supabase session is no longer active");
+      throw new UnauthorizedError("Supabase session is no longer active");
     return openedRequest();
   });
   const dependencies = buildTestDependencies({

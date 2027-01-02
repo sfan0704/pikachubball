@@ -11,6 +11,7 @@ export const ERROR_CODES = [
   "RATE_LIMITED",
   "YAHOO_RATE_LIMITED",
   "YAHOO_UNAVAILABLE",
+  "AUTH_UNAVAILABLE",
   "PROJECTIONS_LINK_REJECTED",
   "PROJECTIONS_UNAVAILABLE",
   "PROJECTIONS_FORMAT_CHANGED",
@@ -34,9 +35,10 @@ export class AppError extends Error {
   constructor(
     public readonly code: ErrorCode,
     message: string,
-    public readonly details?: unknown
+    public readonly details?: unknown,
+    options?: { cause?: unknown }
   ) {
-    super(message);
+    super(message, options);
     this.name = "AppError";
   }
 }
@@ -59,16 +61,16 @@ export class NotFoundError extends AppError {
 
 /** A request without a valid session. */
 export class UnauthorizedError extends AppError {
-  constructor(message = "Authentication required") {
-    super("UNAUTHORIZED", message);
+  constructor(message = "Authentication required", options?: { cause?: unknown }) {
+    super("UNAUTHORIZED", message, undefined, options);
     this.name = "UnauthorizedError";
   }
 }
 
 /** A request for something the user may not access. */
 export class ForbiddenError extends AppError {
-  constructor(message = "Insufficient permissions") {
-    super("FORBIDDEN", message);
+  constructor(message = "Insufficient permissions", options?: { cause?: unknown }) {
+    super("FORBIDDEN", message, undefined, options);
     this.name = "ForbiddenError";
   }
 }

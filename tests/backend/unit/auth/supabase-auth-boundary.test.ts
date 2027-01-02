@@ -1,6 +1,11 @@
 import express from "express";
 import request from "supertest";
-import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
+import {
+  AuthInvalidJwtError,
+  type Session,
+  type SupabaseClient,
+  type User,
+} from "@supabase/supabase-js";
 import { describe, expect, it, vi, type Mock } from "vitest";
 import {
   AUTH_NO_STORE_HEADERS,
@@ -182,9 +187,9 @@ describe("Supabase Yahoo auth boundary", () => {
 
   it("rejects invalid claims and reads the signed subject and email", async () => {
     const invalidClaims = fakeClient({
-      getClaims: vi.fn().mockResolvedValue({ data: null, error: new Error("bad") }),
+      getClaims: vi.fn().mockResolvedValue({ data: null, error: new AuthInvalidJwtError("bad") }),
     });
-    await expect(readSignedClaims(invalidClaims)).rejects.toThrow(/claims/);
+    await expect(readSignedClaims(invalidClaims)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 
     const noSubject = fakeClient({
       getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: "" } }, error: null }),

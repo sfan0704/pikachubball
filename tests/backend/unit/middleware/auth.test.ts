@@ -121,7 +121,7 @@ describe("Supabase auth middleware", () => {
           ({
             openRequest: vi
               .fn()
-              .mockRejectedValue(new Error("Supabase session is no longer active")),
+              .mockRejectedValue(new UnauthorizedError("Supabase session is no longer active")),
           }) as never,
       })
     );

@@ -103,7 +103,7 @@ describe("what openRequest reads ahead", () => {
     const storage = new SupabaseOwnerStorage(supabase, OWNER, cipher);
     await storage.openRequest(null);
     await storage.getYahooToken(OWNER);
-    await expect(storage.getYahooToken(OWNER)).rejects.toThrow(/request access read/);
+    await expect(storage.getYahooToken(OWNER)).rejects.toMatchObject({ code: "AUTH_UNAVAILABLE" });
   });
 
   it("drops the read-ahead tokens once the user deletes their account", async () => {

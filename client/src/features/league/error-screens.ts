@@ -68,6 +68,11 @@ const SCREENS: Record<ApiErrorCode, Omit<ErrorScreenContent, "code" | "requestId
     message: "Yahoo Fantasy isn't responding right now.",
     action: "retry",
   },
+  AUTH_UNAVAILABLE: {
+    title: "Sign-in isn't responding",
+    message: "Sign-in isn't responding right now. Try again shortly.",
+    action: "retry",
+  },
   PROJECTIONS_LINK_REJECTED: AGENT_ONLY,
   PROJECTIONS_UNAVAILABLE: AGENT_ONLY,
   PROJECTIONS_FORMAT_CHANGED: AGENT_ONLY,

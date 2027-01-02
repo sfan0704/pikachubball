@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { AuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
 import type { AppConfig } from "../../server/config/config";
 import type { ServerDependencies } from "../../server/http/dependencies";
 import type { Logger } from "../../server/utils/logger";
@@ -58,7 +58,7 @@ export function buildTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 /** A Supabase client with no session: every identity check fails. */
 export const anonymousSupabaseClient = {
   auth: {
-    getClaims: async () => ({ data: null, error: new Error("no session") }),
+    getClaims: async () => ({ data: null, error: new AuthSessionMissingError() }),
   },
 } as unknown as SupabaseClient;
 
