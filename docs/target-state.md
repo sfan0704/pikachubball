@@ -556,6 +556,7 @@ One set of codes in `shared/api`, turned into HTTP responses in one place on the
 | `VALIDATION_ERROR` | 400 | A generic error |
 | `RATE_LIMITED`, `YAHOO_RATE_LIMITED` | 429 | "Too many refreshes, try again in a minute" |
 | `YAHOO_UNAVAILABLE` | 503 | "Yahoo isn't responding" with a retry button; data already on screen stays |
+| `AUTH_UNAVAILABLE` | 503 | "Sign-in isn't responding" with a retry button; never the sign-in page, because the session may be fine |
 | `INTERNAL_ERROR` | 500 | A generic error with the request id |
 
 ## Agent connector
@@ -726,7 +727,7 @@ What stays the agent's, and its owner's, responsibility:
 ### Limits, errors and logs
 
 - **Limits.** Agent calls have their own per-user limit, 30 tool calls a minute (keyed `agent:<user id>`), separate from the browser's 60 data requests, so a runaway agent can't starve the user's screens. Like the browser limit it is counted per serverless instance. The Yahoo request policy and its time limits apply unchanged.
-- **Errors.** Protocol and sign-in failures are HTTP: an absent, expired, revoked or wrong-kind token is 401 with `WWW-Authenticate` (`error="invalid_token"`), so the agent signs in again. Everything else is a tool result with `isError: true` and the body `{ code, message, requestId }`, using the `shared/api` codes:
+- **Errors.** Protocol and sign-in failures are HTTP: an absent, expired, revoked or wrong-kind token is 401 with `WWW-Authenticate` (`error="invalid_token"`), so the agent signs in again. An auth-service or database outage is not a dead token: it answers 503 (`AUTH_UNAVAILABLE`, no challenge), auth rate limiting answers 429, and deployment skew answers 500, each logged with its cause so an outage never looks like everyone signing out (FAN-257). Everything else is a tool result with `isError: true` and the body `{ code, message, requestId }`, using the `shared/api` codes:
 
 | Code | The agent is told |
 |---|---|
