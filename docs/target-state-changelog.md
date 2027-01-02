@@ -2,6 +2,7 @@
 
 One line per change to [the target state](target-state.md): the date, what changed, and the pull request. The reasoning is in the pull request.
 
+- 2027-01-02 · Migrations on `main` are immutable at PR time: `check:migrations` fails a modified, deleted or renamed existing migration (data-only edits included, which deploy drift cannot see) and tells the author to add a new migration · FAN-266
 - 2027-01-02 · Real league IDs scrubbed from the public repo: recordings, docs, tests and shipped comments renumbered to synthetic IDs, the scrubber renumbers deterministically, capture refuses non-allowlisted identifiers, and a repo-wide structural scan guards all four identifier forms · FAN-258
 - 2027-01-02 · Signed-in production check designed (option d): the owner's agent makes one scheduled daily `get_standings` read through the sign-in link, retry-once-then-notify, weekly heartbeat as the missed-run signal; the "automation never calls Yahoo" rule is recorded as not covering it, and personal tokens stay unbuilt · FAN-268
 - 2027-01-02 · Anything-agnostic stated as the constraint (Vercel/Supabase/GitHub demoted to current choices); merge gates and deployment assumptions recorded; deploy-on-merge stated as current reality · FAN-263

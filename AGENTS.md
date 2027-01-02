@@ -32,7 +32,7 @@ npm run check      # TypeScript
 npm test           # unit and route tests (npm run test:coverage also enforces the coverage thresholds CI uses, including the per-file floor in tests/coverage-floor.json)
 npm run build      # production build
 npm run test:db    # database and access-rule tests (needs Docker)
-npm run check:migrations # every added migration sorts after the newest on origin/main
+npm run check:migrations # added migrations sort after origin/main's newest; migrations on origin/main never change
 npm run load       # 14 simultaneous users against the stand-in, before a release (needs Docker and a build)
 npm run test:browser # browser tests of the main flows with accessibility checks (needs Docker and a build)
 ```
@@ -75,7 +75,7 @@ The target state has the detail; these are the rules most often broken.
 - Yahoo access is read-only. Tests and automation never call the real Yahoo API. That rule does not cover the owner's own agent: its one scheduled daily Yahoo read (`get_standings`, the signed-in production check, FAN-268) is the owner's use, not automation.
 - Never commit, print or log secrets, tokens or keys, and don't read `.env.local`. Never put credentials in fixtures, docs, Linear or pull requests.
 - The server never uses the Supabase admin (service-role) key.
-- Schema changes are new files in `supabase/migrations`, named with a timestamp later than the newest on `main` (`npm run check:migrations`), backward compatible with the running app, with access-rule tests in `supabase/tests`. Merging deploys: the migration runs before the code goes live, so removing a column or table takes two merges (stop using it, then drop it).
+- Schema changes are new files in `supabase/migrations`, named with a timestamp later than the newest on `main`; a migration already on `main` is never edited, deleted or renamed — fix forward with a new one (`npm run check:migrations` enforces both), backward compatible with the running app, with access-rule tests in `supabase/tests`. Merging deploys: the migration runs before the code goes live, so removing a column or table takes two merges (stop using it, then drop it).
 
 ## Pull requests
 
