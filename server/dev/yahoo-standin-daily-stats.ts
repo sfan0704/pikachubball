@@ -221,7 +221,7 @@ export class DailyStatsRecordings {
       );
     if (pending) {
       return this.inLeague("pendingMoves", pending[1], pending[2], {
-        "478.l.14822.t.10": pending[3],
+        "478.l.100001.t.10": pending[3],
       });
     }
     const draft = /^\/league\/((\d+)\.l\.\d+)\/draftresults$/.exec(path);
@@ -244,7 +244,7 @@ export class DailyStatsRecordings {
     const body =
       teamKey === undefined
         ? this.inLeague("leagueTransactions", leagueKey, game, {})
-        : this.inLeague("transactions", leagueKey, game, { "478.l.14822.t.10": teamKey });
+        : this.inLeague("transactions", leagueKey, game, { "478.l.100001.t.10": teamKey });
     const league = (body.fantasy_content as Json).league as Json[];
     const recorded = league[1].transactions as Json;
     const entries = Array.from({ length: Number(recorded.count) }, (_, i) => recorded[String(i)]);
@@ -309,7 +309,7 @@ export class DailyStatsRecordings {
     labels: Readonly<Record<string, string>>
   ): Json {
     return this.parse(
-      inGame(relabel(this.texts[name], { ...labels, "478.l.14822": leagueKey }), game)
+      inGame(relabel(this.texts[name], { ...labels, "478.l.100001": leagueKey }), game)
     );
   }
 

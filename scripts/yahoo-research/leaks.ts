@@ -1,5 +1,6 @@
 // The leak check for the research capture, which is shared privately and holds
 // hundreds of public NBA names.
+import { leagueIdHits } from "../../server/dev/league-id-scan";
 import type { YahooScrubber } from "../../server/dev/scrub-yahoo";
 
 // Public NBA names: a removed team or manager name can also be a player's first or
@@ -52,7 +53,23 @@ function describe(locations: LeakLocation[]): string {
  */
 // The research folder is shared privately, never committed, and holds hundreds of NBA
 // names, so only a removed value left as a whole, non-public field fails; the rest are counted.
-export function checkLeaks(scrubber: YahooScrubber, texts: Map<string, string>): void {
+export function checkLeaks(
+  scrubber: YahooScrubber,
+  texts: Map<string, string>,
+  options: { committed?: boolean } = {}
+): void {
+  // Recordings that will be committed must carry only synthetic league IDs;
+  // the private research capture is never committed and keeps its context.
+  if (options.committed) {
+    const leagueIds = [...texts].flatMap(([file, text]) =>
+      leagueIdHits(text).map((hit) => `${file}: ${hit.form}`)
+    );
+    if (leagueIds.length > 0) {
+      throw new Error(
+        `non-allowlisted league identifiers survived scrubbing; nothing was written:\n  ${leagueIds.join("\n  ")}`
+      );
+    }
+  }
   const all = [...texts.values()].join("\n");
   const locations = leakLocations(texts, new Set(scrubber.fieldLeaksIn(all)));
   const leaks = locations.filter((location) => !PUBLIC_NAME_KEYS.has(location.key));

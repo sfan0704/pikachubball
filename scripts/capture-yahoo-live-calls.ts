@@ -103,8 +103,14 @@ async function main(): Promise<void> {
   const texts = new Map(
     recordings.map((r) => [r.file, `${JSON.stringify(scrubber.scrub(r.body), null, 2)}\n`])
   );
-  checkLeaks(scrubber, texts);
-  texts.set("README.md", liveCallsReadme(leagueKey, recordings));
+  texts.set(
+    "README.md",
+    liveCallsReadme(
+      scrubber.renumberText(leagueKey),
+      recordings.map((r) => ({ ...r, path: scrubber.renumberText(r.path) }))
+    )
+  );
+  checkLeaks(scrubber, texts, { committed: true });
   await rm(OUTPUT_DIR, { recursive: true, force: true });
   await mkdir(OUTPUT_DIR, { recursive: true });
   for (const [file, text] of texts) {

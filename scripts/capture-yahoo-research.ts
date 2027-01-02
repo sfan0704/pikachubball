@@ -179,7 +179,7 @@ function outputs(
   week: Map<string, unknown>,
   recorded: Recorded[]
 ): Map<string, string> {
-  const scrubber = new YahooScrubber();
+  const scrubber = new YahooScrubber({ renumberLeagues: false });
   const texts = new Map<string, string>();
   for (const [file, body] of week) {
     texts.set(join("FAN-91", file), `${JSON.stringify(scrubber.scrub(body), null, 2)}\n`);

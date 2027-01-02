@@ -138,7 +138,7 @@ This table is the agreed destination. There is no hosted dev and no staging (own
 - `npm ci` and `npm run dev` run the whole app on a laptop or a remote worker with Docker against the throwaway Supabase stack and the Yahoo stand-in. No hosted credentials are needed or kept locally.
 - The local server (`npm run dev`, `npm start`) listens on `127.0.0.1` only, and Vite's dev middleware answers only to `localhost` and `127.0.0.1`. Reaching it from another device (a phone on the same Wi-Fi) is an explicit opt-in: `LISTEN_HOST` names the address to listen on, and a host name given there is also allowed. Vercel never runs this server.
 - **The Yahoo stand-in** replays recorded responses through the real transport, and can also simulate timeouts, 429s, 5xx errors and expired tokens.
-- **Recorded responses** are captured by the owner with a repo script against real Yahoo, scrubbed of names and personal details, and refreshed each season.
+- **Recorded responses** are captured by the owner with a repo script against real Yahoo, scrubbed of names and personal details, and refreshed each season. League identifiers are renumbered to synthetic IDs during scrubbing (distinct leagues stay distinct), the capture refuses to write a recording that still carries a non-allowlisted identifier, and a repo-wide scan guards every tracked text file against real league IDs in any form.
 - **A seed script** creates two synthetic users with leagues; the browser tests use the same seed.
 
 #### Separation
