@@ -64,6 +64,8 @@ const TRANSIENT_DB_CODES = new Set([
   "08001",
   "08006",
   "57P03",
+  "57014",
+  "53300",
   "PGRST000",
   "PGRST001",
   "PGRST002",
@@ -78,7 +80,7 @@ const TRANSIENT_DB_CODES = new Set([
 function accessFailure(error: unknown): Error {
   const code =
     typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
-  if (code === "PGRST301") {
+  if (code === "PGRST301" || code === "PGRST303") {
     return new UnauthorizedError("Authentication required", { cause: error });
   }
   if (TRANSIENT_DB_CODES.has(code)) {

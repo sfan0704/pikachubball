@@ -193,6 +193,9 @@ describe("request-access database failures (FAN-257)", () => {
     ["42501", "INTERNAL_ERROR"],
     ["42883", "INTERNAL_ERROR"],
     ["PGRST301", "UNAUTHORIZED"],
+    ["PGRST303", "UNAUTHORIZED"],
+    ["57014", "AUTH_UNAVAILABLE"],
+    ["53300", "AUTH_UNAVAILABLE"],
   ])("database code %s becomes %s", async (code, expected) => {
     const storage = storageReturning({ data: null, error: { code, message: "boom" } });
 
