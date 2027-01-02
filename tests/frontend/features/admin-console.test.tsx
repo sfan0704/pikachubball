@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Router } from "wouter";
@@ -81,6 +81,7 @@ function serve({
   changes = "work",
   meFails = false,
   meStatus = 503,
+  meOutcomes,
 }: {
   isAdmin?: boolean;
   inLeague?: string[];
@@ -88,22 +89,31 @@ function serve({
   changes?: "work" | "fail";
   meFails?: boolean;
   meStatus?: number;
+  /** Status for each successive `/api/me` call (200 = signed in); the last repeats. */
+  meOutcomes?: number[];
 } = {}) {
   const calls: Call[] = [];
+  let meCalls = 0;
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-    if (url === "/api/me")
-      return meFails
-        ? jsonResponse(
+    if (url === "/api/me") {
+      const status = meOutcomes
+        ? meOutcomes[Math.min(meCalls++, meOutcomes.length - 1)]
+        : meFails
+          ? meStatus
+          : 200;
+      return status === 200
+        ? jsonResponse({ ...ME, isAdmin })
+        : jsonResponse(
             {
-              code: meStatus === 401 ? "UNAUTHORIZED" : "AUTH_UNAVAILABLE",
+              code: status === 401 ? "UNAUTHORIZED" : "AUTH_UNAVAILABLE",
               message: "x",
               requestId: "r",
             },
-            meStatus
-          )
-        : jsonResponse({ ...ME, isAdmin });
+            status
+          );
+    }
     if (url === "/api/leagues") return jsonResponse(LEAGUES);
     if (url === "/api/admin/people") return jsonResponse({ leagueKey: null, people: PEOPLE });
     if (url.startsWith("/api/admin/people?league=")) {
@@ -151,8 +161,11 @@ function serve({
   return calls;
 }
 
-function show(path = "/admin", tab: "people" | "activity" = "people") {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function show(
+  path = "/admin",
+  tab: "people" | "activity" = "people",
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
   const location = memoryLocation({ path, record: true });
   render(
     <QueryClientProvider client={client}>
@@ -432,21 +445,34 @@ describe("a change the server refuses", () => {
 });
 
 describe("AdminPage when the sign-in check fails", () => {
-  it("shows a retryable error, not not-found", async () => {
-    serve({ meFails: true });
+  it("shows a retryable error, not not-found, and Try again rechecks", async () => {
+    const calls = serve({ meOutcomes: [503, 503] });
     show();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in isn't working right now");
+    const meCalls = () => calls.filter((call) => call.url === "/api/me").length;
+    const before = meCalls();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(meCalls()).toBe(before + 1));
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in isn't working right now");
   });
 });
 
 describe("AdminPage when the session has ended", () => {
   it("goes to the sign-in page instead of acting on stale admin status", async () => {
-    serve({ meFails: true, meStatus: 401 });
-    const location = show();
+    serve({ meOutcomes: [200, 401] });
+    // staleTime keeps later observers from refetching /api/me on mount; the
+    // invalidation below is the one refetch that meets the 401.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    const location = show("/admin", "people", client);
+
+    // The admin console is up on the seeded admin read; then the session ends.
+    await screen.findByTestId("people-table");
+    await act(() => client.invalidateQueries({ queryKey: ["me"] }));
 
     await waitFor(() => expect(location.history?.at(-1)).toBe("/auth"));
+    expect(screen.queryByTestId("people-table")).not.toBeInTheDocument();
   });
 });

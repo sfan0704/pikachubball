@@ -77,6 +77,18 @@ describe("scripts/smoke-check.mjs", () => {
     expect(result.output).toContain("/api/me answered 200 to an anonymous request");
   });
 
+  it("fails when a league deep-link shape does not load the app", async () => {
+    const app = healthyApp();
+    const broken = express();
+    broken.get(/^\/leagues\/.*\/analytics\/.*/, (_req, res) => res.status(404).send("nope"));
+    broken.use(app);
+    const result = await smoke(await serve(broken));
+
+    expect(result.code).toBe(1);
+    expect(result.output).toContain("FAIL  deep links load the app");
+    expect(result.output).toContain("/analytics/weekly did not return the app (404)");
+  });
+
   it("fails when the app or the security headers are missing", async () => {
     const bare = express();
     bare.get("/api/health", (_req, res) => res.json({ status: "ok", commit: "abc123" }));

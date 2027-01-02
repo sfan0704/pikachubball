@@ -10,7 +10,7 @@ Claude Code and Codex cloud sessions start with `npm run session:setup` (see [Cl
 
 Each checkout gets its own Supabase stack and ports (CAR-125; see "Several workspaces" in the [README](../README.md)), so several workspaces can share a Docker host; `npm run workspace` shows a checkout's ports. The bounded Linux bootstrap is documented in [Disposable worker setup](agent-setup.md). Seeing a change working, signed in, uses the review environment in the [target state](target-state.md#review-environment), being built in CAR-129. A forwarded port is not permission to expose the synthetic login or database publicly.
 
-Feature-branch Vercel previews are build checks only. There is no hosted dev; the release model is not fully active yet, see the [dated inventory](reference/infrastructure-inventory.md#environment-tiers).
+Feature-branch Vercel previews are build checks only. There is no hosted dev and no release step: merging to `main` deploys to production once CI passes on the merged commit (see the [release runbook](runbooks/release.md) and the [dated inventory](reference/infrastructure-inventory.md#environment-tiers)).
 
 ## Lifecycle
 
