@@ -839,7 +839,7 @@ Platform behaviour the app currently relies on, recorded so a platform change is
 
 - **Merge gates live in the GitHub dashboard** (ruleset above). If the ruleset is weakened or deleted, merges stop being gated with no signal in the repo; the record above plus the `gh api` read are the check.
 - **SPA fallback rewrites and security headers live in `vercel.json`** (FAN-260). Another host must provide equivalents; app-layer equivalence is FAN-274. A unit test derives the client routes from the router so a missing rewrite fails the pull request.
-- **`NODE_ENV` is supplied by the platform** and config currently fails open without it (secure cookies and rate limits depend on it); FAN-267 makes startup refuse instead.
+- **`NODE_ENV` is supplied by the platform** (secure cookies and rate limits depend on it); startup refuses a hosted `APP_ORIGIN`/`SUPABASE_URL` with `NODE_ENV` development or missing, so losing the platform default fails loudly instead of weakening the posture (FAN-267).
 - **Firewall rate limit:** a dashboard-only Vercel firewall rule caps `/api` and `/mcp` at 300 requests per IP per 60 seconds (FAN-199). It vanishes silently on a platform change; app-level per-instance limits remain, so this is defence in depth, not the only limit.
 - **`maxDuration: 30`** in `vercel.json` is the de-facto request deadline until FAN-270 adds an in-app deadline and Yahoo call budget; exceeding it is a visible 504.
 - **Loud failures, document only:** Supabase types in the HTTP layer (compile errors on removal), the static Vite import in the server entry (startup crash), and `maxDuration` (visible 504).
