@@ -118,8 +118,15 @@ describe("a tool call that fails", () => {
 
   it("never logs a value quoted in a Zod issue message (FAN-265 review)", async () => {
     const { context } = await failureOf(async () => {
-      throw z.object({ token: z.enum(["a"]) }).safeParse({ token: "sentinel-private-value" })
-        .error as ZodError;
+      const zodError = z
+        .object({
+          token: z.string().refine((value) => value === "a", {
+            message: "rejected sentinel-private-value",
+          }),
+        })
+        .safeParse({ token: "b" }).error as ZodError;
+      expect(zodError.message).toContain("sentinel-private-value");
+      throw zodError;
     });
     expect(JSON.stringify(vi.mocked(context.logger.error).mock.calls)).not.toContain(
       "sentinel-private-value"

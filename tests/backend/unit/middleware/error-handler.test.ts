@@ -147,8 +147,13 @@ describe("errorHandler middleware", () => {
 
     it("never logs a value quoted in a Zod issue message (FAN-265 review)", () => {
       const zodError = z
-        .object({ token: z.enum(["a"]) })
-        .safeParse({ token: "sentinel-private-value" }).error as ZodError;
+        .object({
+          token: z.string().refine((value) => value === "a", {
+            message: "rejected sentinel-private-value",
+          }),
+        })
+        .safeParse({ token: "b" }).error as ZodError;
+      expect(zodError.message).toContain("sentinel-private-value");
 
       errorHandler(zodError, mockReq, mockRes, mockNext);
 
