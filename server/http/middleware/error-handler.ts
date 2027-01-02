@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
 import { AppError, type ErrorBody, type ErrorCode } from "../../../shared/api/errors";
 import type { Logger } from "../../utils/logger";
-import { failureLogFields } from "../failure-log-fields";
+import { failureLogFields, parseFailureLogFields } from "../failure-log-fields";
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
   UNAUTHORIZED: 401,
@@ -67,6 +67,14 @@ export interface ErrorHandlerOptions {
  * app error's code and problem paths also go on the request's log line.
  */
 export function createErrorHandler({ logger, exposeErrorDetails }: ErrorHandlerOptions) {
+  const sendInternal = (err: Error, req: Request, res: Response): void =>
+    sendError(
+      req,
+      res,
+      "INTERNAL_ERROR",
+      "Internal server error",
+      exposeErrorDetails ? { message: err.message, stack: err.stack } : undefined
+    );
   return function errorHandler(
     err: Error | AppError | ZodError,
     req: Request,
@@ -78,17 +86,8 @@ export function createErrorHandler({ logger, exposeErrorDetails }: ErrorHandlerO
       // ValidationError; a bare ZodError is our own response or an upstream
       // payload failing its schema — the server's fault, not the client's.
       // Paths and codes only: issue messages can quote the failing value.
-      logger.error("Server-side parse failed", {
-        problems: err.issues.map((e) => `${e.path.join(".") || "(root)"}: ${e.code}`),
-        stack: err.stack,
-      });
-      sendError(
-        req,
-        res,
-        "INTERNAL_ERROR",
-        "Internal server error",
-        exposeErrorDetails ? { message: err.message, stack: err.stack } : undefined
-      );
+      (req.scope?.logger ?? logger).error("Server-side parse failed", parseFailureLogFields(err));
+      sendInternal(err, req, res);
       return;
     }
 
@@ -112,13 +111,7 @@ export function createErrorHandler({ logger, exposeErrorDetails }: ErrorHandlerO
     }
 
     logger.error("Unexpected error:", err);
-    sendError(
-      req,
-      res,
-      "INTERNAL_ERROR",
-      "Internal server error",
-      exposeErrorDetails ? { message: err.message, stack: err.stack } : undefined
-    );
+    sendInternal(err, req, res);
   };
 }
 

@@ -8,7 +8,7 @@ import {
   type ErrorCode,
 } from "../../shared/api/errors";
 import { nbaDateOf } from "../../shared/domain";
-import { failureLogFields } from "../http/failure-log-fields";
+import { failureLogFields, parseFailureLogFields } from "../http/failure-log-fields";
 import type { ServerDependencies } from "../http/dependencies";
 import type { RequestContext } from "../http/request-context";
 import type { DailyStatsAccess } from "../services/daily-stats-service";
@@ -166,10 +166,7 @@ function failureOf(error: unknown, request: RequestContext, appOrigin: string): 
   if (error instanceof ZodError) {
     // Tool input is parsed in runTool and arrives as a ValidationError; a
     // bare ZodError is a server or upstream payload failing its schema.
-    request.logger.error("Server-side parse failed", {
-      problems: error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.code}`),
-      stack: error.stack,
-    });
+    request.logger.error("Server-side parse failed", parseFailureLogFields(error));
     return {
       code: "INTERNAL_ERROR",
       message: `Something failed on Pikachu's side (request ${requestId}).`,

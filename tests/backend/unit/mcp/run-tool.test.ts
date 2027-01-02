@@ -116,6 +116,16 @@ describe("a tool call that fails", () => {
     );
   });
 
+  it("never logs a value quoted in a Zod issue message (FAN-265 review)", async () => {
+    const { context } = await failureOf(async () => {
+      throw z.object({ token: z.enum(["a"]) }).safeParse({ token: "sentinel-private-value" })
+        .error as ZodError;
+    });
+    expect(JSON.stringify(vi.mocked(context.logger.error).mock.calls)).not.toContain(
+      "sentinel-private-value"
+    );
+  });
+
   it("answers VALIDATION_ERROR with the field for input the schema refuses", async () => {
     const { body } = await failureOf(async () => ({}), { n: "seven" });
     expect(body).toMatchObject({ code: "VALIDATION_ERROR", details: [{ path: "n" }] });

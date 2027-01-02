@@ -1,3 +1,4 @@
+import type { ZodError } from "zod";
 import { AppError, type ErrorCode } from "../../shared/api/errors";
 
 /** What a log line says about a failure: the error code and, for an unreadable Yahoo response, which paths failed. */
@@ -39,5 +40,25 @@ export function failureLogFields(error: unknown): FailureLogFields {
     code: error.code,
     ...(problems === undefined ? {} : { problems }),
     ...(providerStatus === undefined ? {} : { providerStatus }),
+  };
+}
+
+/**
+ * What a log line may say about a server-side parse failure: failing paths
+ * with their issue codes, and stack frames for the parse site. Never issue
+ * messages or the error message — those can quote the failing value, and an
+ * Error stack starts with its message.
+ */
+export function parseFailureLogFields(error: ZodError): {
+  problems: string[];
+  frames: string[];
+} {
+  return {
+    problems: error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.code}`),
+    frames: (error.stack ?? "")
+      .split("\n")
+      .filter((line) => line.trimStart().startsWith("at "))
+      .map((line) => line.trim())
+      .slice(0, 5),
   };
 }

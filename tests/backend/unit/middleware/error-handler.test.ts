@@ -40,7 +40,7 @@ describe("errorHandler middleware", () => {
     vi.clearAllMocks();
     mockReq = {
       ...createMockRequest(),
-      scope: buildRequestScope({ requestId: "req-123" }),
+      scope: { ...buildRequestScope({ requestId: "req-123" }), logger },
     } as unknown as Request;
     mockRes = createMockResponse() as Response;
     mockNext = createMockNext();
@@ -142,6 +142,18 @@ describe("errorHandler middleware", () => {
       expect(logger.error).toHaveBeenCalledWith(
         "Server-side parse failed",
         expect.objectContaining({ problems: ["username: invalid_type"] })
+      );
+    });
+
+    it("never logs a value quoted in a Zod issue message (FAN-265 review)", () => {
+      const zodError = z
+        .object({ token: z.enum(["a"]) })
+        .safeParse({ token: "sentinel-private-value" }).error as ZodError;
+
+      errorHandler(zodError, mockReq, mockRes, mockNext);
+
+      expect(JSON.stringify(vi.mocked(logger.error).mock.calls)).not.toContain(
+        "sentinel-private-value"
       );
     });
 
